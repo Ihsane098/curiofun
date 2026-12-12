@@ -1,5 +1,9 @@
 const express = require("express");
 const cors = require("cors");
+const {corsOptions}=require("./config/security");
+const {securityHeaders}=require("./middleware/security.middleware");
+const {notFound,errorHandler}=require("./middleware/error.middleware");
+const {apiLimiter}=require("./middleware/rate-limit.middleware");
 
 // Chargement des variables d'environnement
 require("dotenv").config();
@@ -17,7 +21,10 @@ const app = express();
 const PORT = process.env.PORT || 3000;
 
 // Configuration des middlewares
-app.use(cors());
+app.disable("x-powered-by");
+app.use(securityHeaders);
+app.use(cors(corsOptions()));
+app.use(apiLimiter);
 app.use(express.json({ limit: "20kb" }));
 
 // Route de verification du serveur
@@ -43,6 +50,10 @@ app.use("/api/worlds", worldRoutes);
 // Histoires et pratique orale guidee (pas de chat libre).
 app.use("/api/lumi", lumiRoutes);
 app.post("/api/chat", (req,res) => res.status(410).json({message:"Utiliser /api/lumi/practice"}));
+
+// Les anciennes routes de chat restent non montees.
+app.use(notFound);
+app.use(errorHandler);
 
 // Demarrage du serveur
 app.listen(PORT, () => {

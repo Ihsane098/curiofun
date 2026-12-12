@@ -18,7 +18,7 @@ const authorizeRoles =
     require("../middleware/role.middleware");
 
 const {
-    childLoginLimiter
+    childLoginLimiter,readLimiter,parentWriteLimiter,pinResetLimiter,sessionLimiter
 } = require("../middleware/rate-limit.middleware");
 
 const router = express.Router();
@@ -28,6 +28,7 @@ router.post(
     "/",
     authenticate,
     authorizeRoles("parent"),
+    parentWriteLimiter,
     createChild
 );
 
@@ -36,6 +37,7 @@ router.get(
     "/",
     authenticate,
     authorizeRoles("parent"),
+    readLimiter,
     getChildren
 );
 
@@ -51,6 +53,7 @@ router.post(
     "/:id/session",
     authenticate,
     authorizeRoles("parent"),
+    sessionLimiter,
     createChildSession
 );
 
@@ -59,6 +62,7 @@ router.patch(
     "/:id",
     authenticate,
     authorizeRoles("parent"),
+    parentWriteLimiter,
     updateChild
 );
 
@@ -67,6 +71,7 @@ router.patch(
     "/:id/pin",
     authenticate,
     authorizeRoles("parent"),
+    pinResetLimiter,
     resetChildPin
 );
 

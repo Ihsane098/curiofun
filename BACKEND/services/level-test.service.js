@@ -1,6 +1,22 @@
 
 const { generateAIResponse } = require("./ai.service");
 
+// Filtre minimal des champs affiches aux enfants; pas une moderation exhaustive.
+function reportText(value,max){
+    if(typeof value!=="string"||!value.trim()||value.trim().length>max||
+        /[<>\u0000-\u001f\u007f]|https?:\/\/|www\.|[\w.+-]+@[\w.-]+\.[a-z]{2,}|(?:\+?\d[\d ().-]{6,}\d)|\b(?:password|mot de passe|pin code|home address|phone number)\b/i.test(value))
+        throw Error("Resultat IA invalide");
+    return value.trim();
+}
+function validatePlacementReport(result){
+    const levels={Starter:"A1",Explorer:"A1+",Adventurer:"A2"};
+    if(!result||typeof result!=="object"||Array.isArray(result)||!Object.hasOwn(levels,result.level)||
+        result.cefr!==levels[result.level]||!Array.isArray(result.strengths)||result.strengths.length>5||
+        !Array.isArray(result.weaknesses)||result.weaknesses.length>5)throw Error("Resultat IA invalide");
+    return {level:result.level,cefr:result.cefr,strengths:result.strengths.map(x=>reportText(x,180)),
+        weaknesses:result.weaknesses.map(x=>reportText(x,180)),feedback:reportText(result.feedback,600)};
+}
+
 // Evaluation du niveau d'anglais par l'IA
 async function evaluateLevel(answers) {
 
@@ -114,44 +130,10 @@ le niveau pedagogique le plus adapte.
         userPrompt
     );
 
-    // Correspondance entre les niveaux
-    const levels = {
-        Starter: "A1",
-        Explorer: "A1+",
-        Adventurer: "A2"
-    };
-
-    // Verification de la reponse generee par l'IA
-    if (
-        !result ||
-        typeof result !== "object" ||
-        !Object.hasOwn(levels, result.level) ||
-        result.cefr !== levels[result.level] ||
-        !Array.isArray(result.strengths) ||
-        !result.strengths.every(
-            item => typeof item === "string"
-        ) ||
-        !Array.isArray(result.weaknesses) ||
-        !result.weaknesses.every(
-            item => typeof item === "string"
-        ) ||
-        typeof result.feedback !== "string" ||
-        result.feedback.trim().length === 0
-    ) {
-        throw new Error("Resultat IA invalide");
-    }
-
-    // Retour du resultat final
-    return {
-        level: result.level,
-        cefr: result.cefr,
-        strengths: result.strengths,
-        weaknesses: result.weaknesses,
-        feedback: result.feedback
-    };
+    return validatePlacementReport(result);
 }
 
 // Exportation du service
 module.exports = {
-    evaluateLevel
+    evaluateLevel,validatePlacementReport
 };
