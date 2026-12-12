@@ -188,8 +188,11 @@ test("personal information is blocked before Groq", async () => {
         "my phone number is 0612345678",
         "my full name is Lina Smith",
         "my address is 12 Oak Street",
+        "my home address is 8 Pine Road",
         "my PIN code is 1234",
         "mon adresse est 12 rue des Fleurs",
+        "j'habite au 12 rue des Fleurs",
+        "12 rue des Fleurs",
         "mi nombre completo es Maria Lopez",
         "my medical diagnosis is ..."
     ];
