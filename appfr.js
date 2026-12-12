@@ -189,13 +189,58 @@ function updateTopBar() {
 }
 
 
+function renderRoleAuthFields(role) {
+    const isParent = role === 'parent';
+    const nameInput = document.getElementById('input-player-name');
+    const emailInput = document.getElementById('input-player-email');
+    const passInput = document.getElementById('input-player-pass');
+    const pinInput = document.getElementById('input-player-pin');
+    const registerLink = document.querySelector('button[onclick="showParentRegistration()"]');
+    const extra = document.getElementById('auth-extra');
+
+    // Un seul formulaire est visible à la fois : parent (email/mot de passe)
+    // ou enfant (pseudo/PIN). Cela évite de mélanger les deux parcours.
+    if (nameInput) {
+        nameInput.style.display = isParent ? 'none' : '';
+        nameInput.required = !isParent;
+        nameInput.placeholder = 'Pseudo de l’enfant';
+        nameInput.autocomplete = 'username';
+    }
+    if (emailInput) {
+        emailInput.style.display = isParent ? '' : 'none';
+        emailInput.required = isParent;
+        emailInput.placeholder = 'Adresse e-mail du parent';
+        emailInput.autocomplete = 'email';
+    }
+    if (passInput) {
+        passInput.style.display = isParent ? '' : 'none';
+        passInput.required = isParent;
+        passInput.placeholder = 'Mot de passe parent';
+        passInput.autocomplete = 'current-password';
+    }
+    if (pinInput) {
+        pinInput.style.display = isParent ? 'none' : '';
+        pinInput.required = !isParent;
+        pinInput.placeholder = 'PIN enfant (4 à 8 chiffres)';
+        pinInput.autocomplete = 'off';
+    }
+    if (registerLink) registerLink.style.display = isParent ? '' : 'none';
+    if (extra) extra.innerHTML = '';
+
+    const submit = document.querySelector('#view-intro > div > button.cta-primary');
+    if (submit) submit.textContent = isParent ? 'Se connecter comme parent 🔐' : 'Débuter l’aventure 🚀';
+}
+
 function selectUserRole(role) {
     appState.role = role;
-    if (typeof authState !== 'undefined') {
+    if (typeof authState !== 'undefined' && !authState.isAuthenticated) {
         authState.role = role;
     }
+    renderRoleAuthFields(role);
+    document.getElementById('btn-role-parent')?.classList.toggle('tile-selected', role === 'parent');
+    document.getElementById('btn-role-child')?.classList.toggle('tile-selected', role === 'child');
     updateDailyStreakOnInteraction(false);
-    showBanner(role === 'parent' ? 'Mode Parent 👨‍👩‍👧' : 'Mode Enfant 🧒', '✨');
+    showBanner(role === 'parent' ? 'Espace Parent : connecte-toi ou crée un compte.' : 'Espace Enfant : entre ton pseudo et ton PIN.', '✨');
 }
 
 function showParentRegistration() {
@@ -1135,6 +1180,7 @@ function initMiniMemoryGame() {
 
 document.addEventListener('DOMContentLoaded', async function () {
     loadAuthSession();
+    selectUserRole(authState.isAuthenticated ? authState.role : 'child');
     renderCharacterAvatars();
     renderInteractiveAdventureMap();
     renderWorldCards();
