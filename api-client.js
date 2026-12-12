@@ -20,7 +20,7 @@ async function apiRequest(path, options = {}) {
     } = options;
 
     if (!APP_CONFIG.backendBaseUrl) {
-        throw new ApiError('URL du backend non configurée.');
+        throw new ApiError('URL du backend non configurée. Configure window.CURIOFUN_API_BASE_URL avant le chargement de config.js.');
     }
 
     const requestHeaders = { Accept: 'application/json', ...headers };
@@ -52,7 +52,7 @@ async function apiRequest(path, options = {}) {
         }
 
         if (response.status === 401 && auth) {
-            if (typeof clearAuthSession === 'function') clearAuthSession();
+            if (typeof clearAuthSession === 'function') clearAuthSession(authState.role);
             if (typeof switchView === 'function') switchView('view-intro');
             throw new ApiError('Ta session a expiré. Reconnecte-toi pour continuer.', 401, data);
         }
