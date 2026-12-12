@@ -32,9 +32,9 @@ Rendre le parcours enfant et parent entièrement fonctionnel en adaptant le fron
 - [ ] Charger `GET /api/worlds`; le statut serveur est la seule source de vérité pour l'accès aux mondes.
 
 ### Phase 3 — Lessons, Exercises et Short Stories (P1)
-- [ ] Adapter les leçons aux champs `introduction`, `explanation`, `vocabulary`, `examples` et `summary`.
-- [ ] Afficher les exemples et le vocabulaire sous forme d'objets `{ en, translation }`.
-- [ ] Utiliser le champ `words` des histoires et afficher les traductions.
+- [x] Adapter les leçons aux champs `introduction`, `explanation`, `vocabulary`, `examples` et `summary`.
+- [x] Afficher les exemples et le vocabulaire sous forme d'objets `{ en, translation }`.
+- [x] Utiliser le champ `words` des histoires et afficher les traductions.
 - [ ] Respecter les identifiants numériques de questions et d'options retournés par le backend.
 - [ ] Envoyer exactement 5 réponses pour un exercice et 3 pour une histoire.
 - [ ] Générer une seule `attemptKey` par tentative et la conserver lors d'une reprise réseau.
@@ -42,16 +42,16 @@ Rendre le parcours enfant et parent entièrement fonctionnel en adaptant le fron
 
 ### Phase 4 — Corrections, progression adaptative et Lumi (P1)
 - [ ] Après soumission, afficher les corrections `answers` et leurs explications.
-- [ ] Afficher `objectiveProgress`, `world` et `assessmentEligible` sans recalcul côté navigateur.
-- [ ] Utiliser `helpSuggestions` pour proposer une aide volontaire.
-- [ ] Appeler `POST /api/lumi/explanation` uniquement après clic de l'enfant.
-- [ ] Corriger le mini-exercice avec `POST /api/lumi/explanation/check`.
+- [x] Afficher `objectiveProgress`, `world` et `assessmentEligible` sans recalcul côté navigateur.
+- [x] Utiliser `helpSuggestions` pour proposer une aide volontaire.
+- [x] Appeler `POST /api/lumi/explanation` uniquement après clic de l'enfant.
+- [x] Corriger le mini-exercice avec `POST /api/lumi/explanation/check`.
 - [ ] Utiliser `GET /api/learning/worlds/:worldId/plan` pour présenter les objectifs prioritaires.
 
 ### Phase 5 — Déblocage des mondes (P1)
 - [x] Lire `canComplete` dans la progression renvoyée par le serveur.
 - [x] Afficher le bouton de validation seulement si `canComplete === true`.
-- [ ] Appeler `POST /api/worlds/:id/complete` puis recharger `GET /api/worlds`.
+- [x] Appeler `POST /api/worlds/:id/complete` puis recharger `GET /api/worlds`.
 - [x] Ne jamais ajouter localement un monde débloqué ni fabriquer un statut de progression.
 
 ### Phase 6 — Tableau de bord parent (P2)
