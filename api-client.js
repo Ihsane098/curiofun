@@ -16,7 +16,8 @@ async function apiRequest(path, options = {}) {
         body,
         auth = true,
         headers = {},
-        timeoutMs = APP_CONFIG.requestTimeoutMs
+        timeoutMs = APP_CONFIG.requestTimeoutMs,
+        signal: externalSignal
     } = options;
 
     if (!APP_CONFIG.backendBaseUrl) {
@@ -38,7 +39,7 @@ async function apiRequest(path, options = {}) {
             method,
             headers: requestHeaders,
             body: body === undefined ? undefined : JSON.stringify(body),
-            signal: controller.signal
+            signal: externalSignal || controller.signal
         });
 
         const raw = await response.text();
