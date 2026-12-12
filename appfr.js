@@ -763,8 +763,33 @@ async function submitPlacementTest() {
         if (serverAllowsFirstWorld) openWorld(1);
         else switchView('view-map');
     } catch (error) {
+        if (error.status === 409) {
+            try {
+                const saved = await learningApi.getPlacementResult();
+                const savedResult = saved.result || saved;
+                const alreadyCompleted = saved.has_taken_test === true ||
+                    savedResult.has_taken_test === true || Boolean(savedResult.level);
+                if (alreadyCompleted) {
+                    authState.hasTakenTest = true;
+                    authState.child = { ...(authState.child || {}), has_taken_test: true };
+                    appState.currentPlacementResult = savedResult;
+                    appState.level = savedResult.level || appState.level;
+                    appState.cefr = savedResult.cefr || appState.cefr;
+                    await continueChildJourney({ child: authState.child, nextStep: saved.nextStep || 'learning' });
+                    showBanner('Ton test de niveau était déjà enregistré. Reprenons ton aventure !', '🎯');
+                    return;
+                }
+            } catch (readError) {
+                showBanner(readError.message || 'Impossible de récupérer ton résultat précédent.', '⚠️');
+                return;
+            }
+        }
         showBanner(error.message, '⚠️');
-        if (submitButton) { submitButton.disabled = false; submitButton.textContent = '✨ Analyser mon Niveau avec Lumi'; }
+    } finally {
+        if (submitButton) {
+            submitButton.disabled = false;
+            submitButton.textContent = '✨ Analyser mon Niveau avec Lumi';
+        }
     }
 }
 function enterAdventureAfterPlacement() {
