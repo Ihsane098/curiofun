@@ -3,6 +3,7 @@ const {id,fail,transaction}=require("./helpers");
 const {loadState}=require("./world.model");
 const {requireWorld,calculateWorldMastery}=require("../services/world.service");
 const {calculateObjectiveMastery}=require("../services/mastery.service");
+const {isAssessmentEvidence}=require("../services/assessment.service");
 const {readEvidence}=require("./explanation.model");
 const {CATEGORIES}=require("../services/explanation-integration.service");
 const {decode}=require("../services/content-storage.service");
@@ -53,7 +54,7 @@ async function submitAnswers(childId,body){
                 const objective=active.get(objectiveId);
                 const [history]=await conn.execute(
                     `SELECT a.id AS attemptId,g.id AS questionId,g.objective_id AS objectiveId,
-                            g.question,a.is_correct AS isCorrect,c.content AS metadata,c.content_type AS type
+                            g.question,a.is_correct AS isCorrect,c.content AS metadata,c.content_type AS type,c.source AS source
                      FROM question_attempts a
                      JOIN generated_questions g ON g.id=a.question_id AND g.child_id=a.child_id
                      JOIN generated_contents c ON c.id=g.content_id AND c.child_id=g.child_id
@@ -64,7 +65,7 @@ async function submitAnswers(childId,body){
                 const attempts=history.map(a=>({
                     attemptId:Number(a.attemptId),questionId:Number(a.questionId),objectiveId:a.objectiveId,
                     question:a.question,isCorrect:Number(a.isCorrect)===1,
-                    eligible:["exercise","story"].includes(a.type)&&decode(a.metadata)?.assessmentEligible===true
+                    eligible:isAssessmentEvidence({type:a.type,source:a.source,metadata:decode(a.metadata),category:objective.category,objectiveId})
                 }));
                 const m=calculateObjectiveMastery({objectiveId,category:objective.category,attempts});
                 await conn.execute(
@@ -99,7 +100,7 @@ async function submitAnswers(childId,body){
         }
         const world=calculateWorldMastery(scoped);
         return {contentId:submission.contentId,attemptKey:submission.attemptKey,replay,
-            ...summarize(graded),objectiveProgress:progress,helpSuggestions,
+            ...summarize(graded),assessmentEligible:meta.assessmentEligible===true,objectiveProgress:progress,helpSuggestions,
             world:{worldId:content.worldId,mastery:world.mastery,
                 masteredObjectives:world.masteredObjectives,requiredObjectives:world.requiredObjectives,
                 canComplete:requireWorld(state,content.worldId).status!=="completed"&&world.canComplete}};

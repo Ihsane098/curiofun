@@ -24,7 +24,7 @@ function createExerciseGenerator({getExerciseInput,generateExercises,saveGenerat
             const {context,lesson,difficultyPlan}=await getExerciseInput(childId,worldId,lessonId);
             const generated=await generateExercises(context,lesson,difficultyPlan);
             return await saveGeneratedContent(childId,{worldId,level:context.level,type:"exercise",
-                parentContentId:lessonId,generated,assessmentEligible:false,exerciseDifficultyPlan:difficultyPlan});
+                parentContentId:lessonId,generated,assessmentEligible:true,exerciseDifficultyPlan:difficultyPlan});
         }finally{running.delete(childId);}
     };
 }

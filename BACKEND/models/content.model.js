@@ -1,6 +1,7 @@
 "use strict";
 const {id,fail,transaction}=require("./helpers");
 const {loadAdaptivePlan}=require("./adaptive.model");
+const {decideAssessment}=require("../services/assessment.service");
 const {buildExerciseInput}=require("../services/exercise-integration.service");
 const {validateStorySnapshot}=require("../services/story-integration.service");
 const {validateLessonSnapshot}=require("../services/lesson-integration.service");
@@ -21,7 +22,8 @@ async function readPublic(conn,childId,row,plan){
     const [questions]=await conn.execute(
         `SELECT id,objective_id AS objectiveId,question,options,difficulty
          FROM generated_questions WHERE content_id=? AND child_id=? ORDER BY sort_order`,[row.id,childId]);
-    return toPublicContent(row,questions,new Set(plan.objectives.map(o=>o.id)));
+    return {...toPublicContent(row,questions,new Set(plan.objectives.map(o=>o.id))),
+        assessmentEligible:decode(row.content)?.assessmentEligible===true};
 }
 // Appel interne seulement, apres generation et validation IA (hors transaction).
 // Recontrole le niveau, le monde et les objectifs sous verrou enfant.
@@ -56,10 +58,14 @@ async function saveGeneratedContent(childId,{worldId,level,type,parentContentId=
         const clean=normalizeGenerated({type,generated,plan,parentObjectiveIds});
         const snapshot=lessonContext===null?null:validateLessonSnapshot(lessonContext,plan,generated);
         const storyContext=storySnapshot===null?null:validateStorySnapshot(storySnapshot,plan,generated);
+        // La demande de l'adaptateur ne suffit pas : le contexte doit avoir ete
+        // revalide dans cette transaction et le contenu doit respecter la politique.
+        const admitted=decideAssessment({requested:assessmentEligible,type,clean,plan,
+            validatedIntegration:type==="exercise"?exerciseDifficultyPlan!==null:type==="story"?storyContext!==null:false});
         const [saved]=await conn.execute(
             `INSERT INTO generated_contents(child_id,world_id,parent_content_id,english_level,content_type,title,content,source)
              VALUES (?,?,?,?,?,?,?,?)`,
-            [childId,worldId,parentContentId,level,type,clean.title,JSON.stringify({...clean.body,assessmentEligible,...(snapshot?{lessonContext:snapshot}:{}),...(exerciseDifficultyPlan?{exerciseDifficultyPlan}:{}),...(storyContext?{storyContext}:{})}),clean.source]);
+            [childId,worldId,parentContentId,level,type,clean.title,JSON.stringify({...clean.body,assessmentEligible:admitted,...(snapshot?{lessonContext:snapshot}:{}),...(exerciseDifficultyPlan?{exerciseDifficultyPlan}:{}),...(storyContext?{storyContext}:{})}),clean.source]);
         for(const q of clean.questions){
             await conn.execute(
                 `INSERT INTO generated_questions(content_id,objective_id,child_id,world_id,english_level,question,options,correct_option_id,explanation,difficulty,sort_order)

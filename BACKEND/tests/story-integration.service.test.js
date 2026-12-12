@@ -49,11 +49,11 @@ test("projection publique retire toutes les corrections",()=>{
     assert.equal(output.questions.every(q=>!Object.hasOwn(q,"correctOptionId")&&!Object.hasOwn(q,"explanation")),true);
     assert.equal(Object.hasOwn(output,"storyContext"),false);
 });
-test("lecture plan, appel IA, persistance formative",async()=>{
+test("lecture plan, appel IA, demande evaluation au stockage",async()=>{
     const {plan,generated}=fixture(),calls=[];
     const run=createStoryGenerator({getAdaptivePlan:async()=>{calls.push("plan");return plan;},
         generateStory:async(ctx,d)=>{calls.push("ai");assert.equal(ctx.objectives.length,1);assert.equal(d,"easy");return generated;},
-        saveGeneratedContent:async(id,record)=>{calls.push("save");assert.equal(id,8);assert.equal(record.assessmentEligible,false);return {contentId:20};}});
+        saveGeneratedContent:async(id,record)=>{calls.push("save");assert.equal(id,8);assert.equal(record.assessmentEligible,true);return {contentId:20};}});
     assert.deepEqual(await run(8,plan.worldId),{contentId:20});assert.deepEqual(calls,["plan","ai","save"]);
 });
 test("monde verrouille : aucun appel IA et verrou libere",async()=>{

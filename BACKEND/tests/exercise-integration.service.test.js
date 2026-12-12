@@ -34,11 +34,11 @@ test("refus ancien cours, type incorrect, contexte obsolete",()=>{
     f.plan.context.helperLanguage="es";
     assert.throws(()=>buildExerciseInput(f),{code:"CONTENT_SCOPE_MISMATCH"});
 });
-test("lecture puis appel IA puis stockage formatif",async()=>{
+test("lecture puis appel IA puis demande evaluation au stockage",async()=>{
     const f=fixture(),input=buildExerciseInput(f),calls=[];
     const run=createExerciseGenerator({getExerciseInput:async()=>{calls.push("read");return input;},
         generateExercises:async(ctx,lesson,d)=>{calls.push("ai");assert.deepEqual(d,input.difficultyPlan);return {source:"ai"};},
-        saveGeneratedContent:async(id,record)=>{calls.push("save");assert.equal(record.assessmentEligible,false);assert.equal(record.parentContentId,10);return {contentId:11};}});
+        saveGeneratedContent:async(id,record)=>{calls.push("save");assert.equal(record.assessmentEligible,true);assert.equal(record.parentContentId,10);return {contentId:11};}});
     assert.deepEqual(await run(8,f.row.worldId,10),{contentId:11});assert.deepEqual(calls,["read","ai","save"]);
 });
 test("echec lecture : pas de Groq, verrou libere",async()=>{

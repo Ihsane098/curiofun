@@ -39,7 +39,7 @@ function createStoryGenerator({getAdaptivePlan,generateStory,saveGeneratedConten
             const generated=await generateStory(input.context,input.difficulty);
             validateStorySnapshot(input,plan,generated);
             return await saveGeneratedContent(childId,{worldId,level:plan.level,type:"story",
-                generated,assessmentEligible:false,storySnapshot:input});
+                generated,assessmentEligible:true,storySnapshot:input});
         }finally{running.delete(childId);}
     };
 }
