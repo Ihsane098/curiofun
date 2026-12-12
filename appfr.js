@@ -677,12 +677,33 @@ function handleWorldCardClick(worldId) {
     openWorld(worldId);
 }
 
+function getSavedContentKey(kind, worldId) {
+    const childId = authState.child?.id || authState.userId || 'child';
+    return 'curiofun_' + kind + '_' + childId + '_' + worldId;
+}
+
 async function loadLessonForWorld(world) {
     const panel = document.getElementById('lesson-content');
     if (panel) panel.textContent = 'Lumi prépare ton cours personnalisé…';
+    const storageKey = getSavedContentKey('lesson', world.key);
+    const savedContentId = sessionStorage.getItem(storageKey);
     try {
+        if (savedContentId) {
+            try {
+                const savedLesson = await learningApi.getContent(savedContentId);
+                if (savedLesson.worldId === world.key) {
+                    appState.currentLesson = savedLesson;
+                    renderLesson(savedLesson);
+                    return;
+                }
+            } catch (resumeError) {
+                if (![404, 409].includes(resumeError.status)) throw resumeError;
+            }
+            sessionStorage.removeItem(storageKey);
+        }
         const lesson = await learningApi.getLesson(world.key);
         appState.currentLesson = lesson;
+        if (lesson.contentId) sessionStorage.setItem(storageKey, String(lesson.contentId));
         renderLesson(lesson);
     } catch (error) {
         if (panel) panel.textContent = error.message;
@@ -961,7 +982,22 @@ async function generateNewAIStory() {
     if (box) box.textContent = '';
     if (vocabularyBox) vocabularyBox.textContent = '';
     try {
-        const result = await learningApi.getStory(world.key);
+        const storageKey = getSavedContentKey('story', world.key);
+        const savedContentId = sessionStorage.getItem(storageKey);
+        let result = null;
+        if (savedContentId) {
+            try {
+                result = await learningApi.getContent(savedContentId);
+                if (result.worldId !== world.key) result = null;
+            } catch (resumeError) {
+                if (![404, 409].includes(resumeError.status)) throw resumeError;
+            }
+        }
+        if (!result) {
+            sessionStorage.removeItem(storageKey);
+            result = await learningApi.getStory(world.key);
+            if (result.contentId) sessionStorage.setItem(storageKey, String(result.contentId));
+        }
         const storyWords = Array.isArray(result.words) ? result.words : (Array.isArray(result.vocabulary) ? result.vocabulary : []);
         appState.currentStory = { ...result, vocabulary: storyWords };
         appState.storyAttemptKey = (crypto.randomUUID ? crypto.randomUUID() : 'story-' + Date.now());
