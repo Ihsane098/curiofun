@@ -957,10 +957,29 @@ function renderLesson(lesson) {
 async function loadExercisesForLesson() {
     const lesson = appState.currentLesson;
     if (!lesson?.contentId) return showBanner('Cours invalide. Recharge le monde.', '⚠️');
+    const worldId = lesson.worldId || mapWorldsConfig.find(w => w.id === appState.activeWorldId)?.key;
+    if (!worldId) return showBanner('Monde introuvable. Recharge la carte.', '⚠️');
     const panel = document.getElementById('lesson-content');
     if (panel) panel.textContent = 'Lumi prépare les exercices…';
+    const contentStorageKey = getSavedContentKey('exercises', worldId);
     try {
-        const exercises = await learningApi.getExercises(lesson.worldId || mapWorldsConfig.find(w => w.id === appState.activeWorldId).key, lesson.contentId);
+        let exercises = null;
+        const savedContentId = sessionStorage.getItem(contentStorageKey);
+        if (savedContentId) {
+            try {
+                const saved = await learningApi.getContent(savedContentId);
+                if (saved.worldId === worldId && saved.parentContentId === lesson.contentId && saved.type === 'exercises') {
+                    exercises = saved;
+                }
+            } catch (resumeError) {
+                if (![404, 409].includes(resumeError.status)) throw resumeError;
+            }
+        }
+        if (!exercises) {
+            sessionStorage.removeItem(contentStorageKey);
+            exercises = await learningApi.getExercises(worldId, lesson.contentId);
+            if (exercises.contentId) sessionStorage.setItem(contentStorageKey, String(exercises.contentId));
+        }
         appState.currentExerciseSet = exercises;
         const savedAttempt = getSavedAttemptKey('exercise', exercises.contentId);
         appState.attemptKey = savedAttempt.attemptKey;
@@ -1073,6 +1092,7 @@ async function submitCurrentExercises() {
         const result = await learningApi.submit({ contentId: exercise.contentId, attemptKey: appState.attemptKey, answers });
         const attemptStorageKey = getSavedAttemptKey('exercise', exercise.contentId).storageKey;
         sessionStorage.removeItem(attemptStorageKey);
+        sessionStorage.removeItem(getSavedContentKey('exercises', exercise.worldId || mapWorldsConfig.find(item => item.id === appState.activeWorldId)?.key));
         const panel = document.getElementById('lesson-content');
         if (panel) panel.innerHTML = renderSubmissionFeedback(result, exercise.questions);
         await syncProgress();
@@ -1284,6 +1304,7 @@ async function submitStoryComprehension() {
         const result = await learningApi.submit({ contentId: story.contentId, attemptKey: appState.storyAttemptKey, answers });
         const attemptStorageKey = getSavedAttemptKey('story', story.contentId).storageKey;
         sessionStorage.removeItem(attemptStorageKey);
+        sessionStorage.removeItem(getSavedContentKey('story', story.worldId || mapWorldsConfig.find(item => item.id === appState.activeWorldId)?.key));
         const box = document.getElementById('story-comprehension-box');
         if (box) box.insertAdjacentHTML('beforeend', renderSubmissionFeedback(result, questions));
         await syncProgress();
