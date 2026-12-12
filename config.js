@@ -1,29 +1,32 @@
 /* =====================================================================
    CONFIGURATION GLOBALE CURIOFUN • ENGLISHQUEST
 ===================================================================== */
+
+// En local, le frontend communique avec le backend Node.js sur le port 3000.
+// Pour un backend hébergé, définir window.CURIOFUN_API_BASE_URL avant ce fichier.
 const APP_CONFIG = {
     appName: 'CurioFun • EnglishQuest',
     storageKeys: {
         auth: 'curiofun_auth_session_v1',
-        progress: 'curiofun_progress_v1',
-        voiceDb: 'curiofun_voice_db_v1'
+        progress: 'curiofun_progress_v1'
     },
-    backendBaseUrl: (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') ? 'http://localhost:3000' : '', // URL du backend local; définir l'URL HTTPS du backend après déploiement
+    backendBaseUrl:
+        (typeof window !== 'undefined' && window.CURIOFUN_API_BASE_URL)
+            ? String(window.CURIOFUN_API_BASE_URL).replace(/\/$/, '')
+            : 'http://localhost:3000',
     endpoints: {
-        authLogin: '/api/auth/login',
-        authRegister: '/api/auth/register',
-        progressSync: '/api/progress/sync',
-        aiGenerate: '/api/ai/generate',
-        voiceSave: '/api/voice/save',
-        voiceQuery: '/api/voice/query',
-        lumiChat: '/api/lumi/chat'
+        parentRegister: '/auth/register',
+        parentLogin: '/auth/login',
+        childLogin: '/children/login',
+        children: '/children',
+        levelTestQuestions: '/api/level-test/questions',
+        levelTestEvaluate: '/api/level-test/evaluate',
+        lumiStory: '/api/lumi/story',
+        lumiTopics: '/api/lumi/topics',
+        lumiPractice: '/api/lumi/practice'
     },
+    // Les échanges vocaux ne sont pas enregistrés par défaut.
     voiceDb: {
-        enabled: true
-    },
-    aiModel: {
-        provider: 'backend-or-gemini',
-        geminiModel: 'gemini-3-flash-preview',
-        apiKey: '' // Mets ta clé API ici ou laisse ton backend gérer /api/ai/generate
+        enabled: false
     }
 };
