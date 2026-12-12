@@ -11,18 +11,18 @@ Rendre le parcours enfant et parent entièrement fonctionnel en adaptant le fron
 ## Ordre d'exécution
 
 ### Phase 0 — Stabiliser le socle technique (P0)
-- [ ] Supprimer les imports JavaScript en double dans `index.html`.
-- [ ] Garder une seule implémentation HTTP `apiRequest()` dans `api-client.js`; les services spécialisés l'appellent sans redéfinir la fonction.
-- [ ] Centraliser les erreurs HTTP (statut, code, message), gérer 401, 403, 404, 409, 422, 429, 502 et 503.
-- [ ] Rendre l'URL backend configurable : localhost pour le développement local, URL HTTPS configurable pour le tunnel/déploiement.
-- [ ] Utiliser des délais distincts : requêtes classiques courtes, génération IA plus longue; ne pas relancer automatiquement une génération IA.
+- [x] Supprimer les imports JavaScript en double dans `index.html`.
+- [x] Garder une seule implémentation HTTP `apiRequest()` dans `api-client.js`; les services spécialisés l'appellent sans redéfinir la fonction.
+- [x] Centraliser les erreurs HTTP (statut, code, message), gérer 401, 403, 404, 409, 422, 429, 502 et 503.
+- [x] Rendre l'URL backend configurable : localhost pour le développement local, URL HTTPS configurable pour le tunnel/déploiement.
+- [x] Utiliser des délais distincts : requêtes classiques courtes, génération IA plus longue; ne pas relancer automatiquement une génération IA.
 
 ### Phase 1 — Authentification, préférences et reprise du parcours (P0)
 - [ ] Conserver les deux rôles et leurs JWT séparés : parent et enfant.
-- [ ] Ne pas utiliser `PATCH /children/:id` depuis la session enfant.
-- [ ] Après le test de niveau, enregistrer ensemble avatar et compagnon avec `PATCH /api/learning/preferences`.
-- [ ] Charger `GET /api/learning/preferences` après connexion enfant et suivre `nextStep` / `profile_completed`.
-- [ ] Ne plus sauvegarder le compagnon comme préférence officielle uniquement dans `localStorage`.
+- [x] Ne pas utiliser `PATCH /children/:id` depuis la session enfant.
+- [x] Après le test de niveau, enregistrer ensemble avatar et compagnon avec `PATCH /api/learning/preferences`.
+- [x] Charger `GET /api/learning/preferences` après connexion enfant et suivre `nextStep` / `profile_completed`.
+- [x] Ne plus sauvegarder le compagnon comme préférence officielle uniquement dans `localStorage`.
 
 ### Phase 2 — Placement et navigation serveur (P0)
 - [ ] Charger les 11 questions depuis `GET /api/level-test/questions`; afficher les options textuelles sans supposer leur ordre.
@@ -49,10 +49,10 @@ Rendre le parcours enfant et parent entièrement fonctionnel en adaptant le fron
 - [ ] Utiliser `GET /api/learning/worlds/:worldId/plan` pour présenter les objectifs prioritaires.
 
 ### Phase 5 — Déblocage des mondes (P1)
-- [ ] Lire `canComplete` dans la progression renvoyée par le serveur.
-- [ ] Afficher le bouton de validation seulement si `canComplete === true`.
+- [x] Lire `canComplete` dans la progression renvoyée par le serveur.
+- [x] Afficher le bouton de validation seulement si `canComplete === true`.
 - [ ] Appeler `POST /api/worlds/:id/complete` puis recharger `GET /api/worlds`.
-- [ ] Ne jamais ajouter localement un monde débloqué ni fabriquer un statut de progression.
+- [x] Ne jamais ajouter localement un monde débloqué ni fabriquer un statut de progression.
 
 ### Phase 6 — Tableau de bord parent (P2)
 - [ ] Sélectionner un enfant via `GET /children` avec un JWT parent.
