@@ -26,7 +26,8 @@ const appState = {
     completedWorldIds: [], activeWorldId: 1, currentStoryQuestion: null,
     currentWorldQuestions: [], currentWorldQuestionIndex: 0,
     worlds: [], currentLesson: null, currentExerciseSet: null,
-    attemptKey: null, currentStory: null, currentPlacementResult: null
+    attemptKey: null, currentStory: null, currentPlacementResult: null,
+    parentChildren: [], selectedParentChildId: null
 };
 
 // Les anciens identifiants sont conservés pour les profils déjà enregistrés.
@@ -321,7 +322,7 @@ async function startAdventureFlow() {
                 showParentChildCreation();
                 return;
             }
-            showChildPicker(children);
+            await showParentDashboard(children);
             return;
         }
         if (!nickname || !pin) throw new Error('Saisis ton pseudo et ton PIN.');
@@ -372,11 +373,143 @@ async function continueChildJourney(sessionData = {}) {
 }
 
 function showChildPicker(children) {
-    const box = document.getElementById('auth-extra');
-    if (!box) return;
-    box.innerHTML = '<h3 class="font-game text-xl mb-3">Choisis ton profil enfant</h3>' +
-        children.map(child => '<button class="tile-choice tile-mint w-full mb-2" onclick="openChildSession(' + Number(child.id) + ').then(continueChildJourney).catch(e=>showBanner(e.message,\'⚠️\'))">' +
-        escapeHtml(child.nickname) + ' — ' + Number(child.schoolYear) + 'e année</button>').join('');
+    return showParentDashboard(children);
+}
+
+async function openParentDashboard() {
+    if (!authState.isAuthenticated || authState.role !== 'parent') {
+        showBanner('Connecte-toi avec ton compte parent pour accéder au suivi.', '🔐');
+        return;
+    }
+    try {
+        const children = await getChildren();
+        await showParentDashboard(children);
+    } catch (error) {
+        showBanner(error.message || 'Impossible de charger les profils enfants.', '⚠️');
+    }
+}
+
+async function showParentDashboard(children = null) {
+    if (!authState.isAuthenticated || authState.role !== 'parent') {
+        showBanner('Cette page est réservée au compte parent.', '🔐');
+        return;
+    }
+    try {
+        appState.parentChildren = Array.isArray(children) ? children : await getChildren();
+        switchView('view-parent-dashboard');
+        const select = document.getElementById('parent-dashboard-child-select');
+        if (!appState.parentChildren.length) {
+            const panel = document.getElementById('parent-dashboard-content');
+            if (select) select.innerHTML = '<option value="">Aucun profil enfant</option>';
+            if (panel) panel.innerHTML = '<div class="rounded-2xl bg-sky-50 border-2 border-sky-200 p-6 text-center"><div class="text-4xl mb-2">🧒</div><h3 class="font-game text-2xl text-sky-900">Créons le premier profil !</h3><p class="text-slate-600 mt-2 mb-4">Ajoute un profil enfant pour commencer à suivre ses progrès.</p><button type="button" class="cta-primary px-5 py-3 rounded-xl font-bold" onclick="createChildFromDashboard()">Créer un profil enfant</button></div>';
+            return;
+        }
+        const options = appState.parentChildren.map(child =>
+            '<option value="' + Number(child.id) + '">' + escapeHtml(child.nickname) + ' — ' + Number(child.schoolYear || 0) + 'e année</option>'
+        ).join('');
+        if (select) {
+            select.innerHTML = options;
+            const preferred = appState.parentChildren.some(child => String(child.id) === String(appState.selectedParentChildId))
+                ? String(appState.selectedParentChildId) : String(appState.parentChildren[0].id);
+            select.value = preferred;
+            appState.selectedParentChildId = preferred;
+        }
+        await loadParentDashboard(appState.selectedParentChildId);
+    } catch (error) {
+        showBanner(error.message || 'Impossible de charger le tableau de bord parent.', '⚠️');
+    }
+}
+
+async function createChildFromDashboard() {
+    switchView('view-intro');
+    showParentChildCreation();
+}
+
+async function loadParentDashboard(childId) {
+    if (!authState.isAuthenticated || authState.role !== 'parent') {
+        showBanner('Reconnecte-toi avec ton compte parent.', '🔐');
+        return;
+    }
+    const id = Number(childId);
+    if (!Number.isInteger(id) || id <= 0) return;
+    appState.selectedParentChildId = String(id);
+    const panel = document.getElementById('parent-dashboard-content');
+    if (panel) panel.innerHTML = '<div class="text-center p-8 text-sky-800 font-bold">✨ Lumi rassemble les progrès…</div>';
+    try {
+        const data = await learningApi.getParentDashboard(id);
+        renderParentDashboard(data);
+    } catch (error) {
+        if (panel) {
+            const message = error.status === 401
+                ? 'La session parent a expiré. Reconnecte-toi pour consulter ce tableau de bord.'
+                : error.status === 403
+                    ? 'Cette information est accessible uniquement avec le compte parent associé.'
+                    : error.status === 404
+                        ? 'Ce profil enfant est introuvable.'
+                        : error.message || 'Le tableau de bord est momentanément indisponible.';
+            panel.innerHTML = '<div class="rounded-2xl bg-rose-50 border-2 border-rose-200 p-5 text-rose-800">' + escapeHtml(message) + '</div>';
+        }
+    }
+}
+
+function dashboardMetric(label, value, detail = '') {
+    return '<article class="rounded-2xl border-2 border-sky-100 bg-white p-4 shadow-sm"><p class="text-xs uppercase tracking-wide font-extrabold text-slate-500">' + escapeHtml(label) + '</p><p class="font-game text-3xl text-sky-900 mt-1">' + escapeHtml(value) + '</p>' + (detail ? '<p class="text-xs text-slate-500 mt-1">' + escapeHtml(detail) + '</p>' : '') + '</article>';
+}
+
+function dashboardProgressBar(value) {
+    const safe = Number.isFinite(Number(value)) ? Math.max(0, Math.min(100, Number(value))) : 0;
+    return '<div class="h-2.5 rounded-full bg-slate-100 overflow-hidden"><div class="h-full rounded-full bg-gradient-to-r from-sky-400 to-teal-400" style="width:' + safe + '%"></div></div>';
+}
+
+function renderParentDashboard(data = {}) {
+    const panel = document.getElementById('parent-dashboard-content');
+    if (!panel) return;
+    const child = data.child || {};
+    const summary = data.summary || {};
+    const placement = data.placement || {};
+    const skills = Array.isArray(data.skills) ? data.skills : [];
+    const worlds = Array.isArray(data.worlds) ? data.worlds : [];
+    const strengths = Array.isArray(data.strengths) ? data.strengths : [];
+    const improvements = Array.isArray(data.improvements) ? data.improvements : [];
+    const daily = Array.isArray(data.dailyResults) ? data.dailyResults : [];
+    const stats = data.stats || {};
+    const pct = value => value === null || value === undefined ? '—' : Math.round(Number(value)) + '%';
+    const objectiveCard = (item, positive) =>
+        '<div class="rounded-xl p-3 ' + (positive ? 'bg-emerald-50 border border-emerald-100' : 'bg-amber-50 border border-amber-100') + '"><div class="font-bold text-slate-800">' + escapeHtml(item.title || item.objectiveId || 'Objectif') + '</div><p class="text-xs text-slate-500 mt-1">' + escapeHtml(item.category || '') + ' · ' + escapeHtml(item.worldId || '') + '</p><div class="mt-2">' + dashboardProgressBar(item.mastery) + '</div><p class="text-xs font-bold text-slate-600 mt-1">Maîtrise : ' + pct(item.mastery) + ' · ' + Number(item.totalAnswers || 0) + ' réponses</p></div>';
+    const skillCards = skills.map(skill =>
+        '<div class="rounded-xl bg-white border border-sky-100 p-3"><div class="flex justify-between gap-2"><strong class="text-slate-800">' + escapeHtml(skill.category) + '</strong><span class="font-bold text-sky-800">' + pct(skill.successRate) + '</span></div><p class="text-xs text-slate-500 mt-1">' + (skill.status === 'not_evaluated' ? 'Pas encore évalué' : Number(skill.correctAnswers || 0) + ' bonnes réponses sur ' + Number(skill.totalAnswers || 0)) + '</p><p class="text-xs text-slate-500">' + Number(skill.masteredObjectives || 0) + '/' + Number(skill.requiredObjectives || 0) + ' objectifs maîtrisés</p></div>'
+    ).join('');
+    const worldCards = worlds.map(world => {
+        const mastery = world.mastery;
+        const objectiveRows = (Array.isArray(world.objectives) ? world.objectives : []).map(obj =>
+            '<div class="flex justify-between gap-3 text-xs py-1 border-t border-slate-100"><span class="text-slate-700">' + escapeHtml(obj.title || obj.objectiveId) + '</span><span class="font-bold whitespace-nowrap">' + pct(obj.mastery) + (obj.isMastered ? ' ✓' : '') + '</span></div>'
+        ).join('');
+        return '<article class="rounded-2xl bg-white border-2 border-sky-100 p-4"><div class="flex items-start justify-between gap-3"><div><h4 class="font-game text-lg text-sky-900">' + escapeHtml(world.title) + '</h4><p class="text-xs text-slate-500">' + (world.status === 'completed' ? 'Terminé' : world.status === 'unlocked' ? 'Accessible' : 'Verrouillé') + '</p></div><strong class="text-sky-800">' + pct(mastery) + '</strong></div><div class="my-3">' + dashboardProgressBar(mastery) + '</div><p class="text-xs text-slate-600 mb-2">' + Number(world.masteredObjectives || 0) + '/' + Number(world.requiredObjectives || 0) + ' objectifs obligatoires maîtrisés</p>' + objectiveRows + '</article>';
+    }).join('');
+    const dailySorted = daily.slice().sort((a,b) => String(a.date).localeCompare(String(b.date)));
+    const dailyMax = Math.max(1, ...dailySorted.map(item => Number(item.totalAnswers || 0)));
+    const dailyBars = dailySorted.map(item => {
+        const date = new Date(String(item.date) + 'T12:00:00');
+        const label = Number.isNaN(date.getTime()) ? String(item.date || '') : date.toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric' });
+        const height = Math.max(4, Math.round(Number(item.totalAnswers || 0) / dailyMax * 100));
+        return '<div class="flex-1 min-w-0 text-center"><div class="h-24 flex items-end justify-center"><div title="' + Number(item.totalAnswers || 0) + ' réponses" class="w-full max-w-8 rounded-t-lg bg-sky-400" style="height:' + height + '%"></div></div><p class="text-[10px] text-slate-500 mt-2">' + escapeHtml(label) + '</p><p class="text-[10px] font-bold text-slate-700">' + pct(item.successRate) + '</p></div>';
+    }).join('');
+    const lastActivity = summary.lastActivityAt ? new Date(summary.lastActivityAt).toLocaleString('fr-FR') : 'Aucune activité enregistrée';
+    panel.innerHTML =
+        '<div class="space-y-6">' +
+        '<div class="flex flex-wrap items-center gap-4"><div class="w-16 h-16 rounded-2xl bg-sky-100 flex items-center justify-center text-3xl">🧒</div><div><h2 class="font-game text-2xl text-sky-950">' + escapeHtml(child.nickname || 'Profil enfant') + '</h2><p class="text-sm text-slate-600">' + Number(child.schoolYear || 0) + 'e année primaire · ' + escapeHtml(placement.level || 'Niveau non évalué') + ' (' + escapeHtml(placement.cefr || '—') + ')</p><p class="text-xs text-slate-500">' + escapeHtml(lastActivity) + '</p></div></div>' +
+        '<div class="grid grid-cols-2 lg:grid-cols-4 gap-3">' +
+        dashboardMetric('Progression globale', pct(summary.progression), Number(summary.masteredObjectives || 0) + '/' + Number(summary.requiredObjectives || 0) + ' objectifs obligatoires') +
+        dashboardMetric('Taux de réussite', pct(summary.successRate), 'Sur les premières réponses évaluées') +
+        dashboardMetric('Mondes terminés', Number(summary.worldsCompleted || 0) + '/' + Number(summary.totalWorlds || 0)) +
+        dashboardMetric('Réponses', Number(summary.correctAnswers || 0) + '/' + Number(summary.totalAnswers || 0), 'Bonnes réponses / total') +
+        '</div>' +
+        '<section><h3 class="font-game text-xl text-sky-950 mb-3">📚 Compétences</h3><div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-3">' + (skillCards || '<p class="text-sm text-slate-500">Aucune donnée de compétence disponible.</p>') + '</div></section>' +
+        '<div class="grid md:grid-cols-2 gap-4"><section class="rounded-2xl bg-white border-2 border-emerald-100 p-4"><h3 class="font-game text-xl text-emerald-800 mb-3">🌟 Points forts</h3><div class="space-y-2">' + (strengths.length ? strengths.map(item => objectiveCard(item, true)).join('') : '<p class="text-sm text-slate-500">Pas encore de point fort identifié.</p>') + '</div></section><section class="rounded-2xl bg-white border-2 border-amber-100 p-4"><h3 class="font-game text-xl text-amber-800 mb-3">🧭 À renforcer</h3><div class="space-y-2">' + (improvements.length ? improvements.map(item => objectiveCard(item, false)).join('') : '<p class="text-sm text-slate-500">Aucune difficulté identifiée pour le moment.</p>') + '</div></section></div>' +
+        '<section><h3 class="font-game text-xl text-sky-950 mb-3">🗺️ Progression dans les mondes</h3><div class="grid md:grid-cols-2 gap-3">' + (worldCards || '<p class="text-sm text-slate-500">Les données des mondes apparaîtront après le test de niveau.</p>') + '</div></section>' +
+        '<section class="rounded-2xl bg-white border-2 border-sky-100 p-4"><h3 class="font-game text-xl text-sky-950 mb-2">📅 Activité des sept derniers jours</h3><p class="text-xs text-slate-500 mb-3">Barres : nombre de réponses · pourcentage : taux de réussite quotidien</p><div class="flex gap-2 items-end">' + (dailyBars || '<p class="text-sm text-slate-500">Aucune activité sur cette période.</p>') + '</div></section>' +
+        '<section class="rounded-2xl bg-sky-50 border border-sky-100 p-4"><h3 class="font-game text-lg text-sky-950 mb-2">✨ Statistiques du profil</h3><div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-sm"><div><strong>' + Number(stats.lumiLevel || 0) + '</strong><p class="text-slate-500">Niveau Lumi</p></div><div><strong>' + Number(stats.stars || 0) + '</strong><p class="text-slate-500">Étoiles</p></div><div><strong>' + Number(stats.xp || 0) + '</strong><p class="text-slate-500">XP</p></div><div><strong>' + Number(stats.gems || 0) + '</strong><p class="text-slate-500">Gemmes</p></div></div></section>' +
+        '</div>';
 }
 
 function showParentChildCreation() {
@@ -397,8 +530,8 @@ async function createChildFromForm() {
             schoolYear: Number(document.getElementById('new-child-year').value),
             avatar: 'lumi', helperLanguage: 'fr'
         });
-        const child = result.child || result;
-        await openChildSession(child.id).then(continueChildJourney);
+        const children = await getChildren();
+        await showParentDashboard(children);
     } catch (error) { showBanner(error.message, '⚠️'); }
 }
 
@@ -957,7 +1090,8 @@ function renderSavedPlacementResult(result) {
 
 
 function switchView(id) {
-    ['view-intro','view-avatar','view-placement','view-quiz','view-map','view-world-hub','view-story','view-oral','view-games','view-lesson'].forEach(view => {
+    if (id === 'view-parent-dashboard' && (!authState.isAuthenticated || authState.role !== 'parent')) { showBanner('Espace réservé au parent.', '🔐'); return; }
+    ['view-intro','view-avatar','view-placement','view-quiz','view-map','view-world-hub','view-story','view-oral','view-games','view-lesson','view-parent-dashboard'].forEach(view => {
         document.getElementById(view)?.classList.add('hidden');
     });
     document.getElementById(id)?.classList.remove('hidden');
@@ -1187,5 +1321,7 @@ document.addEventListener('DOMContentLoaded', async function () {
     if (authState.isAuthenticated && authState.role === 'child') {
         await continueChildJourney({ child: authState.child });
         if (authState.hasTakenTest) await syncProgress();
+    } else if (authState.isAuthenticated && authState.role === 'parent') {
+        await openParentDashboard();
     }
 });
