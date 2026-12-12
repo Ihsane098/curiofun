@@ -968,7 +968,7 @@ async function loadExercisesForLesson() {
         if (savedContentId) {
             try {
                 const saved = await learningApi.getContent(savedContentId);
-                if (saved.worldId === worldId && saved.parentContentId === lesson.contentId && saved.type === 'exercises') {
+                if (saved.worldId === worldId && saved.parentContentId === lesson.contentId && saved.type === 'exercise') {
                     exercises = saved;
                 }
             } catch (resumeError) {
