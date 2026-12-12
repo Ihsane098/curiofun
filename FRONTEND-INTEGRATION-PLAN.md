@@ -25,23 +25,23 @@ Rendre le parcours enfant et parent entièrement fonctionnel en adaptant le fron
 - [x] Ne plus sauvegarder le compagnon comme préférence officielle uniquement dans `localStorage`.
 
 ### Phase 2 — Placement et navigation serveur (P0)
-- [ ] Charger les 11 questions depuis `GET /api/level-test/questions`; afficher les options textuelles sans supposer leur ordre.
-- [ ] Envoyer les 11 réponses avec les identifiants et le texte exact choisi.
+- [x] Charger les 11 questions depuis `GET /api/level-test/questions`; afficher les options textuelles sans supposer leur ordre.
+- [x] Envoyer les 11 réponses avec les identifiants et le texte exact choisi.
 - [ ] Gérer le cas 409 (test déjà effectué) en relisant `GET /api/level-test/result`.
 - [ ] Ne pas coder en dur un nombre de questions si le serveur retourne déjà la liste; valider la complétude par rapport à cette liste.
-- [ ] Charger `GET /api/worlds`; le statut serveur est la seule source de vérité pour l'accès aux mondes.
+- [x] Charger `GET /api/worlds`; le statut serveur est la seule source de vérité pour l'accès aux mondes.
 
 ### Phase 3 — Lessons, Exercises et Short Stories (P1)
 - [x] Adapter les leçons aux champs `introduction`, `explanation`, `vocabulary`, `examples` et `summary`.
 - [x] Afficher les exemples et le vocabulaire sous forme d'objets `{ en, translation }`.
 - [x] Utiliser le champ `words` des histoires et afficher les traductions.
-- [ ] Respecter les identifiants numériques de questions et d'options retournés par le backend.
+- [x] Respecter les identifiants numériques de questions et d'options retournés par le backend.
 - [ ] Envoyer exactement 5 réponses pour un exercice et 3 pour une histoire.
-- [ ] Générer une seule `attemptKey` par tentative et la conserver lors d'une reprise réseau.
+- [x] Générer une seule `attemptKey` par tentative et la conserver lors d'une reprise réseau.
 - [x] Permettre de reprendre un contenu existant via `GET /api/learning/contents/:contentId`; éviter une nouvelle génération IA inutile.
 
 ### Phase 4 — Corrections, progression adaptative et Lumi (P1)
-- [ ] Après soumission, afficher les corrections `answers` et leurs explications.
+- [x] Après soumission, afficher les corrections `answers` et leurs explications.
 - [x] Afficher `objectiveProgress`, `world` et `assessmentEligible` sans recalcul côté navigateur.
 - [x] Utiliser `helpSuggestions` pour proposer une aide volontaire.
 - [x] Appeler `POST /api/lumi/explanation` uniquement après clic de l'enfant.
