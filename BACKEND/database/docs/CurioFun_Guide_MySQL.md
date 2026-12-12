@@ -5,7 +5,7 @@
 
 ## 1. Architecture et prérequis
 
-MySQL 8.0.16 ou supérieur (InnoDB, `utf8mb4`, contraintes CHECK appliquées), client `mysql`, Git, Node.js compatible avec les outils de test du dépôt. Les commandes suivantes sont prévues pour macOS/zsh, depuis `BACKEND/`. Aucune clé Groq ni serveur HTTP n'est nécessaire aux vérifications SQL.
+MySQL 8.0.16 ou supérieur pour le schéma SQL (8.0.19 ou supérieur recommandé au minimum pour le backend intégré) (InnoDB, `utf8mb4`, contraintes CHECK appliquées), client `mysql`, Git, Node.js compatible avec les outils de test du dépôt. Les commandes suivantes sont prévues pour macOS/zsh, depuis `BACKEND/`. Aucune clé Groq ni serveur HTTP n'est nécessaire aux vérifications SQL.
 
 La base comporte 17 tables :
 
@@ -85,11 +85,11 @@ Le second script est en lecture seule et peut être rejoué. Il présente les pr
 
 | Profil fictif | Niveau | Réponses correctes | Maîtrise de Forêt Verte |
 |---|---|---:|---:|
-| Demo-Lina | Starter (A1) | 7/15 (46,67 %) | 20 % |
-| Demo-Noah | Explorer (A1+) | 13/15 (86,67 %) | 60 % |
-| Demo-Maya | Adventurer (A2) | 15/15 (100 %) | 100 % |
+| Demo-Lina | Starter (A1) | 7/15 (46,67 %) | 0 % |
+| Demo-Noah | Explorer (A1+) | 13/15 (86,67 %) | 0 % |
+| Demo-Maya | Adventurer (A2) | 15/15 (100 %) | 0 % |
 
-Maya dispose d'un état `unlocked` pour Cascade Bleue. Il s'agit de données de démonstration, non d'une exécution du moteur de déverrouillage. Le seuil individuel de 80 % de bonnes réponses est une hypothèse de démonstration, pas une règle SQL définitive. Le taux de réussite brut n'est pas la proportion d'objectifs maîtrisés. Les profils ont des identifiants de connexion volontairement invalides ; les contenus ont été rédigés manuellement et portent `source=fallback` conformément à l'ENUM disponible. Aucun appel IA n'a été réalisé.
+Les trois profils restent dans Forêt Verte et Cascade Bleue demeure verrouillée. Les contenus de démonstration sont formatifs (`assessmentEligible=false`). Leurs tentatives sont conservées mais exclues des preuves de maîtrise. Le backend exige au moins quatre bonnes réponses parmi les cinq dernières questions distinctes admissibles. Ce jeu SQL ne démontre pas une exécution réelle du moteur de déverrouillage. Le taux de réussite brut n'est pas la proportion d'objectifs maîtrisés. Les profils ont des identifiants de connexion volontairement invalides ; les contenus ont été rédigés manuellement et portent `source=fallback` conformément à l'ENUM disponible. Aucun appel IA n'a été réalisé. Ces données illustrent le stockage relationnel, pas un parcours API complet. La politique des contenus admissibles reste à finaliser avec l'équipe backend.
 
 ## 4. Migration d'une base existante
 

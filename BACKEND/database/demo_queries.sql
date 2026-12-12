@@ -73,27 +73,58 @@ JOIN world_objectives o ON o.id = cp.objective_id
 JOIN worlds w ON w.id = o.world_id
 ORDER BY c.id, w.sort_order, o.id;
 
--- Q8. Controle des compteurs par rapport aux tentatives.
--- Attendu sur ce jeu de demonstration : 0 ligne.
+-- Q8. Controle de coherence du jeu de demonstration formatif.
+-- Toutes les tentatives sont conservees dans l'historique.
+-- Elles ne constituent pas des preuves de maitrise.
+-- Ce controle est specifique a la demonstration formative.
+-- Il ne remplace pas mastery.service.js.
+-- Attendu : 0 ligne.
+
 WITH observed AS (
-    SELECT a.child_id, q.objective_id, COUNT(*) AS total,
-           SUM(a.is_correct) AS correctes
+    SELECT a.child_id, q.objective_id,
+           COUNT(*) AS tentatives_brutes,
+           SUM(
+               CASE
+                   WHEN COALESCE(
+                       JSON_TYPE(JSON_EXTRACT(
+                           gc.content, '$.assessmentEligible'
+                       )), ''
+                   ) = 'BOOLEAN'
+                   AND JSON_UNQUOTE(JSON_EXTRACT(
+                       gc.content, '$.assessmentEligible'
+                   )) = 'false'
+                   THEN 0 ELSE 1
+               END
+           ) AS contenus_non_formatifs
     FROM question_attempts a
-    JOIN generated_questions q ON q.id = a.question_id AND q.child_id = a.child_id
+    JOIN generated_questions q
+        ON q.id = a.question_id
+        AND q.child_id = a.child_id
+    JOIN generated_contents gc
+        ON gc.id = q.content_id
+        AND gc.child_id = q.child_id
     GROUP BY a.child_id, q.objective_id
 )
-SELECT cp.child_id, cp.objective_id, cp.total_answers AS stocke,
-       COALESCE(ob.total, 0) AS observe
-FROM child_objective_progress cp
-LEFT JOIN observed ob ON ob.child_id = cp.child_id AND ob.objective_id = cp.objective_id
-WHERE cp.total_answers <> COALESCE(ob.total, 0)
-   OR cp.correct_answers <> COALESCE(ob.correctes, 0)
-   OR cp.incorrect_answers <> COALESCE(ob.total - ob.correctes, 0)
-UNION ALL
-SELECT ob.child_id, ob.objective_id, NULL, ob.total
+SELECT ob.child_id,
+       ob.objective_id,
+       ob.tentatives_brutes,
+       ob.contenus_non_formatifs,
+       cp.total_answers,
+       cp.correct_answers,
+       cp.incorrect_answers,
+       cp.mastery_percentage,
+       cp.is_mastered
 FROM observed ob
-LEFT JOIN child_objective_progress cp ON cp.child_id = ob.child_id AND cp.objective_id = ob.objective_id
-WHERE cp.child_id IS NULL;
+LEFT JOIN child_objective_progress cp
+    ON cp.child_id = ob.child_id
+    AND cp.objective_id = ob.objective_id
+WHERE ob.contenus_non_formatifs <> 0
+   OR cp.child_id IS NULL
+   OR cp.total_answers <> 0
+   OR cp.correct_answers <> 0
+   OR cp.incorrect_answers <> 0
+   OR cp.mastery_percentage <> 0
+   OR cp.is_mastered <> 0;
 
 -- Q9. Historique des versions du catalogue (72 actifs, 72 inactifs).
 SELECT active, COUNT(*) AS objectifs, SUM(is_required) AS obligatoires

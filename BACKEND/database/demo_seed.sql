@@ -4,9 +4,13 @@
 -- Comptes non authentifiables : valeurs de hash volontairement invalides.
 -- Les contenus sont écrits manuellement ; source=fallback est la valeur ENUM
 -- disponible pour des exemples non générés par IA, pas un nouveau service de secours.
--- Hypothèse de démonstration seulement : maîtrise individuelle >=80% de bonnes
--- réponses ; seuil mondial >=4 objectifs obligatoires maîtrisés sur 5.
--- Le vrai seuil individuel et les récompenses restent à définir par le backend.
+-- Démonstration SQL formative : assessmentEligible=false.
+-- Les réponses restent dans l'historique mais ne constituent pas
+-- des preuves de maîtrise.
+-- Règle backend : 4 bonnes réponses parmi les 5 dernières
+-- questions distinctes admissibles pour maîtriser un objectif.
+-- Validation mondiale : au moins 4 objectifs obligatoires sur 5.
+-- Aucun déverrouillage artificiel dans ce jeu de données.
 -- Lancer avec mysql CLI en mode batch, SANS --force. Une seconde exécution échoue
 -- au contrôle initial, sans ajouter de données.
 USE curiofun_demo_test;
@@ -32,9 +36,9 @@ INSERT INTO children(parent_id,nickname,pin_hash,school_year,pet,profile_complet
 SET @c=LAST_INSERT_ID();
 INSERT INTO level_test_results(child_id,english_level,cefr,score,max_score,strengths,weaknesses,feedback,skill_results) VALUES (@c,'Starter','A1',6,15,'[]','["Vocabulary","Grammar","Reading"]','Résultat fictif pour démonstration SQL.','{"Vocabulary":{"correct":2,"total":5},"Grammar":{"correct":2,"total":5},"Reading":{"correct":2,"total":5}}');
 INSERT INTO child_stats(child_id,english_level) VALUES (@c,'Starter');
-INSERT INTO generated_contents(child_id,world_id,english_level,content_type,title,content,source) VALUES (@c,'prairie-soleil','Starter','lesson','Animals and nature','{"title":"Animals and nature","level":"Starter","worldId":"prairie-soleil","objectiveIds":["prairie-soleil-starter-v1-rev2","prairie-soleil-starter-v2-rev2"],"introduction":"Animals and nature","explanation":"Learn animal names and nature words.","summary":"cat, dog, bird, tree, river","demo":true}','fallback');
+INSERT INTO generated_contents(child_id,world_id,english_level,content_type,title,content,source) VALUES (@c,'prairie-soleil','Starter','lesson','Animals and nature','{"title":"Animals and nature","level":"Starter","worldId":"prairie-soleil","objectiveIds":["prairie-soleil-starter-v1-rev2","prairie-soleil-starter-v2-rev2"],"introduction":"Animals and nature","explanation":"Learn animal names and nature words.","summary":"cat, dog, bird, tree, river","demo":true,"assessmentEligible":false}','fallback');
 SET @lesson=LAST_INSERT_ID();
-INSERT INTO generated_contents(child_id,world_id,parent_content_id,english_level,content_type,title,content,source) VALUES (@c,'prairie-soleil',@lesson,'Starter','exercise','Animals and nature — quiz','{"title":"Animals and nature — quiz","level":"Starter","worldId":"prairie-soleil","objectiveIds":["prairie-soleil-starter-v1-rev2","prairie-soleil-starter-v2-rev2"],"demo":true}','fallback');
+INSERT INTO generated_contents(child_id,world_id,parent_content_id,english_level,content_type,title,content,source) VALUES (@c,'prairie-soleil',@lesson,'Starter','exercise','Animals and nature — quiz','{"title":"Animals and nature — quiz","level":"Starter","worldId":"prairie-soleil","objectiveIds":["prairie-soleil-starter-v1-rev2","prairie-soleil-starter-v2-rev2"],"demo":true,"assessmentEligible":false}','fallback');
 SET @exercise=LAST_INSERT_ID();
 INSERT INTO generated_questions(content_id,objective_id,child_id,world_id,english_level,question,options,correct_option_id,explanation,difficulty,sort_order) VALUES (@exercise,'prairie-soleil-starter-v1-rev2',@c,'prairie-soleil','Starter','Which word means chat?','[{"id":"A","text":"cat"},{"id":"B","text":"dog"},{"id":"C","text":"bird"}]','A','Cat signifie chat.','easy',1);
 SET @question=LAST_INSERT_ID();
@@ -56,9 +60,9 @@ INSERT INTO generated_questions(content_id,objective_id,child_id,world_id,englis
 SET @question=LAST_INSERT_ID();
 INSERT INTO question_attempts(child_id,question_id,attempt_key,selected_option_id,is_correct,answered_at) VALUES (@c,@question,'demo-1-s1-r1','C',0,DATE_SUB(CURRENT_TIMESTAMP, INTERVAL 1 DAY));
 INSERT INTO question_attempts(child_id,question_id,attempt_key,selected_option_id,is_correct,answered_at) VALUES (@c,@question,'demo-1-s1-r2','C',0,DATE_SUB(CURRENT_TIMESTAMP, INTERVAL 0 DAY));
-INSERT INTO generated_contents(child_id,world_id,english_level,content_type,title,content,source) VALUES (@c,'prairie-soleil','Starter','lesson','This is a bird','{"title":"This is a bird","level":"Starter","worldId":"prairie-soleil","objectiveIds":["prairie-soleil-starter-g1-rev2","prairie-soleil-starter-g2-rev2","prairie-soleil-starter-r1-rev2"],"introduction":"This is a bird","explanation":"Use is and can to describe animals.","summary":"This is a cat. A bird can fly.","demo":true}','fallback');
+INSERT INTO generated_contents(child_id,world_id,english_level,content_type,title,content,source) VALUES (@c,'prairie-soleil','Starter','lesson','This is a bird','{"title":"This is a bird","level":"Starter","worldId":"prairie-soleil","objectiveIds":["prairie-soleil-starter-g1-rev2","prairie-soleil-starter-g2-rev2","prairie-soleil-starter-r1-rev2"],"introduction":"This is a bird","explanation":"Use is and can to describe animals.","summary":"This is a cat. A bird can fly.","demo":true,"assessmentEligible":false}','fallback');
 SET @lesson=LAST_INSERT_ID();
-INSERT INTO generated_contents(child_id,world_id,parent_content_id,english_level,content_type,title,content,source) VALUES (@c,'prairie-soleil',@lesson,'Starter','exercise','This is a bird — quiz','{"title":"This is a bird — quiz","level":"Starter","worldId":"prairie-soleil","objectiveIds":["prairie-soleil-starter-g1-rev2","prairie-soleil-starter-g2-rev2","prairie-soleil-starter-r1-rev2"],"demo":true}','fallback');
+INSERT INTO generated_contents(child_id,world_id,parent_content_id,english_level,content_type,title,content,source) VALUES (@c,'prairie-soleil',@lesson,'Starter','exercise','This is a bird — quiz','{"title":"This is a bird — quiz","level":"Starter","worldId":"prairie-soleil","objectiveIds":["prairie-soleil-starter-g1-rev2","prairie-soleil-starter-g2-rev2","prairie-soleil-starter-r1-rev2"],"demo":true,"assessmentEligible":false}','fallback');
 SET @exercise=LAST_INSERT_ID();
 INSERT INTO generated_questions(content_id,objective_id,child_id,world_id,english_level,question,options,correct_option_id,explanation,difficulty,sort_order) VALUES (@exercise,'prairie-soleil-starter-g1-rev2',@c,'prairie-soleil','Starter','This ___ a cat.','[{"id":"A","text":"am"},{"id":"B","text":"is"},{"id":"C","text":"are"}]','B','This is a cat.','easy',1);
 SET @question=LAST_INSERT_ID();
@@ -76,7 +80,7 @@ INSERT INTO generated_questions(content_id,objective_id,child_id,world_id,englis
 SET @question=LAST_INSERT_ID();
 INSERT INTO question_attempts(child_id,question_id,attempt_key,selected_option_id,is_correct,answered_at) VALUES (@c,@question,'demo-1-s2-r1','B',1,DATE_SUB(CURRENT_TIMESTAMP, INTERVAL 1 DAY));
 INSERT INTO child_objective_progress(child_id,objective_id,total_answers,correct_answers,incorrect_answers,mastery_percentage,is_mastered)
-SELECT qa.child_id,gq.objective_id,COUNT(*),SUM(qa.is_correct),COUNT(*)-SUM(qa.is_correct),ROUND(100*SUM(qa.is_correct)/COUNT(*),2),IF(5*SUM(qa.is_correct)>=4*COUNT(*),1,0)
+SELECT qa.child_id,gq.objective_id,0,0,0,0,0
 FROM question_attempts qa JOIN generated_questions gq ON gq.id=qa.question_id AND gq.child_id=qa.child_id
 WHERE qa.child_id=@c GROUP BY qa.child_id,gq.objective_id;
 SET @mastered=(SELECT COUNT(*) FROM child_objective_progress cp JOIN world_objectives wo ON wo.id=cp.objective_id WHERE cp.child_id=@c AND wo.active=1 AND wo.is_required=1 AND wo.world_id='prairie-soleil' AND wo.english_level='Starter' AND cp.is_mastered=1);
@@ -93,9 +97,9 @@ INSERT INTO children(parent_id,nickname,pin_hash,school_year,pet,profile_complet
 SET @c=LAST_INSERT_ID();
 INSERT INTO level_test_results(child_id,english_level,cefr,score,max_score,strengths,weaknesses,feedback,skill_results) VALUES (@c,'Explorer','A1+',10,15,'["Vocabulary"]','["Grammar","Reading"]','Résultat fictif pour démonstration SQL.','{"Vocabulary":{"correct":4,"total":5},"Grammar":{"correct":3,"total":5},"Reading":{"correct":3,"total":5}}');
 INSERT INTO child_stats(child_id,english_level) VALUES (@c,'Explorer');
-INSERT INTO generated_contents(child_id,world_id,english_level,content_type,title,content,source) VALUES (@c,'prairie-soleil','Explorer','lesson','Animal habitats','{"title":"Animal habitats","level":"Explorer","worldId":"prairie-soleil","objectiveIds":["prairie-soleil-explorer-v1-rev2","prairie-soleil-explorer-v2-rev2"],"introduction":"Animal habitats","explanation":"Learn where animals live and what they do.","summary":"pond, nest, ocean, eat, swim","demo":true}','fallback');
+INSERT INTO generated_contents(child_id,world_id,english_level,content_type,title,content,source) VALUES (@c,'prairie-soleil','Explorer','lesson','Animal habitats','{"title":"Animal habitats","level":"Explorer","worldId":"prairie-soleil","objectiveIds":["prairie-soleil-explorer-v1-rev2","prairie-soleil-explorer-v2-rev2"],"introduction":"Animal habitats","explanation":"Learn where animals live and what they do.","summary":"pond, nest, ocean, eat, swim","demo":true,"assessmentEligible":false}','fallback');
 SET @lesson=LAST_INSERT_ID();
-INSERT INTO generated_contents(child_id,world_id,parent_content_id,english_level,content_type,title,content,source) VALUES (@c,'prairie-soleil',@lesson,'Explorer','exercise','Animal habitats — quiz','{"title":"Animal habitats — quiz","level":"Explorer","worldId":"prairie-soleil","objectiveIds":["prairie-soleil-explorer-v1-rev2","prairie-soleil-explorer-v2-rev2"],"demo":true}','fallback');
+INSERT INTO generated_contents(child_id,world_id,parent_content_id,english_level,content_type,title,content,source) VALUES (@c,'prairie-soleil',@lesson,'Explorer','exercise','Animal habitats — quiz','{"title":"Animal habitats — quiz","level":"Explorer","worldId":"prairie-soleil","objectiveIds":["prairie-soleil-explorer-v1-rev2","prairie-soleil-explorer-v2-rev2"],"demo":true,"assessmentEligible":false}','fallback');
 SET @exercise=LAST_INSERT_ID();
 INSERT INTO generated_questions(content_id,objective_id,child_id,world_id,english_level,question,options,correct_option_id,explanation,difficulty,sort_order) VALUES (@exercise,'prairie-soleil-explorer-v1-rev2',@c,'prairie-soleil','Explorer','Where does a fish usually live?','[{"id":"A","text":"nest"},{"id":"B","text":"pond"},{"id":"C","text":"tree"}]','B','A fish can live in a pond.','medium',1);
 SET @question=LAST_INSERT_ID();
@@ -117,9 +121,9 @@ INSERT INTO generated_questions(content_id,objective_id,child_id,world_id,englis
 SET @question=LAST_INSERT_ID();
 INSERT INTO question_attempts(child_id,question_id,attempt_key,selected_option_id,is_correct,answered_at) VALUES (@c,@question,'demo-2-s1-r1','A',1,DATE_SUB(CURRENT_TIMESTAMP, INTERVAL 1 DAY));
 INSERT INTO question_attempts(child_id,question_id,attempt_key,selected_option_id,is_correct,answered_at) VALUES (@c,@question,'demo-2-s1-r2','A',1,DATE_SUB(CURRENT_TIMESTAMP, INTERVAL 0 DAY));
-INSERT INTO generated_contents(child_id,world_id,english_level,content_type,title,content,source) VALUES (@c,'prairie-soleil','Explorer','lesson','Animal habits and descriptions','{"title":"Animal habits and descriptions","level":"Explorer","worldId":"prairie-soleil","objectiveIds":["prairie-soleil-explorer-g1-rev2","prairie-soleil-explorer-g2-rev2","prairie-soleil-explorer-r1-rev2"],"introduction":"Animal habits and descriptions","explanation":"Use the present simple and have or has.","summary":"A rabbit eats grass. Birds have wings.","demo":true}','fallback');
+INSERT INTO generated_contents(child_id,world_id,english_level,content_type,title,content,source) VALUES (@c,'prairie-soleil','Explorer','lesson','Animal habits and descriptions','{"title":"Animal habits and descriptions","level":"Explorer","worldId":"prairie-soleil","objectiveIds":["prairie-soleil-explorer-g1-rev2","prairie-soleil-explorer-g2-rev2","prairie-soleil-explorer-r1-rev2"],"introduction":"Animal habits and descriptions","explanation":"Use the present simple and have or has.","summary":"A rabbit eats grass. Birds have wings.","demo":true,"assessmentEligible":false}','fallback');
 SET @lesson=LAST_INSERT_ID();
-INSERT INTO generated_contents(child_id,world_id,parent_content_id,english_level,content_type,title,content,source) VALUES (@c,'prairie-soleil',@lesson,'Explorer','exercise','Animal habits and descriptions — quiz','{"title":"Animal habits and descriptions — quiz","level":"Explorer","worldId":"prairie-soleil","objectiveIds":["prairie-soleil-explorer-g1-rev2","prairie-soleil-explorer-g2-rev2","prairie-soleil-explorer-r1-rev2"],"demo":true}','fallback');
+INSERT INTO generated_contents(child_id,world_id,parent_content_id,english_level,content_type,title,content,source) VALUES (@c,'prairie-soleil',@lesson,'Explorer','exercise','Animal habits and descriptions — quiz','{"title":"Animal habits and descriptions — quiz","level":"Explorer","worldId":"prairie-soleil","objectiveIds":["prairie-soleil-explorer-g1-rev2","prairie-soleil-explorer-g2-rev2","prairie-soleil-explorer-r1-rev2"],"demo":true,"assessmentEligible":false}','fallback');
 SET @exercise=LAST_INSERT_ID();
 INSERT INTO generated_questions(content_id,objective_id,child_id,world_id,english_level,question,options,correct_option_id,explanation,difficulty,sort_order) VALUES (@exercise,'prairie-soleil-explorer-g1-rev2',@c,'prairie-soleil','Explorer','A rabbit usually ___ grass.','[{"id":"A","text":"eat"},{"id":"B","text":"eats"},{"id":"C","text":"eating"}]','B','Avec a rabbit, le verbe prend -s.','medium',1);
 SET @question=LAST_INSERT_ID();
@@ -137,7 +141,7 @@ INSERT INTO generated_questions(content_id,objective_id,child_id,world_id,englis
 SET @question=LAST_INSERT_ID();
 INSERT INTO question_attempts(child_id,question_id,attempt_key,selected_option_id,is_correct,answered_at) VALUES (@c,@question,'demo-2-s2-r1','B',0,DATE_SUB(CURRENT_TIMESTAMP, INTERVAL 1 DAY));
 INSERT INTO child_objective_progress(child_id,objective_id,total_answers,correct_answers,incorrect_answers,mastery_percentage,is_mastered)
-SELECT qa.child_id,gq.objective_id,COUNT(*),SUM(qa.is_correct),COUNT(*)-SUM(qa.is_correct),ROUND(100*SUM(qa.is_correct)/COUNT(*),2),IF(5*SUM(qa.is_correct)>=4*COUNT(*),1,0)
+SELECT qa.child_id,gq.objective_id,0,0,0,0,0
 FROM question_attempts qa JOIN generated_questions gq ON gq.id=qa.question_id AND gq.child_id=qa.child_id
 WHERE qa.child_id=@c GROUP BY qa.child_id,gq.objective_id;
 SET @mastered=(SELECT COUNT(*) FROM child_objective_progress cp JOIN world_objectives wo ON wo.id=cp.objective_id WHERE cp.child_id=@c AND wo.active=1 AND wo.is_required=1 AND wo.world_id='prairie-soleil' AND wo.english_level='Explorer' AND cp.is_mastered=1);
@@ -154,9 +158,9 @@ INSERT INTO children(parent_id,nickname,pin_hash,school_year,pet,profile_complet
 SET @c=LAST_INSERT_ID();
 INSERT INTO level_test_results(child_id,english_level,cefr,score,max_score,strengths,weaknesses,feedback,skill_results) VALUES (@c,'Adventurer','A2',14,15,'["Vocabulary","Grammar","Reading"]','[]','Résultat fictif pour démonstration SQL.','{"Vocabulary":{"correct":5,"total":5},"Grammar":{"correct":5,"total":5},"Reading":{"correct":4,"total":5}}');
 INSERT INTO child_stats(child_id,english_level) VALUES (@c,'Adventurer');
-INSERT INTO generated_contents(child_id,world_id,english_level,content_type,title,content,source) VALUES (@c,'prairie-soleil','Adventurer','lesson','Habitats and protection','{"title":"Habitats and protection","level":"Adventurer","worldId":"prairie-soleil","objectiveIds":["prairie-soleil-adventurer-v1-rev2","prairie-soleil-adventurer-v2-rev2"],"introduction":"Habitats and protection","explanation":"Describe habitats and how animals survive.","summary":"habitat, shelter, wild, migrate, protect","demo":true}','fallback');
+INSERT INTO generated_contents(child_id,world_id,english_level,content_type,title,content,source) VALUES (@c,'prairie-soleil','Adventurer','lesson','Habitats and protection','{"title":"Habitats and protection","level":"Adventurer","worldId":"prairie-soleil","objectiveIds":["prairie-soleil-adventurer-v1-rev2","prairie-soleil-adventurer-v2-rev2"],"introduction":"Habitats and protection","explanation":"Describe habitats and how animals survive.","summary":"habitat, shelter, wild, migrate, protect","demo":true,"assessmentEligible":false}','fallback');
 SET @lesson=LAST_INSERT_ID();
-INSERT INTO generated_contents(child_id,world_id,parent_content_id,english_level,content_type,title,content,source) VALUES (@c,'prairie-soleil',@lesson,'Adventurer','exercise','Habitats and protection — quiz','{"title":"Habitats and protection — quiz","level":"Adventurer","worldId":"prairie-soleil","objectiveIds":["prairie-soleil-adventurer-v1-rev2","prairie-soleil-adventurer-v2-rev2"],"demo":true}','fallback');
+INSERT INTO generated_contents(child_id,world_id,parent_content_id,english_level,content_type,title,content,source) VALUES (@c,'prairie-soleil',@lesson,'Adventurer','exercise','Habitats and protection — quiz','{"title":"Habitats and protection — quiz","level":"Adventurer","worldId":"prairie-soleil","objectiveIds":["prairie-soleil-adventurer-v1-rev2","prairie-soleil-adventurer-v2-rev2"],"demo":true,"assessmentEligible":false}','fallback');
 SET @exercise=LAST_INSERT_ID();
 INSERT INTO generated_questions(content_id,objective_id,child_id,world_id,english_level,question,options,correct_option_id,explanation,difficulty,sort_order) VALUES (@exercise,'prairie-soleil-adventurer-v1-rev2',@c,'prairie-soleil','Adventurer','A natural home of an animal is its ___.','[{"id":"A","text":"habitat"},{"id":"B","text":"danger"},{"id":"C","text":"weather"}]','A','Habitat désigne le milieu de vie.','hard',1);
 SET @question=LAST_INSERT_ID();
@@ -178,9 +182,9 @@ INSERT INTO generated_questions(content_id,objective_id,child_id,world_id,englis
 SET @question=LAST_INSERT_ID();
 INSERT INTO question_attempts(child_id,question_id,attempt_key,selected_option_id,is_correct,answered_at) VALUES (@c,@question,'demo-3-s1-r1','A',1,DATE_SUB(CURRENT_TIMESTAMP, INTERVAL 1 DAY));
 INSERT INTO question_attempts(child_id,question_id,attempt_key,selected_option_id,is_correct,answered_at) VALUES (@c,@question,'demo-3-s1-r2','A',1,DATE_SUB(CURRENT_TIMESTAMP, INTERVAL 0 DAY));
-INSERT INTO generated_contents(child_id,world_id,english_level,content_type,title,content,source) VALUES (@c,'prairie-soleil','Adventurer','lesson','Compare and explain animal behavior','{"title":"Compare and explain animal behavior","level":"Adventurer","worldId":"prairie-soleil","objectiveIds":["prairie-soleil-adventurer-g1-rev2","prairie-soleil-adventurer-g2-rev2","prairie-soleil-adventurer-r1-rev2"],"introduction":"Compare and explain animal behavior","explanation":"Use comparatives and explain reasons with because.","summary":"A cheetah is faster than a rabbit. Birds migrate because it is cold.","demo":true}','fallback');
+INSERT INTO generated_contents(child_id,world_id,english_level,content_type,title,content,source) VALUES (@c,'prairie-soleil','Adventurer','lesson','Compare and explain animal behavior','{"title":"Compare and explain animal behavior","level":"Adventurer","worldId":"prairie-soleil","objectiveIds":["prairie-soleil-adventurer-g1-rev2","prairie-soleil-adventurer-g2-rev2","prairie-soleil-adventurer-r1-rev2"],"introduction":"Compare and explain animal behavior","explanation":"Use comparatives and explain reasons with because.","summary":"A cheetah is faster than a rabbit. Birds migrate because it is cold.","demo":true,"assessmentEligible":false}','fallback');
 SET @lesson=LAST_INSERT_ID();
-INSERT INTO generated_contents(child_id,world_id,parent_content_id,english_level,content_type,title,content,source) VALUES (@c,'prairie-soleil',@lesson,'Adventurer','exercise','Compare and explain animal behavior — quiz','{"title":"Compare and explain animal behavior — quiz","level":"Adventurer","worldId":"prairie-soleil","objectiveIds":["prairie-soleil-adventurer-g1-rev2","prairie-soleil-adventurer-g2-rev2","prairie-soleil-adventurer-r1-rev2"],"demo":true}','fallback');
+INSERT INTO generated_contents(child_id,world_id,parent_content_id,english_level,content_type,title,content,source) VALUES (@c,'prairie-soleil',@lesson,'Adventurer','exercise','Compare and explain animal behavior — quiz','{"title":"Compare and explain animal behavior — quiz","level":"Adventurer","worldId":"prairie-soleil","objectiveIds":["prairie-soleil-adventurer-g1-rev2","prairie-soleil-adventurer-g2-rev2","prairie-soleil-adventurer-r1-rev2"],"demo":true,"assessmentEligible":false}','fallback');
 SET @exercise=LAST_INSERT_ID();
 INSERT INTO generated_questions(content_id,objective_id,child_id,world_id,english_level,question,options,correct_option_id,explanation,difficulty,sort_order) VALUES (@exercise,'prairie-soleil-adventurer-g1-rev2',@c,'prairie-soleil','Adventurer','A horse is ___ than a rabbit.','[{"id":"A","text":"big"},{"id":"B","text":"bigger"},{"id":"C","text":"biggest"}]','B','Bigger est le comparatif de big.','hard',1);
 SET @question=LAST_INSERT_ID();
@@ -198,7 +202,7 @@ INSERT INTO generated_questions(content_id,objective_id,child_id,world_id,englis
 SET @question=LAST_INSERT_ID();
 INSERT INTO question_attempts(child_id,question_id,attempt_key,selected_option_id,is_correct,answered_at) VALUES (@c,@question,'demo-3-s2-r1','B',1,DATE_SUB(CURRENT_TIMESTAMP, INTERVAL 1 DAY));
 INSERT INTO child_objective_progress(child_id,objective_id,total_answers,correct_answers,incorrect_answers,mastery_percentage,is_mastered)
-SELECT qa.child_id,gq.objective_id,COUNT(*),SUM(qa.is_correct),COUNT(*)-SUM(qa.is_correct),ROUND(100*SUM(qa.is_correct)/COUNT(*),2),IF(5*SUM(qa.is_correct)>=4*COUNT(*),1,0)
+SELECT qa.child_id,gq.objective_id,0,0,0,0,0
 FROM question_attempts qa JOIN generated_questions gq ON gq.id=qa.question_id AND gq.child_id=qa.child_id
 WHERE qa.child_id=@c GROUP BY qa.child_id,gq.objective_id;
 SET @mastered=(SELECT COUNT(*) FROM child_objective_progress cp JOIN world_objectives wo ON wo.id=cp.objective_id WHERE cp.child_id=@c AND wo.active=1 AND wo.is_required=1 AND wo.world_id='prairie-soleil' AND wo.english_level='Adventurer' AND cp.is_mastered=1);
