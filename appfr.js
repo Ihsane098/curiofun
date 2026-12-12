@@ -401,6 +401,9 @@ function showChildPicker(children) {
 }
 
 async function openParentDashboard() {
+    if (authState.role !== 'parent' && typeof switchAuthRole === 'function') {
+        switchAuthRole('parent');
+    }
     if (!authState.isAuthenticated || authState.role !== 'parent') {
         showBanner('Connecte-toi avec ton compte parent pour accéder au suivi.', '🔐');
         return;
