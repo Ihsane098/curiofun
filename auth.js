@@ -7,34 +7,100 @@ const authState = {
     accessToken: '',
     parent: null,
     child: null,
-    hasTakenTest: false
+    hasTakenTest: false,
+    sessions: { parent: null, child: null }
 };
+
+function getAuthSessionSnapshot() {
+    return {
+        isAuthenticated: authState.isAuthenticated,
+        userId: authState.userId,
+        role: authState.role,
+        username: authState.username,
+        accessToken: authState.accessToken,
+        parent: authState.parent,
+        child: authState.child,
+        hasTakenTest: authState.hasTakenTest
+    };
+}
+
+function applyAuthSessionSnapshot(snapshot) {
+    if (!snapshot || !snapshot.accessToken || !snapshot.role) return false;
+    Object.assign(authState, snapshot, { isAuthenticated: true });
+    return true;
+}
+
+function switchAuthRole(role) {
+    if (!['parent', 'child'].includes(role)) return false;
+    if (authState.isAuthenticated && authState.role) {
+        authState.sessions[authState.role] = getAuthSessionSnapshot();
+    }
+    const target = authState.sessions[role];
+    if (!applyAuthSessionSnapshot(target)) return false;
+    saveAuthSession();
+    return true;
+}
 
 function loadAuthSession() {
     try {
         const saved = JSON.parse(sessionStorage.getItem(APP_CONFIG.storageKeys.auth) || 'null');
-        if (saved && saved.accessToken && saved.role) Object.assign(authState, saved, { isAuthenticated: true });
+        if (!saved) return;
+        if (saved.sessions && typeof saved.sessions === 'object') {
+            authState.sessions = {
+                parent: saved.sessions.parent || null,
+                child: saved.sessions.child || null
+            };
+            const activeRole = saved.activeRole || saved.role;
+            applyAuthSessionSnapshot(authState.sessions[activeRole]);
+        } else if (saved.accessToken && saved.role) {
+            // Migration transparente de l'ancien format mono-session.
+            Object.assign(authState, saved, { isAuthenticated: true });
+            authState.sessions[saved.role] = getAuthSessionSnapshot();
+        }
     } catch (_) {
         sessionStorage.removeItem(APP_CONFIG.storageKeys.auth);
     }
 }
 
 function saveAuthSession() {
-    const { accessToken, role, userId, username, parent, child, hasTakenTest } = authState;
+    if (authState.isAuthenticated && authState.role) {
+        authState.sessions[authState.role] = getAuthSessionSnapshot();
+    }
     sessionStorage.setItem(APP_CONFIG.storageKeys.auth, JSON.stringify({
-        accessToken, role, userId, username, parent, child, hasTakenTest
+        activeRole: authState.role,
+        sessions: authState.sessions
     }));
 }
 
-function clearAuthSession() {
-    Object.assign(authState, {
-        isAuthenticated: false, userId: null, role: null, username: '',
-        accessToken: '', parent: null, child: null, hasTakenTest: false
-    });
-    sessionStorage.removeItem(APP_CONFIG.storageKeys.auth);
+function clearAuthSession(role = null) {
+    if (role === null) {
+        authState.sessions = { parent: null, child: null };
+        Object.assign(authState, {
+            isAuthenticated: false, userId: null, role: null, username: '',
+            accessToken: '', parent: null, child: null, hasTakenTest: false
+        });
+        sessionStorage.removeItem(APP_CONFIG.storageKeys.auth);
+        return;
+    }
+
+    if (['parent', 'child'].includes(role)) authState.sessions[role] = null;
+    if (authState.role === role) {
+        const fallbackRole = role === 'parent' ? 'child' : 'parent';
+        if (!applyAuthSessionSnapshot(authState.sessions[fallbackRole])) {
+            Object.assign(authState, {
+                isAuthenticated: false, userId: null, role: null, username: '',
+                accessToken: '', parent: null, child: null, hasTakenTest: false
+            });
+        }
+    }
+    if (authState.isAuthenticated) saveAuthSession();
+    else sessionStorage.removeItem(APP_CONFIG.storageKeys.auth);
 }
 
 function setAccessSession(data, role) {
+    if (authState.isAuthenticated && authState.role) {
+        authState.sessions[authState.role] = getAuthSessionSnapshot();
+    }
     if (!data || typeof data.accessToken !== 'string' || !data.accessToken) {
         throw new Error('Le serveur n’a pas retourné accessToken. Connexion refusée.');
     }
