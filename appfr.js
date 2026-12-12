@@ -329,31 +329,7 @@ async function startAdventureFlow() {
         const session = await loginChild(nickname, pin);
         await continueChildJourney(session);
     } catch (error) {
-        if (error.status === 409) {
-            try {
-                const saved = await learningApi.getPlacementResult();
-                const savedResult = saved.result || saved;
-                const alreadyCompleted = saved.has_taken_test === true ||
-                    savedResult.has_taken_test === true ||
-                    Boolean(savedResult.level);
-                if (alreadyCompleted) {
-                    authState.hasTakenTest = true;
-                    appState.currentPlacementResult = savedResult;
-                    await continueChildJourney({ child: authState.child, nextStep: 'learning' });
-                    showBanner('Ton test de niveau était déjà enregistré. Reprenons ton aventure !', '🎯');
-                    return;
-                }
-            } catch (readError) {
-                showBanner(readError.message || 'Impossible de récupérer ton résultat précédent.', '⚠️');
-                return;
-            }
-        }
         showBanner(error.message, '⚠️');
-    } finally {
-        if (submitButton) {
-            submitButton.disabled = false;
-            submitButton.textContent = 'Valider mon test';
-        }
     }
 }
 
