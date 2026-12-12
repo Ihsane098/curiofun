@@ -236,11 +236,11 @@ function looksPrivateOrUnsafe(value) {
         /\b[\w.+-]+@[\w.-]+\.[a-z]{2,}\b/i,
         /(?:^|\D)\+?\d[\d\s().-]{7,}\d(?:$|\D)/,
         /\b(?:my|our)\s+(?:full\s+)?name\s+is\s+[\p{L}][\p{L}'-]+\s+[\p{L}][\p{L}'-]+\b/iu,
-        /\b(?:my|our)\s+(?:home\s+)?address\s+is\b|\b(?:i live at|we live at|my street is|my postcode is|my zip code is)\b/i,
-        /\b(?:mon nom complet est|mon adresse est|j'habite au|mon numero de telephone est|mon mot de passe est|mon code pin est)\b/i,
-        /\b(?:mi nombre completo es|mi direccion es|mi numero de telefono es|mi contrasena es)\b/i,
+        /\b(?:my|our)\s+(?:home\s+)?address\s+is\b|\b(?:i live at|we live at|my street is|my postcode is|my zip code is|my home address is)\b/i,
+        /\b(?:mon nom complet est|mon adresse est|mon domicile est|j'habite au|je vis au|mon numero de telephone est|mon mot de passe est|mon code pin est)\b/i,
+        /\b(?:mi nombre completo es|mi direccion es|mi numero de telefono es|mi contrasena es|mi escuela es)\b/i,
         /\b(?:password|passcode|pin code|my pin is|credit card|bank account|social security|passport number|medical diagnosis|medical condition|my medication|mot de passe|code pin|carte bancaire|numero de passeport|diagnostic medical)\b/i,
-        /\b\d{1,5}\s+[a-z][\w'-]*(?:\s+[a-z][\w'-]*){0,3}\s+(?:street|st|road|rd|avenue|ave|lane|ln|boulevard|blvd)\b/i
+        /\b\d{1,5}\s+[a-z][\w'-]*(?:\s+[a-z][\w'-]*){0,3}\s+(?:street|st|road|rd|avenue|ave|lane|ln|boulevard|blvd|rue|route|impasse|calle|carrera)\b/i
     ];
     return patterns.some(pattern => pattern.test(text));
 }
