@@ -27,6 +27,6 @@ function practice(req,res) {
     return withChild(req,res,(child,level)=>lumi.guidedPractice(lumi.validatePracticeInput(req.body,child,level)));
 }
 function topics(req,res) {
-    return withChild(req,res,()=>({topics:lumi.getTopics()}));
+    return withChild(req,res,(_child,level)=>({topics:lumi.getTopics(level)}));
 }
 module.exports={story,practice,topics};
