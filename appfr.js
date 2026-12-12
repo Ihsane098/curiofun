@@ -727,6 +727,85 @@ function renderExercises(exercises) {
         '<button class="cta-primary w-full p-4 rounded-xl" onclick="submitCurrentExercises()">Valider mes réponses</button></div>';
 }
 
+function renderSubmissionFeedback(result, questions = []) {
+    const corrections = Array.isArray(result.answers) ? result.answers : [];
+    const objectiveProgress = Array.isArray(result.objectiveProgress) ? result.objectiveProgress : [];
+    const helpSuggestions = Array.isArray(result.helpSuggestions) ? result.helpSuggestions : [];
+    const correctionHtml = corrections.map(correction => {
+        const question = questions.find(item => String(item.id) === String(correction.questionId));
+        const selected = question?.options?.find(option => String(option.id) === String(correction.selectedOptionId));
+        const correct = question?.options?.find(option => String(option.id) === String(correction.correctOptionId));
+        return '<div class="rounded-xl border p-3 ' + (correction.isCorrect ? 'bg-emerald-50 border-emerald-200' : 'bg-rose-50 border-rose-200') + '">' +
+            '<strong>' + (correction.isCorrect ? '✅ Bonne réponse' : '💡 À corriger') + '</strong>' +
+            '<p class="text-sm mt-1">Ta réponse : ' + escapeHtml(selected?.label || correction.selectedOptionId) + '</p>' +
+            '<p class="text-sm">Bonne réponse : ' + escapeHtml(correct?.label || correction.correctOptionId) + '</p>' +
+            '<p class="text-sm mt-1">' + escapeHtml(correction.explanation || '') + '</p></div>';
+    }).join('');
+    const progressHtml = objectiveProgress.map(item =>
+        '<div class="rounded-lg bg-white border p-2 text-sm"><strong>' + escapeHtml(item.objectiveId) + '</strong> — ' +
+        (item.isMastered ? '✅ Objectif maîtrisé' : '📘 Encore à travailler') +
+        '<span class="block text-xs text-slate-600">' + Number(item.correctAnswers || 0) + ' bonnes réponses sur ' + Number(item.totalAnswers || 0) + ' • maîtrise ' + Number(item.mastery || 0) + '%</span></div>'
+    ).join('');
+    const helpHtml = helpSuggestions.map(item =>
+        '<button type="button" class="tile-peach border-2 rounded-xl p-3 text-left w-full" onclick="requestLumiExplanation(\'' +
+        escapeHtml(item.worldId) + '\',\'' + escapeHtml(item.objectiveId) + '\')">🐉 Demander à Lumi : ' +
+        escapeHtml(item.title) + ' (' + Number(item.recentErrorCount || 0) + ' erreurs récentes)</button>'
+    ).join('');
+    const world = result.world || {};
+    return '<section class="mt-4 space-y-3 text-left"><div class="rounded-2xl bg-sky-50 border border-sky-200 p-4">' +
+        '<h3 class="font-game text-2xl">Résultat : ' + Number(result.correct || 0) + '/' + Number(result.total || 0) + '</h3>' +
+        '<p class="text-sm">' + (result.assessmentEligible ? 'Cette activité peut contribuer à ta maîtrise.' : 'Cette activité est formative et ne compte pas dans la maîtrise.') + '</p>' +
+        '<p class="text-sm mt-1">Progression du monde : ' + Number(world.masteredObjectives || 0) + '/' + Number(world.requiredObjectives || 5) + ' objectifs obligatoires maîtrisés.</p></div>' +
+        '<h3 class="font-game text-xl">Corrections détaillées</h3>' + correctionHtml +
+        (progressHtml ? '<h3 class="font-game text-xl">Progression par objectif</h3>' + progressHtml : '') +
+        (helpHtml ? '<h3 class="font-game text-xl">Lumi peut t’aider</h3><p class="text-sm">Choisis si tu souhaites une explication personnalisée.</p>' + helpHtml : '') +
+        '</section>';
+}
+
+async function requestLumiExplanation(worldId, objectiveId) {
+    const panel = document.getElementById('lesson-content') || document.getElementById('story-comprehension-box');
+    if (panel) panel.insertAdjacentHTML('beforeend', '<p id="lumi-explanation-loading" class="text-sm">Lumi prépare une explication…</p>');
+    try {
+        const result = await learningApi.getExplanation(worldId, objectiveId);
+        appState.currentExplanation = result;
+        const loading = document.getElementById('lumi-explanation-loading');
+        if (loading) loading.remove();
+        const q = result.practiceQuestion || {};
+        const options = Array.isArray(q.options) ? q.options : [];
+        const html = '<aside id="lumi-explanation-card" class="rounded-2xl border-2 border-amber-300 bg-amber-50 p-4 mt-4 text-left">' +
+            '<h3 class="font-game text-xl">🐉 ' + escapeHtml(result.title || 'Lumi t’explique') + '</h3>' +
+            '<p class="mt-2">' + escapeHtml(result.encouragement || '') + '</p>' +
+            '<p class="mt-2">' + escapeHtml(result.explanation || '') + '</p>' +
+            '<p class="font-bold mt-2">' + escapeHtml(result.rule || '') + '</p>' +
+            (Array.isArray(result.examples) ? result.examples.map(item => '<p class="text-sm">' + escapeHtml(item.en || '') + ' — ' + escapeHtml(item.translation || '') + '</p>').join('') : '') +
+            '<p class="text-sm mt-2">' + escapeHtml(result.tip || '') + '</p>' +
+            '<fieldset class="mt-3"><legend class="font-bold">' + escapeHtml(q.question || 'Petit défi') + '</legend>' +
+            options.map(option => '<label class="block p-2 bg-white rounded-lg my-1"><input type="radio" name="lumi-help-option" value="' + escapeHtml(option.id) + '"> ' + escapeHtml(option.label) + '</label>').join('') +
+            '</fieldset><button type="button" class="cta-primary w-full p-3 rounded-xl mt-3" onclick="checkLumiExplanation()">Vérifier ma réponse</button></aside>';
+        if (panel) panel.insertAdjacentHTML('beforeend', html);
+    } catch (error) {
+        const loading = document.getElementById('lumi-explanation-loading');
+        if (loading) loading.textContent = error.message;
+        showBanner(error.message, '⚠️');
+    }
+}
+
+async function checkLumiExplanation() {
+    const explanation = appState.currentExplanation;
+    const selectedOptionId = document.querySelector('input[name="lumi-help-option"]:checked')?.value;
+    if (!explanation?.explanationId || !selectedOptionId) return showBanner('Choisis une réponse avant de valider.', '📝');
+    try {
+        const result = await learningApi.checkExplanation(explanation.explanationId, selectedOptionId);
+        const card = document.getElementById('lumi-explanation-card');
+        if (card) {
+            const feedback = document.createElement('p');
+            feedback.className = 'rounded-xl bg-white p-3 mt-3 font-bold';
+            feedback.textContent = (result.isCorrect ? '🎉 Bravo ! ' : 'On réessaie ! ') + (result.explanation || '');
+            card.appendChild(feedback);
+        }
+    } catch (error) { showBanner(error.message, '⚠️'); }
+}
+
 async function submitCurrentExercises() {
     const exercise = appState.currentExerciseSet;
     if (!exercise?.contentId) return;
@@ -738,10 +817,10 @@ async function submitCurrentExercises() {
     try {
         const result = await learningApi.submit({ contentId: exercise.contentId, attemptKey: appState.attemptKey, answers });
         const panel = document.getElementById('lesson-content');
-        if (panel) panel.innerHTML = '<h2 class="font-game text-2xl">Résultat : ' + Number(result.score ?? 0) + '</h2><p>' + escapeHtml(result.feedback || 'Bravo pour tes efforts !') + '</p>' +
-            (result.lumiIntervention ? '<aside class="rounded-2xl border-2 border-amber-300 bg-amber-50 p-4 mt-4"><div class="font-game text-xl">🐉 Lumi te donne un conseil</div><p>' + escapeHtml(result.lumiIntervention.message || '') + '</p><p class="font-bold mt-2">' + escapeHtml(result.lumiIntervention.example || '') + '</p></aside>' : '') +
-            '<button class="cta-primary p-3 rounded-xl mt-4" onclick="completeCurrentMapWorld()">Vérifier la progression du monde</button>';
-        await syncProgress(); await refreshWorldsFromServer();
+        if (panel) panel.innerHTML = renderSubmissionFeedback(result, exercise.questions);
+        await syncProgress();
+        await refreshWorldsFromServer();
+        await refreshCurrentWorldProgress(mapWorldsConfig.find(item => item.id === appState.activeWorldId));
     } catch (error) { showBanner(error.message, '⚠️'); }
 }
 
@@ -930,9 +1009,10 @@ async function submitStoryComprehension() {
     try {
         const result = await learningApi.submit({ contentId: story.contentId, attemptKey: appState.storyAttemptKey, answers });
         const box = document.getElementById('story-comprehension-box');
-        if (box) box.insertAdjacentHTML('beforeend', '<div class="rounded-xl bg-emerald-50 p-4 mt-3"><strong>Résultat : ' + Number(result.score ?? 0) + '</strong><p>' + escapeHtml(result.feedback || result.explanation || 'Bravo pour tes efforts !') + '</p></div>');
+        if (box) box.insertAdjacentHTML('beforeend', renderSubmissionFeedback(result, questions));
         await syncProgress();
         await refreshWorldsFromServer();
+        await refreshCurrentWorldProgress(mapWorldsConfig.find(item => item.id === appState.activeWorldId));
     } catch (error) { showBanner(error.message, '⚠️'); }
 }
 
