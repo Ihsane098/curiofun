@@ -847,6 +847,24 @@ function completeCurrentMapWorld() {
 function switchView(id) {
     updateDailyStreakOnInteraction(false);
 
+    // L'activité orale est accessible uniquement depuis une session enfant
+    // et un monde déjà déverrouillé ; le bouton de navigation n'est pas un accès libre.
+    if (id === 'view-oral') {
+        if (typeof authState === 'undefined' ||
+            authState.role !== 'child' ||
+            !authState.isAuthenticated ||
+            !authState.token) {
+            showBanner('Connecte-toi avec un profil enfant pour pratiquer avec Lumi.', '🔐');
+            id = 'view-intro';
+        } else {
+            const oralWorld = mapWorldsConfig.find(world => world.id === appState.activeWorldId);
+            if (!oralWorld || !appState.unlockedWorldIds.includes(oralWorld.id)) {
+                showBanner('Déverrouille d’abord ce monde pour accéder à son activité orale.', '🔒');
+                id = 'view-map';
+            }
+        }
+    }
+
     if (id !== 'view-oral' && typeof stopLumiVoice === 'function') {
         stopLumiVoice();
     }
