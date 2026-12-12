@@ -643,15 +643,25 @@ async function refreshCurrentWorldProgress(world) {
     try {
         const data = await learningApi.getWorldProgress(world.key);
         appState.currentWorldProgress = data.world || null;
+        let plan = null;
+        try { plan = await learningApi.getWorldPlan(world.key); } catch (_) {}
         const mastery = Math.max(0, Math.min(100, Number(data.world?.mastery || 0)));
         const canComplete = data.world?.canComplete === true;
-        const objectives = Array.isArray(data.objectives) ? data.objectives : [];
+        const objectives = Array.isArray(plan?.objectives) ? plan.objectives :
+            (Array.isArray(data.objectives) ? data.objectives : []);
+        const priorityIds = new Set(plan?.priorityObjectiveIds || []);
         if (progress) {
             progress.innerHTML =
                 '<div class="flex justify-between text-sm font-bold mb-2"><span>Maîtrise du monde</span><span>' + mastery + '%</span></div>' +
                 '<div class="h-3 rounded-full bg-slate-200 overflow-hidden"><div class="h-full rounded-full bg-emerald-500" style="width:' + mastery + '%"></div></div>' +
+                (plan ? '<p class="text-sm mt-3">Niveau ' + escapeHtml(plan.level) + ' • ' + escapeHtml(plan.cefr) + ' — objectifs prioritaires sélectionnés par Lumi.</p>' : '') +
                 (objectives.length ? '<div class="grid sm:grid-cols-2 gap-2 mt-3">' + objectives.map(item =>
-                    '<div class="rounded-lg bg-white/80 border p-2 text-sm"><strong>' + escapeHtml(item.title || item.name || item.objectiveId || 'Objectif') + '</strong><span class="block">' + (item.mastered ? '✅ Maîtrisé' : '📘 À travailler') + '</span></div>'
+                    '<div class="rounded-lg bg-white/80 border p-2 text-sm"><strong>' + escapeHtml(item.title || item.name || item.id || 'Objectif') + '</strong>' +
+                    '<span class="block text-xs text-slate-600">' + escapeHtml(item.category || '') + (item.isRequired ? ' • Obligatoire' : ' • Facultatif') + '</span>' +
+                    '<span class="block">' + (item.isMastered ? '✅ Maîtrisé' : '📘 ' + escapeHtml(item.status || 'À travailler')) + '</span>' +
+                    '<span class="block text-xs text-slate-600">Difficulté : ' + escapeHtml(item.difficulty || plan?.difficultyPlan?.[item.id] || '—') +
+                    (priorityIds.has(item.id) ? ' • Prioritaire' : '') + '</span>' +
+                    '<span class="block text-xs text-slate-600">' + escapeHtml(item.reason || '') + '</span></div>'
                 ).join('') + '</div>' : '') +
                 (canComplete ? '<button type="button" class="cta-primary w-full p-3 rounded-xl font-bold mt-4" onclick="completeCurrentMapWorld()">Valider ce monde et continuer 🎉</button>' :
                     '<p class="text-sm text-slate-600 mt-3">Continue tes activités pour maîtriser les objectifs obligatoires.</p>');
