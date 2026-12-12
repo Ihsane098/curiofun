@@ -409,7 +409,7 @@ body[data-world="chateau-nuages"] #view-story .story-scene{background:linear-gra
                 <div class="relative z-10">
                     <span class="voice-kicker">🎧 SPEAKING TIME</span>
                     <h2 class="font-game text-3xl sm:text-4xl font-bold text-slate-900 mt-3 mb-2">L’atelier de la voix</h2>
-                    <p class="text-slate-600 text-sm sm:text-base mb-6">Écoute, répète et fais briller ta prononciation !</p>
+                    <p class="text-slate-600 text-sm sm:text-base mb-6">Écoute la question et entraîne-toi à t’exprimer en anglais !</p>
 
                     <div class="voice-sound-stage mb-5" aria-hidden="true">
                         <span class="voice-orbit voice-orbit--one"></span>
@@ -421,12 +421,14 @@ body[data-world="chateau-nuages"] #view-story .story-scene{background:linear-gra
                     <div class="voice-prompt-card mb-5">
                         <div class="flex items-center justify-center gap-2 mb-3">
                             <span class="text-xl">💬</span>
-                            <span class="voice-prompt-label">TA PHRASE À PRONONCER</span>
+                            <span class="voice-prompt-label">QUESTION DE LUMI</span>
                         </div>
                         <p id="oral-prompt" class="font-game font-bold text-2xl sm:text-3xl text-slate-900">
                             "What color is the forest?"
                         </p>
                         <p class="text-sm text-slate-500 mt-3">Prends ton temps. Tu peux réécouter autant de fois que tu veux.</p>
+                        <p id="lumi-topic-status" class="text-sm font-bold text-slate-600 mt-3" aria-live="polite">Connecte-toi avec ton profil enfant pour charger l’activité orale.</p>
+                        <p id="lumi-reply" class="hidden rounded-2xl bg-amber-50 border-2 border-amber-200 p-4 mt-3 text-slate-800 font-bold" aria-live="polite"></p>
                     </div>
 
                     <div class="flex flex-col sm:flex-row flex-wrap justify-center gap-3">
@@ -480,5 +482,6 @@ body[data-world="chateau-nuages"] #view-story .story-scene{background:linear-gra
     <script src="./ai-service.js"></script>
     <script src="./voice-service.js"></script>
     <script src="./appfr.js"></script>
+    <script src="./lumi-voice.js"></script>
 </body>
 </html>
