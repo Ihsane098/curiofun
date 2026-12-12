@@ -285,6 +285,24 @@ test("spoken digit sequences in Latin words are blocked before Groq", () => {
     }
 });
 
+
+test("a disconnected request aborts the provider call instead of returning a normal retry", async () => {
+    const abortController = new AbortController();
+    abortController.abort();
+    let receivedSignal = null;
+    const f = fixture((_system, _payload, options) => {
+        receivedSignal = options.signal;
+        throw new Error("request aborted");
+    });
+    const ctx = f.service.validatePracticeInput(practice, child, "Starter");
+    await assert.rejects(
+        () => f.service.guidedPractice(ctx, { signal: abortController.signal }),
+        /request aborted/
+    );
+    assert.equal(receivedSignal, abortController.signal);
+    assert.equal(f.calls(), 1);
+});
+
 function controllerFixture({ lockedWorld = false } = {}) {
     const calls = { worldReads: [], groq: 0, visibleWorlds: null };
     const source = fs.readFileSync(
@@ -388,6 +406,6 @@ test("the topics endpoint only returns worlds unlocked for that child", async ()
     const f = controllerFixture();
     const res = await invokeController(f.controller.topics);
     assert.equal(res.statusCode, 200);
-    assert.deepEqual(f.calls.visibleWorlds, ["prairie-soleil"]);
-    assert.deepEqual(res.body.topics.map(world => world.id), ["prairie-soleil"]);
+    assert.deepEqual(Array.from(f.calls.visibleWorlds), ["prairie-soleil"]);
+    assert.deepEqual(Array.from(res.body.topics, world => world.id), ["prairie-soleil"]);
 });
