@@ -329,7 +329,31 @@ async function startAdventureFlow() {
         const session = await loginChild(nickname, pin);
         await continueChildJourney(session);
     } catch (error) {
+        if (error.status === 409) {
+            try {
+                const saved = await learningApi.getPlacementResult();
+                const savedResult = saved.result || saved;
+                const alreadyCompleted = saved.has_taken_test === true ||
+                    savedResult.has_taken_test === true ||
+                    Boolean(savedResult.level);
+                if (alreadyCompleted) {
+                    authState.hasTakenTest = true;
+                    appState.currentPlacementResult = savedResult;
+                    await continueChildJourney({ child: authState.child, nextStep: 'learning' });
+                    showBanner('Ton test de niveau était déjà enregistré. Reprenons ton aventure !', '🎯');
+                    return;
+                }
+            } catch (readError) {
+                showBanner(readError.message || 'Impossible de récupérer ton résultat précédent.', '⚠️');
+                return;
+            }
+        }
         showBanner(error.message, '⚠️');
+    } finally {
+        if (submitButton) {
+            submitButton.disabled = false;
+            submitButton.textContent = 'Valider mon test';
+        }
     }
 }
 
@@ -705,7 +729,9 @@ async function submitPlacementTest() {
         if (answers.length !== PLACEMENT_TEST_QUESTIONS.length || answers.some(answer => !answer.studentAnswer)) {
             throw new Error('Réponds à toutes les questions avant de valider.');
         }
-        if (answers.length !== 11) throw new Error('Le test reçu du serveur est incomplet. Recharge les questions.');
+        if (!answers.length || answers.some(answer => !answer.questionId)) {
+            throw new Error('Le serveur a renvoyé un test incomplet. Recharge les questions.');
+        }
         const response = await learningApi.evaluatePlacement(answers);
         const result = response.result || response;
         appState.currentPlacementResult = result;
@@ -870,6 +896,18 @@ function getSavedContentKey(kind, worldId) {
     return 'curiofun_' + kind + '_' + childId + '_' + worldId;
 }
 
+function getSavedAttemptKey(kind, contentId) {
+    const childId = authState.child?.id || authState.userId || 'child';
+    const storageKey = 'curiofun_attempt_' + childId + '_' + kind + '_' + contentId;
+    let attemptKey = sessionStorage.getItem(storageKey);
+    if (!attemptKey) {
+        attemptKey = (crypto.randomUUID ? crypto.randomUUID() :
+            'attempt-' + Date.now() + '-' + Math.random().toString(16).slice(2));
+        sessionStorage.setItem(storageKey, attemptKey);
+    }
+    return { storageKey, attemptKey };
+}
+
 async function loadLessonForWorld(world) {
     const panel = document.getElementById('lesson-content');
     if (panel) panel.textContent = 'Lumi prépare ton cours personnalisé…';
@@ -921,7 +959,8 @@ async function loadExercisesForLesson() {
     try {
         const exercises = await learningApi.getExercises(lesson.worldId || mapWorldsConfig.find(w => w.id === appState.activeWorldId).key, lesson.contentId);
         appState.currentExerciseSet = exercises;
-        appState.attemptKey = (crypto.randomUUID ? crypto.randomUUID() : 'attempt-' + Date.now() + '-' + Math.random().toString(16).slice(2));
+        const savedAttempt = getSavedAttemptKey('exercise', exercises.contentId);
+        appState.attemptKey = savedAttempt.attemptKey;
         renderExercises(exercises);
     } catch (error) { if (panel) panel.textContent = error.message; }
 }
@@ -1018,13 +1057,19 @@ async function checkLumiExplanation() {
 async function submitCurrentExercises() {
     const exercise = appState.currentExerciseSet;
     if (!exercise?.contentId) return;
-    const answers = (exercise.questions || []).map(q => ({
+    const exerciseQuestions = Array.isArray(exercise.questions) ? exercise.questions : [];
+    if (exerciseQuestions.length !== 5) {
+        return showBanner('Le serveur doit fournir exactement cinq questions pour cet exercice.', '⚠️');
+    }
+    const answers = exerciseQuestions.map(q => ({
         questionId: q.id,
         selectedOptionId: document.querySelector('input[name="exercise_' + CSS.escape(q.id) + '"]:checked')?.value || ''
     }));
     if (answers.some(answer => !answer.selectedOptionId)) return showBanner('Réponds à toutes les questions.', '📝');
     try {
         const result = await learningApi.submit({ contentId: exercise.contentId, attemptKey: appState.attemptKey, answers });
+        const attemptStorageKey = getSavedAttemptKey('exercise', exercise.contentId).storageKey;
+        sessionStorage.removeItem(attemptStorageKey);
         const panel = document.getElementById('lesson-content');
         if (panel) panel.innerHTML = renderSubmissionFeedback(result, exercise.questions);
         await syncProgress();
@@ -1189,7 +1234,8 @@ async function generateNewAIStory() {
         }
         const storyWords = Array.isArray(result.words) ? result.words : (Array.isArray(result.vocabulary) ? result.vocabulary : []);
         appState.currentStory = { ...result, vocabulary: storyWords };
-        appState.storyAttemptKey = (crypto.randomUUID ? crypto.randomUUID() : 'story-' + Date.now());
+        const savedStoryAttempt = getSavedAttemptKey('story', result.contentId);
+        appState.storyAttemptKey = savedStoryAttempt.attemptKey;
         const storyText = result.english || result.story || result.content || result.text || '';
         const title = document.getElementById('story-title');
         const emoji = document.getElementById('story-visual-emoji');
@@ -1233,6 +1279,8 @@ async function submitStoryComprehension() {
     if (questions.length !== 3 || answers.some(answer => !answer.selectedOptionId)) return showBanner('Réponds aux trois questions avant de valider.', '📝');
     try {
         const result = await learningApi.submit({ contentId: story.contentId, attemptKey: appState.storyAttemptKey, answers });
+        const attemptStorageKey = getSavedAttemptKey('story', story.contentId).storageKey;
+        sessionStorage.removeItem(attemptStorageKey);
         const box = document.getElementById('story-comprehension-box');
         if (box) box.insertAdjacentHTML('beforeend', renderSubmissionFeedback(result, questions));
         await syncProgress();
@@ -1277,6 +1325,7 @@ function startOralVoiceExchange() {
     const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!SpeechRecognition) return showBanner('La reconnaissance vocale n’est pas disponible sur ce navigateur.', '⚠️');
     try {
+        const promptEl = document.getElementById('oral-prompt');
         const recognition = new SpeechRecognition();
         recognition.lang = 'en-US';
         recognition.interimResults = false;
