@@ -33,13 +33,16 @@ async function apiRequest(path, options = {}) {
 
     const controller = new AbortController();
     const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
+    const requestSignal = externalSignal && typeof AbortSignal.any === 'function'
+        ? AbortSignal.any([controller.signal, externalSignal])
+        : (externalSignal || controller.signal);
 
     try {
         const response = await fetch(APP_CONFIG.backendBaseUrl + path, {
             method,
             headers: requestHeaders,
             body: body === undefined ? undefined : JSON.stringify(body),
-            signal: externalSignal || controller.signal
+            signal: requestSignal
         });
 
         const raw = await response.text();
