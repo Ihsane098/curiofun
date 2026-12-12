@@ -21,7 +21,7 @@ const APP_CONFIG = Object.freeze({
         childLogin: '/children/login',
         childSession: id => `/children/${encodeURIComponent(id)}/session`,
         child: id => `/children/${encodeURIComponent(id)}`,
-        childPin: id => `/children/${encodeURIComponent(id)}/pin',
+        childPin: id => `/children/${encodeURIComponent(id)}/pin`,
         placementQuestions: '/api/level-test/questions',
         placementEvaluate: '/api/level-test/evaluate',
         placementResult: '/api/level-test/result',
