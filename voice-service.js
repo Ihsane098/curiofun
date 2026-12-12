@@ -16,28 +16,6 @@ function speakEnglish(text, onEndCallback = null) {
     }
 }
 
-function saveVoiceExchangeToDB(childSpeech, lumiReply, username = 'Lina', worldId = 1) {
-    if (!APP_CONFIG.voiceDb.enabled) return;
-
-    const record = {
-        id: Date.now(),
-        username,
-        worldId,
-        childSpeech,
-        lumiReply
-    };
-
-    try {
-        const list = JSON.parse(localStorage.getItem(APP_CONFIG.voiceDb.storageKey) || '[]');
-        list.push(record);
-        localStorage.setItem(APP_CONFIG.voiceDb.storageKey, JSON.stringify(list.slice(-50)));
-    } catch (err) {}
-
-    if (APP_CONFIG.backendBaseUrl && APP_CONFIG.endpoints.voiceSave) {
-        fetch(`${APP_CONFIG.backendBaseUrl}${APP_CONFIG.endpoints.voiceSave}`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(record)
-        }).catch(() => {});
-    }
+function saveVoiceExchangeToDB() {
+    // Les transcriptions vocales ne sont pas stockées dans le navigateur.
 }

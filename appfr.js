@@ -2,11 +2,6 @@
    LOGIQUE PRINCIPALE CURIOFUN • ENGLISHQUEST
 ===================================================================== */
 
-const STORAGE_KEY_CURIOFUN =
-    (typeof APP_CONFIG !== 'undefined' && APP_CONFIG.storageKeys && APP_CONFIG.storageKeys.progress)
-        ? APP_CONFIG.storageKeys.progress
-        : 'curiofun_progress_v1';
-
 function getTodayDateKey() {
     const now = new Date();
     const y = now.getFullYear();
@@ -25,23 +20,14 @@ function getYesterdayDateKey() {
 }
 
 const appState = {
-    role: 'child',
-    username: 'Lina',
-    avatar: '👧🏽',
-    pet: '🐉 Sparky',
-    streak: 1,
-    lastActiveDate: getTodayDateKey(),
-    stars: 6,
-    coins: 80,
-    level: 'Débutant (5e • 6e)',
-    recommendedStartWorldId: 1,
-    weakTopics: ['animaux', 'couleurs'],
-    unlockedWorldIds: [1],
-    completedWorldIds: [],
-    activeWorldId: 1,
-    currentStoryQuestion: null,
-    currentWorldQuestions: [],
-    currentWorldQuestionIndex: 0
+    role: 'child', username: 'Explorer', avatar: '👧🏽', pet: '🐉 Sparky',
+    streak: 0, stars: 0, coins: 0, level: 'Starter', cefr: 'A1',
+    recommendedStartWorldId: 1, weakTopics: [], unlockedWorldIds: [1],
+    completedWorldIds: [], activeWorldId: 1, currentStoryQuestion: null,
+    currentWorldQuestions: [], currentWorldQuestionIndex: 0,
+    worlds: [], currentLesson: null, currentExerciseSet: null,
+    attemptKey: null, currentStory: null, currentPlacementResult: null,
+    parentChildren: [], selectedParentChildId: null
 };
 
 // Les anciens identifiants sont conservés pour les profils déjà enregistrés.
@@ -109,7 +95,8 @@ const mapWorldsConfig = [
         title: 'Forêt Verte',
         icon: '🌲',
         btnClass: 'btn-emerald',
-        targetView: 'view-story',
+        targetView: 'view-world-hub',
+        theme: 'forest',
         topic: 'animaux et nature',
         summary: 'Explore les arbres magiques, rencontre les animaux et découvre leurs noms en anglais.'
     },
@@ -120,7 +107,8 @@ const mapWorldsConfig = [
         title: 'Cascade Bleue',
         icon: '💧',
         btnClass: 'btn-blue',
-        targetView: 'view-quiz',
+        targetView: 'view-world-hub',
+        theme: 'waterfall',
         topic: 'couleurs et météo',
         summary: 'Traverse la rivière scintillante en répondant aux défis de couleurs et d’eau.'
     },
@@ -131,7 +119,8 @@ const mapWorldsConfig = [
         title: 'Sommets Étoilés',
         icon: '🌙',
         btnClass: 'btn-pink',
-        targetView: 'view-oral',
+        targetView: 'view-world-hub',
+        theme: 'mountains',
         topic: 'expressions orales et émotions',
         summary: 'Grimpe sous les étoiles et discute à voix haute avec Lumi.'
     },
@@ -142,72 +131,50 @@ const mapWorldsConfig = [
         title: 'Château Soleil',
         icon: '👑',
         btnClass: 'btn-gold',
-        targetView: 'view-games',
+        targetView: 'view-world-hub',
+        theme: 'castle',
         topic: 'vocabulaire complet et mini-jeux',
         summary: 'Affronte les épreuves finales et les jeux magiques au sommet des nuages.'
     }
 ];
 
-function syncProgress() {
+async function syncProgress() {
+    if (!authState.isAuthenticated || authState.role !== 'child') return null;
     try {
-        localStorage.setItem(STORAGE_KEY_CURIOFUN, JSON.stringify(appState));
-
-        if (
-            typeof APP_CONFIG !== 'undefined' &&
-            APP_CONFIG.backendBaseUrl &&
-            APP_CONFIG.endpoints &&
-            APP_CONFIG.endpoints.progressSync
-        ) {
-            const headers = { 'Content-Type': 'application/json' };
-            if (typeof authState !== 'undefined' && authState.token) {
-                headers['Authorization'] = `Bearer ${authState.token}`;
-            }
-
-            fetch(`${APP_CONFIG.backendBaseUrl}${APP_CONFIG.endpoints.progressSync}`, {
-                method: 'POST',
-                headers,
-                body: JSON.stringify(appState)
-            }).catch(() => {});
-        }
-    } catch (err) {}
+        const data = await learningApi.getProgress();
+        applyServerDashboard(data);
+        updateTopBar();
+        renderWorldCards();
+        renderInteractiveAdventureMap();
+        return data;
+    } catch (error) {
+        showBanner(error.message, '⚠️');
+        return null;
+    }
 }
 
 function loadProgress() {
-    try {
-        const raw = localStorage.getItem(STORAGE_KEY_CURIOFUN);
-        if (!raw) return;
-        const saved = JSON.parse(raw);
-        if (saved && typeof saved === 'object') {
-            Object.assign(appState, saved);
-        }
-    } catch (err) {}
+    // La progression officielle n'est jamais chargée depuis localStorage.
 }
 
-function updateDailyStreakOnInteraction(notifyIncrease = false) {
-    const today = getTodayDateKey();
-    const yesterday = getYesterdayDateKey();
+function applyServerDashboard(data = {}) {
+    const stats = data.stats || {};
+    appState.level = stats.englishLevel || authState.child?.englishLevel || appState.level;
+    appState.streak = Number(stats.streak || 0);
+    appState.stars = Number(stats.stars || 0);
+    appState.coins = Number(stats.gems || 0);
+    const rows = Array.isArray(data.progress) ? data.progress : [];
+    appState.completedWorldIds = mapWorldsConfig
+        .filter(world => rows.some(row => row.worldId === world.key && row.status === 'completed'))
+        .map(world => world.id);
+    if (Array.isArray(data.rewards)) appState.rewards = data.rewards;
+}
 
-    if (!appState.lastActiveDate) {
-        appState.streak = 1;
-        appState.lastActiveDate = today;
-    } else if (appState.lastActiveDate === today) {
-        if (!appState.streak || appState.streak < 1) {
-            appState.streak = 1;
-        }
-    } else if (appState.lastActiveDate === yesterday) {
-        appState.streak = (appState.streak || 0) + 1;
-        appState.lastActiveDate = today;
-        if (notifyIncrease) {
-            showBanner(`🔥 Flamme ${appState.streak} jours ! Continue comme ça !`, '🔥');
-        }
-    } else {
-        appState.streak = 1;
-        appState.lastActiveDate = today;
-    }
-
+function updateDailyStreakOnInteraction() {
+    // Le streak est calculé et persisté par le backend, jamais par le navigateur.
     updateTopBar();
-    syncProgress();
 }
+
 
 function updateTopBar() {
     const avatarEl = document.getElementById('top-avatar-display');
@@ -215,46 +182,368 @@ function updateTopBar() {
     const streakEl = document.getElementById('top-streak');
     const starsEl = document.getElementById('top-stars');
     const coinsEl = document.getElementById('top-coins');
-
     if (avatarEl) avatarEl.innerHTML = avatarImage(appState.avatar, 'top');
     if (nameEl) nameEl.textContent = appState.username;
-    if (streakEl) streakEl.textContent = appState.streak;
-    if (starsEl) starsEl.textContent = appState.stars;
-    if (coinsEl) coinsEl.textContent = appState.coins;
+    if (streakEl) streakEl.textContent = String(appState.streak || 0);
+    if (starsEl) starsEl.textContent = String(appState.stars || 0);
+    if (coinsEl) coinsEl.textContent = String(appState.coins || 0);
+}
+
+
+function renderRoleAuthFields(role) {
+    const isParent = role === 'parent';
+    const nameInput = document.getElementById('input-player-name');
+    const emailInput = document.getElementById('input-player-email');
+    const passInput = document.getElementById('input-player-pass');
+    const pinInput = document.getElementById('input-player-pin');
+    const registerLink = document.querySelector('button[onclick="showParentRegistration()"]');
+    const extra = document.getElementById('auth-extra');
+
+    // Un seul formulaire est visible à la fois : parent (email/mot de passe)
+    // ou enfant (pseudo/PIN). Cela évite de mélanger les deux parcours.
+    if (nameInput) {
+        nameInput.style.display = isParent ? 'none' : '';
+        nameInput.required = !isParent;
+        nameInput.placeholder = 'Pseudo de l’enfant';
+        nameInput.autocomplete = 'username';
+    }
+    if (emailInput) {
+        emailInput.style.display = isParent ? '' : 'none';
+        emailInput.required = isParent;
+        emailInput.placeholder = 'Adresse e-mail du parent';
+        emailInput.autocomplete = 'email';
+    }
+    if (passInput) {
+        passInput.style.display = isParent ? '' : 'none';
+        passInput.required = isParent;
+        passInput.placeholder = 'Mot de passe parent';
+        passInput.autocomplete = 'current-password';
+    }
+    if (pinInput) {
+        pinInput.style.display = isParent ? 'none' : '';
+        pinInput.required = !isParent;
+        pinInput.placeholder = 'PIN enfant (4 à 8 chiffres)';
+        pinInput.autocomplete = 'off';
+    }
+    if (registerLink) registerLink.style.display = isParent ? '' : 'none';
+    if (extra) extra.innerHTML = '';
+
+    const submit = document.querySelector('#view-intro > div > button.cta-primary');
+    if (submit) submit.textContent = isParent ? 'Se connecter comme parent 🔐' : 'Débuter l’aventure 🚀';
 }
 
 function selectUserRole(role) {
     appState.role = role;
-    if (typeof authState !== 'undefined') {
+    if (typeof authState !== 'undefined' && !authState.isAuthenticated) {
         authState.role = role;
     }
+    renderRoleAuthFields(role);
+    document.getElementById('btn-role-parent')?.classList.toggle('tile-selected', role === 'parent');
+    document.getElementById('btn-role-child')?.classList.toggle('tile-selected', role === 'child');
     updateDailyStreakOnInteraction(false);
-    showBanner(role === 'parent' ? 'Mode Parent 👨‍👩‍👧' : 'Mode Enfant 🧒', '✨');
+    showBanner(role === 'parent' ? 'Espace Parent : connecte-toi ou crée un compte.' : 'Espace Enfant : entre ton pseudo et ton PIN.', '✨');
+}
+
+function showParentRegistration() {
+    appState.role = 'parent';
+    authState.role = 'parent';
+    const box = document.getElementById('auth-extra');
+    if (!box) return;
+
+    box.innerHTML = `
+        <div class="mt-4 p-5 rounded-2xl border-2 border-sky-200 bg-white/90 shadow-sm text-left">
+            <div class="flex items-center justify-between gap-2 mb-3">
+                <h3 class="font-game text-2xl text-sky-900">✨ Créer un compte parent</h3>
+                <button type="button" class="text-sky-700 font-bold underline text-sm" onclick="document.getElementById('auth-extra').innerHTML = ''">Fermer</button>
+            </div>
+            <label for="register-parent-name" class="block text-sm font-bold text-slate-700 mb-1">Nom complet</label>
+            <input id="register-parent-name" type="text" maxlength="80" autocomplete="name" placeholder="Votre nom"
+                class="w-full p-3 rounded-xl border-2 border-sky-200 mb-3 text-slate-900">
+            <label for="register-parent-email" class="block text-sm font-bold text-slate-700 mb-1">Adresse e-mail</label>
+            <input id="register-parent-email" type="email" autocomplete="email" placeholder="exemple@email.com"
+                class="w-full p-3 rounded-xl border-2 border-sky-200 mb-3 text-slate-900">
+            <label for="register-parent-password" class="block text-sm font-bold text-slate-700 mb-1">Mot de passe</label>
+            <input id="register-parent-password" type="password" minlength="8" autocomplete="new-password" placeholder="8 caractères minimum"
+                class="w-full p-3 rounded-xl border-2 border-sky-200 mb-3 text-slate-900">
+            <label for="register-parent-confirm" class="block text-sm font-bold text-slate-700 mb-1">Confirmer le mot de passe</label>
+            <input id="register-parent-confirm" type="password" minlength="8" autocomplete="new-password" placeholder="Répéter le mot de passe"
+                class="w-full p-3 rounded-xl border-2 border-sky-200 mb-4 text-slate-900">
+            <p id="register-parent-feedback" class="text-sm font-bold text-rose-600 mb-3" role="alert"></p>
+            <button type="button" onclick="submitParentRegistration()" class="cta-primary w-full p-3 rounded-xl font-game text-lg">
+                Créer mon compte 🚀
+            </button>
+        </div>`;
+}
+
+async function submitParentRegistration() {
+    const name = document.getElementById('register-parent-name')?.value.trim() || '';
+    const email = document.getElementById('register-parent-email')?.value.trim() || '';
+    const password = document.getElementById('register-parent-password')?.value || '';
+    const confirmation = document.getElementById('register-parent-confirm')?.value || '';
+    const feedback = document.getElementById('register-parent-feedback');
+
+    const showError = message => {
+        if (feedback) feedback.textContent = message;
+        else showBanner(message, '⚠️');
+    };
+
+    if (!name || !email || !password || !confirmation) return showError('Remplis tous les champs.');
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return showError('Saisis une adresse e-mail valide.');
+    if (password.length < 8) return showError('Le mot de passe doit contenir au moins 8 caractères.');
+    if (new TextEncoder().encode(password).length > 72) return showError('Le mot de passe est trop long.');
+    if (password !== confirmation) return showError('Les deux mots de passe ne correspondent pas.');
+
+    const submitButton = document.querySelector('#auth-extra button.cta-primary');
+    if (submitButton) { submitButton.disabled = true; submitButton.textContent = 'Création en cours…'; }
+
+    try {
+        await registerParent({ name, email, password });
+        showBanner('Compte parent créé avec succès ! 🎉', '✅');
+        const box = document.getElementById('auth-extra');
+        if (box) box.innerHTML = '<div class="mt-4 p-4 rounded-2xl bg-emerald-50 border-2 border-emerald-200 text-emerald-900"><strong>Bienvenue sur CurioFun !</strong><p class="text-sm mt-1">Ton compte parent est prêt. Crée maintenant le profil de ton enfant.</p></div>';
+        showParentChildCreation();
+    } catch (error) {
+        showError(error.message || 'La création du compte a échoué.');
+        if (submitButton) { submitButton.disabled = false; submitButton.textContent = 'Créer mon compte 🚀'; }
+    }
 }
 
 async function startAdventureFlow() {
-    updateDailyStreakOnInteraction(false);
+    const nickname = document.getElementById('input-player-name')?.value.trim() || '';
+    const pin = document.getElementById('input-player-pin')?.value.trim() || '';
+    try {
+        if (authState.role === 'parent') {
+            const email = document.getElementById('input-player-email')?.value.trim() || nickname;
+            const password = document.getElementById('input-player-pass')?.value || pin;
+            if (!email || !password) throw new Error('Saisis ton email et ton mot de passe.');
+            await loginParent({ email, password });
+            const children = await getChildren();
+            if (!children.length) {
+                showParentChildCreation();
+                return;
+            }
+            await showParentDashboard(children);
+            return;
+        }
+        if (!nickname || !pin) throw new Error('Saisis ton pseudo et ton PIN.');
+        const session = await loginChild(nickname, pin);
+        await continueChildJourney(session);
+    } catch (error) {
+        showBanner(error.message, '⚠️');
+    }
+}
 
-    const nameInput = document.getElementById('input-player-name');
-    const passInput = document.getElementById('input-player-pass');
-    const nameVal = nameInput ? nameInput.value.trim() : '';
-    const passVal = passInput ? passInput.value.trim() : '';
+async function continueChildJourney(sessionData = {}) {
+    const child = sessionData.child || authState.child || {};
+    appState.username = child.nickname || authState.username || 'Explorer';
+    appState.level = child.englishLevel || 'Starter';
+    authState.hasTakenTest = Boolean(child.has_taken_test);
 
-    if (nameVal) {
-        appState.username = nameVal;
+    let preferences = null;
+    try {
+        preferences = await learningApi.getPreferences();
+    } catch (error) {
+        if (error.status !== 404) showBanner(error.message, '⚠️');
     }
 
-    try {
-        if (typeof loginUser === 'function') {
-            await loginUser(appState.username, passVal);
-        }
-    } catch (err) {}
-
+    appState.avatar = preferences?.avatar || child.avatar || '👧🏽';
+    appState.pet = preferences?.pet || 'Sparky';
     updateTopBar();
-    syncProgress();
-    showBanner(`Bienvenue ${appState.username} ! 🚀`, '✨');
+
+    const nextStep = preferences?.nextStep || sessionData.nextStep;
+    const profileCompleted = preferences?.profile_completed === true;
+
+    if (nextStep === 'personalization' || (!profileCompleted && authState.hasTakenTest)) {
+        switchView('view-avatar');
+        return;
+    }
+    if (nextStep === 'placement' || !authState.hasTakenTest) {
+        await loadPlacementQuestions();
+        switchView('view-placement');
+        return;
+    }
+    if (nextStep === 'learning' || authState.hasTakenTest) {
+        await loadExistingPlacementResult();
+        await refreshWorldsFromServer();
+        switchView('view-map');
+        return;
+    }
+
     switchView('view-avatar');
 }
+
+function showChildPicker(children) {
+    return showParentDashboard(children);
+}
+
+async function openParentDashboard() {
+    if (authState.role !== 'parent' && typeof switchAuthRole === 'function') {
+        switchAuthRole('parent');
+    }
+    if (!authState.isAuthenticated || authState.role !== 'parent') {
+        showBanner('Connecte-toi avec ton compte parent pour accéder au suivi.', '🔐');
+        return;
+    }
+    try {
+        const children = await getChildren();
+        await showParentDashboard(children);
+    } catch (error) {
+        showBanner(error.message || 'Impossible de charger les profils enfants.', '⚠️');
+    }
+}
+
+async function showParentDashboard(children = null) {
+    if (!authState.isAuthenticated || authState.role !== 'parent') {
+        showBanner('Cette page est réservée au compte parent.', '🔐');
+        return;
+    }
+    try {
+        appState.parentChildren = Array.isArray(children) ? children : await getChildren();
+        switchView('view-parent-dashboard');
+        const select = document.getElementById('parent-dashboard-child-select');
+        if (!appState.parentChildren.length) {
+            const panel = document.getElementById('parent-dashboard-content');
+            if (select) select.innerHTML = '<option value="">Aucun profil enfant</option>';
+            if (panel) panel.innerHTML = '<div class="rounded-2xl bg-sky-50 border-2 border-sky-200 p-6 text-center"><div class="text-4xl mb-2">🧒</div><h3 class="font-game text-2xl text-sky-900">Créons le premier profil !</h3><p class="text-slate-600 mt-2 mb-4">Ajoute un profil enfant pour commencer à suivre ses progrès.</p><button type="button" class="cta-primary px-5 py-3 rounded-xl font-bold" onclick="createChildFromDashboard()">Créer un profil enfant</button></div>';
+            return;
+        }
+        const options = appState.parentChildren.map(child =>
+            '<option value="' + Number(child.id) + '">' + escapeHtml(child.nickname) + ' — ' + Number(child.schoolYear || 0) + 'e année</option>'
+        ).join('');
+        if (select) {
+            select.innerHTML = options;
+            const preferred = appState.parentChildren.some(child => String(child.id) === String(appState.selectedParentChildId))
+                ? String(appState.selectedParentChildId) : String(appState.parentChildren[0].id);
+            select.value = preferred;
+            appState.selectedParentChildId = preferred;
+        }
+        await loadParentDashboard(appState.selectedParentChildId);
+    } catch (error) {
+        showBanner(error.message || 'Impossible de charger le tableau de bord parent.', '⚠️');
+    }
+}
+
+async function createChildFromDashboard() {
+    switchView('view-intro');
+    showParentChildCreation();
+}
+
+async function loadParentDashboard(childId) {
+    if (!authState.isAuthenticated || authState.role !== 'parent') {
+        showBanner('Reconnecte-toi avec ton compte parent.', '🔐');
+        return;
+    }
+    const id = Number(childId);
+    if (!Number.isInteger(id) || id <= 0) return;
+    appState.selectedParentChildId = String(id);
+    const panel = document.getElementById('parent-dashboard-content');
+    if (panel) panel.innerHTML = '<div class="text-center p-8 text-sky-800 font-bold">✨ Lumi rassemble les progrès…</div>';
+    try {
+        const data = await learningApi.getParentDashboard(id);
+        renderParentDashboard(data);
+    } catch (error) {
+        if (panel) {
+            const message = error.status === 401
+                ? 'La session parent a expiré. Reconnecte-toi pour consulter ce tableau de bord.'
+                : error.status === 403
+                    ? 'Cette information est accessible uniquement avec le compte parent associé.'
+                    : error.status === 404
+                        ? 'Ce profil enfant est introuvable.'
+                        : error.message || 'Le tableau de bord est momentanément indisponible.';
+            panel.innerHTML = '<div class="rounded-2xl bg-rose-50 border-2 border-rose-200 p-5 text-rose-800">' + escapeHtml(message) + '</div>';
+        }
+    }
+}
+
+function dashboardMetric(label, value, detail = '') {
+    return '<article class="rounded-2xl border-2 border-sky-100 bg-white p-4 shadow-sm"><p class="text-xs uppercase tracking-wide font-extrabold text-slate-500">' + escapeHtml(label) + '</p><p class="font-game text-3xl text-sky-900 mt-1">' + escapeHtml(value) + '</p>' + (detail ? '<p class="text-xs text-slate-500 mt-1">' + escapeHtml(detail) + '</p>' : '') + '</article>';
+}
+
+function dashboardProgressBar(value) {
+    const safe = Number.isFinite(Number(value)) ? Math.max(0, Math.min(100, Number(value))) : 0;
+    return '<div class="h-2.5 rounded-full bg-slate-100 overflow-hidden"><div class="h-full rounded-full bg-gradient-to-r from-sky-400 to-teal-400" style="width:' + safe + '%"></div></div>';
+}
+
+function renderParentDashboard(data = {}) {
+    const panel = document.getElementById('parent-dashboard-content');
+    if (!panel) return;
+    const child = data.child || {};
+    const summary = data.summary || {};
+    const placement = data.placement || {};
+    const skills = Array.isArray(data.skills) ? data.skills : [];
+    const worlds = Array.isArray(data.worlds) ? data.worlds : [];
+    const strengths = Array.isArray(data.strengths) ? data.strengths : [];
+    const improvements = Array.isArray(data.improvements) ? data.improvements : [];
+    const daily = Array.isArray(data.dailyResults) ? data.dailyResults : [];
+    const stats = data.stats || {};
+    const pct = value => value === null || value === undefined ? '—' : Math.round(Number(value)) + '%';
+    const objectiveCard = (item, positive) =>
+        '<div class="rounded-xl p-3 ' + (positive ? 'bg-emerald-50 border border-emerald-100' : 'bg-amber-50 border border-amber-100') + '"><div class="font-bold text-slate-800">' + escapeHtml(item.title || item.objectiveId || 'Objectif') + '</div><p class="text-xs text-slate-500 mt-1">' + escapeHtml(item.category || '') + ' · ' + escapeHtml(item.worldId || '') + '</p><div class="mt-2">' + dashboardProgressBar(item.mastery) + '</div><p class="text-xs font-bold text-slate-600 mt-1">Maîtrise : ' + pct(item.mastery) + ' · ' + Number(item.totalAnswers || 0) + ' réponses</p></div>';
+    const skillCards = skills.map(skill =>
+        '<div class="rounded-xl bg-white border border-sky-100 p-3"><div class="flex justify-between gap-2"><strong class="text-slate-800">' + escapeHtml(skill.category) + '</strong><span class="font-bold text-sky-800">' + pct(skill.successRate) + '</span></div><p class="text-xs text-slate-500 mt-1">' + (skill.status === 'not_evaluated' ? 'Pas encore évalué' : Number(skill.correctAnswers || 0) + ' bonnes réponses sur ' + Number(skill.totalAnswers || 0)) + '</p><p class="text-xs text-slate-500">' + Number(skill.masteredObjectives || 0) + '/' + Number(skill.requiredObjectives || 0) + ' objectifs maîtrisés</p></div>'
+    ).join('');
+    const worldCards = worlds.map(world => {
+        const mastery = world.mastery;
+        const objectiveRows = (Array.isArray(world.objectives) ? world.objectives : []).map(obj =>
+            '<div class="flex justify-between gap-3 text-xs py-1 border-t border-slate-100"><span class="text-slate-700">' + escapeHtml(obj.title || obj.objectiveId) + '</span><span class="font-bold whitespace-nowrap">' + pct(obj.mastery) + (obj.isMastered ? ' ✓' : '') + '</span></div>'
+        ).join('');
+        return '<article class="rounded-2xl bg-white border-2 border-sky-100 p-4"><div class="flex items-start justify-between gap-3"><div><h4 class="font-game text-lg text-sky-900">' + escapeHtml(world.title) + '</h4><p class="text-xs text-slate-500">' + (world.status === 'completed' ? 'Terminé' : world.status === 'unlocked' ? 'Accessible' : 'Verrouillé') + '</p></div><strong class="text-sky-800">' + pct(mastery) + '</strong></div><div class="my-3">' + dashboardProgressBar(mastery) + '</div><p class="text-xs text-slate-600 mb-2">' + Number(world.masteredObjectives || 0) + '/' + Number(world.requiredObjectives || 0) + ' objectifs obligatoires maîtrisés</p>' + objectiveRows + '</article>';
+    }).join('');
+    const dailySorted = daily.slice().sort((a,b) => String(a.date).localeCompare(String(b.date)));
+    const dailyMax = Math.max(1, ...dailySorted.map(item => Number(item.totalAnswers || 0)));
+    const dailyBars = dailySorted.map(item => {
+        const date = new Date(String(item.date) + 'T12:00:00');
+        const label = Number.isNaN(date.getTime()) ? String(item.date || '') : date.toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric' });
+        const height = Math.max(4, Math.round(Number(item.totalAnswers || 0) / dailyMax * 100));
+        return '<div class="flex-1 min-w-0 text-center"><div class="h-24 flex items-end justify-center"><div title="' + Number(item.totalAnswers || 0) + ' réponses" class="w-full max-w-8 rounded-t-lg bg-sky-400" style="height:' + height + '%"></div></div><p class="text-[10px] text-slate-500 mt-2">' + escapeHtml(label) + '</p><p class="text-[10px] font-bold text-slate-700">' + pct(item.successRate) + '</p></div>';
+    }).join('');
+    const lastActivity = summary.lastActivityAt ? new Date(summary.lastActivityAt).toLocaleString('fr-FR') : 'Aucune activité enregistrée';
+    panel.innerHTML =
+        '<div class="space-y-6">' +
+        '<div class="flex flex-wrap items-center gap-4"><div class="w-16 h-16 rounded-2xl bg-sky-100 flex items-center justify-center text-3xl">🧒</div><div><h2 class="font-game text-2xl text-sky-950">' + escapeHtml(child.nickname || 'Profil enfant') + '</h2><p class="text-sm text-slate-600">' + Number(child.schoolYear || 0) + 'e année primaire · ' + escapeHtml(placement.level || 'Niveau non évalué') + ' (' + escapeHtml(placement.cefr || '—') + ')</p><p class="text-xs text-slate-500">' + escapeHtml(lastActivity) + '</p></div></div>' +
+        '<div class="grid grid-cols-2 lg:grid-cols-4 gap-3">' +
+        dashboardMetric('Progression globale', pct(summary.progression), Number(summary.masteredObjectives || 0) + '/' + Number(summary.requiredObjectives || 0) + ' objectifs obligatoires') +
+        dashboardMetric('Taux de réussite', pct(summary.successRate), 'Sur les premières réponses évaluées') +
+        dashboardMetric('Mondes terminés', Number(summary.worldsCompleted || 0) + '/' + Number(summary.totalWorlds || 0)) +
+        dashboardMetric('Réponses', Number(summary.correctAnswers || 0) + '/' + Number(summary.totalAnswers || 0), 'Bonnes réponses / total') +
+        '</div>' +
+        '<section><h3 class="font-game text-xl text-sky-950 mb-3">📚 Compétences</h3><div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-3">' + (skillCards || '<p class="text-sm text-slate-500">Aucune donnée de compétence disponible.</p>') + '</div></section>' +
+        '<div class="grid md:grid-cols-2 gap-4"><section class="rounded-2xl bg-white border-2 border-emerald-100 p-4"><h3 class="font-game text-xl text-emerald-800 mb-3">🌟 Points forts</h3><div class="space-y-2">' + (strengths.length ? strengths.map(item => objectiveCard(item, true)).join('') : '<p class="text-sm text-slate-500">Pas encore de point fort identifié.</p>') + '</div></section><section class="rounded-2xl bg-white border-2 border-amber-100 p-4"><h3 class="font-game text-xl text-amber-800 mb-3">🧭 À renforcer</h3><div class="space-y-2">' + (improvements.length ? improvements.map(item => objectiveCard(item, false)).join('') : '<p class="text-sm text-slate-500">Aucune difficulté identifiée pour le moment.</p>') + '</div></section></div>' +
+        '<section><h3 class="font-game text-xl text-sky-950 mb-3">🗺️ Progression dans les mondes</h3><div class="grid md:grid-cols-2 gap-3">' + (worldCards || '<p class="text-sm text-slate-500">Les données des mondes apparaîtront après le test de niveau.</p>') + '</div></section>' +
+        '<section class="rounded-2xl bg-white border-2 border-sky-100 p-4"><h3 class="font-game text-xl text-sky-950 mb-2">📅 Activité des sept derniers jours</h3><p class="text-xs text-slate-500 mb-3">Barres : nombre de réponses · pourcentage : taux de réussite quotidien</p><div class="flex gap-2 items-end">' + (dailyBars || '<p class="text-sm text-slate-500">Aucune activité sur cette période.</p>') + '</div></section>' +
+        '<section class="rounded-2xl bg-sky-50 border border-sky-100 p-4"><h3 class="font-game text-lg text-sky-950 mb-2">✨ Statistiques du profil</h3><div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-sm"><div><strong>' + Number(stats.lumiLevel || 0) + '</strong><p class="text-slate-500">Niveau Lumi</p></div><div><strong>' + Number(stats.stars || 0) + '</strong><p class="text-slate-500">Étoiles</p></div><div><strong>' + Number(stats.xp || 0) + '</strong><p class="text-slate-500">XP</p></div><div><strong>' + Number(stats.gems || 0) + '</strong><p class="text-slate-500">Gemmes</p></div></div></section>' +
+        '</div>';
+}
+
+function showParentChildCreation() {
+    const box = document.getElementById('auth-extra');
+    if (!box) return;
+    box.innerHTML = '<h3 class="font-game text-xl mb-3">Créer un profil enfant</h3>' +
+        '<input id="new-child-nickname" class="w-full p-3 rounded-xl border mb-2" placeholder="Pseudo enfant">' +
+        '<input id="new-child-pin" class="w-full p-3 rounded-xl border mb-2" inputmode="numeric" maxlength="8" placeholder="PIN (4 à 8 chiffres)">' +
+        '<select id="new-child-year" class="w-full p-3 rounded-xl border mb-3"><option value="5">5e année primaire</option><option value="6">6e année primaire</option></select>' +
+        '<button class="cta-primary w-full p-3 rounded-xl" onclick="createChildFromForm()">Créer le profil</button>';
+}
+
+async function createChildFromForm() {
+    try {
+        const result = await createChildProfile({
+            nickname: document.getElementById('new-child-nickname').value,
+            pin: document.getElementById('new-child-pin').value,
+            schoolYear: Number(document.getElementById('new-child-year').value),
+            avatar: 'lumi', helperLanguage: 'fr'
+        });
+        const children = await getChildren();
+        await showParentDashboard(children);
+    } catch (error) { showBanner(error.message, '⚠️'); }
+}
+
+function escapeHtml(value) {
+    return String(value ?? '').replace(/[&<>"']/g, char => ({
+        '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+    })[char]);
+}
+
 
 function renderCharacterAvatars() {
     const container = document.getElementById('avatar-characters-grid');
@@ -279,97 +568,100 @@ function renderCharacterAvatars() {
 }
 
 function setAvatar(emoji, name, vibe = '') {
-    updateDailyStreakOnInteraction(false);
     appState.avatar = emoji;
-    if (name) {
-        appState.username = name;
-    }
     updateTopBar();
-    syncProgress();
     renderCharacterAvatars();
     renderInteractiveAdventureMap();
-    showBanner(`${name}${vibe ? ' • ' + vibe : ''}`, '🌟');
+    showBanner('Avatar choisi ! ' + (name || ''), '🌟');
 }
 
 function setPet(petText) {
-    updateDailyStreakOnInteraction(false);
+    // Choix temporaire en mémoire : la préférence officielle sera enregistrée
+    // avec l'avatar après le test de niveau via PATCH /api/learning/preferences.
     appState.pet = petText;
-    syncProgress();
     showBanner(petText, '🐾');
 }
+
+async function saveAvatarAndContinue() {
+    if (!authState.isAuthenticated || authState.role !== 'child') {
+        showBanner('Connecte-toi avec ton profil enfant.', '🔐');
+        return;
+    }
+    if (authState.hasTakenTest) {
+        try {
+            const avatarRecord = resolveAvatar(appState.avatar);
+            await learningApi.updatePreferences({
+                avatar: avatarRecord.image,
+                pet: appState.pet === 'Pip' ? 'Pip' : 'Sparky'
+            });
+            await continueChildJourney({ child: authState.child });
+        } catch (error) {
+            showBanner(error.message, '⚠️');
+        }
+        return;
+    }
+    await loadPlacementQuestions();
+    switchView('view-placement');
+}
+
 
 function renderInteractiveAdventureMap() {
     const mapBox = document.getElementById('avatar-adventure-map');
     if (!mapBox) return;
-
     const nodesHtml = mapWorldsConfig.map((world, index) => {
-        const isUnlocked = appState.unlockedWorldIds.includes(world.id);
-        const isCompleted = appState.completedWorldIds.includes(world.id);
-        const isCurrent = appState.activeWorldId === world.id;
-
-        return `
-            <button type="button"
-                onclick="${isUnlocked ? `openWorld(${world.id})` : `showBanner('🔒 Termine le test ou le chapitre précédent !', '🔒')`}"
-                class="relative z-10 flex flex-col items-center p-3 rounded-2xl border-2 transition-all text-center ${
-                    isUnlocked
-                        ? 'bg-emerald-900/90 border-amber-300 hover:-translate-y-1 cursor-pointer shadow-lg'
-                        : 'bg-slate-900/80 border-slate-600 opacity-75 cursor-not-allowed'
-                }">
-                ${isCurrent ? `
-                    <span class="mb-1 text-xs font-extrabold px-2 py-0.5 rounded-full bg-amber-400 text-amber-950">
-                        ${avatarImage(appState.avatar, 'map')} Ici
-                    </span>
-                ` : `
-                    <span class="mb-1 text-[11px] font-bold text-emerald-200">
-                        Étape ${index + 1}
-                    </span>
-                `}
-                <div class="text-3xl mb-1">${isUnlocked ? world.icon : '🔒'}</div>
-                <div class="font-game text-sm text-white leading-tight">${world.title}</div>
-                <div class="text-[11px] text-amber-200 mt-0.5">
-                    ${isCompleted ? '⭐ Terminé' : (isUnlocked ? '▶ Accessible' : '🔒 Verrouillé')}
-                </div>
-            </button>
-        `;
+        const serverWorld = (appState.worlds || []).find(item => item.id === world.key);
+        const status = serverWorld?.status || 'locked';
+        const isUnlocked = ['unlocked', 'in_progress', 'completed'].includes(status);
+        const isCompleted = status === 'completed';
+        return '<button type="button" ' + (isUnlocked ? 'onclick="openWorld(' + world.id + ')"' : 'disabled') +
+            ' class="relative z-10 flex flex-col items-center p-3 rounded-2xl border-2 text-center ' +
+            (isUnlocked ? 'bg-emerald-900/90 border-amber-300' : 'bg-slate-900/80 border-slate-600 opacity-75') + '">' +
+            '<span class="mb-1 text-[11px] font-bold text-emerald-200">Étape ' + (index + 1) + '</span>' +
+            '<div class="text-3xl mb-1">' + (isUnlocked ? world.icon : '🔒') + '</div>' +
+            '<div class="font-game text-sm text-white">' + world.title + '</div>' +
+            '<div class="text-[11px] text-amber-200 mt-1">' + (isCompleted ? '⭐ Terminé' : isUnlocked ? '▶ Accessible' : '🔒 Verrouillé') + '</div></button>';
     }).join('');
-
-    mapBox.innerHTML = `
-        <div class="relative rounded-2xl overflow-hidden bg-gradient-to-r from-emerald-900 via-teal-900 to-amber-900/70 p-3 sm:p-4 border border-amber-300/40">
-            <svg viewBox="0 0 800 90" preserveAspectRatio="none" class="hidden sm:block w-full h-7 mb-1" aria-hidden="true">
-                <path d="M 90 55 Q 240 10 310 50 T 510 45 T 710 55"
-                    fill="none" stroke="#fbbf24" stroke-width="6" stroke-dasharray="12 10" stroke-linecap="round" />
-            </svg>
-            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                ${nodesHtml}
-            </div>
-        </div>
-    `;
+    mapBox.innerHTML = '<div class="relative rounded-2xl bg-gradient-to-r from-emerald-900 via-teal-900 to-amber-900/70 p-3 border border-amber-300/40">' +
+        '<div class="grid grid-cols-2 sm:grid-cols-4 gap-3">' + nodesHtml + '</div></div>';
 }
 
-// Test de niveau IA avant l'entrée dans les mondes
-const PLACEMENT_TEST_QUESTIONS = [
-    {
-        id: 'q1',
-        topic: 'animaux',
-        prompt: 'Comment dit-on « chat » en anglais ?',
-        choices: ['Cat', 'Dog', 'Bird'],
-        correct: 'Cat'
-    },
-    {
-        id: 'q2',
-        topic: 'couleurs',
-        prompt: 'Quelle couleur correspond à « Green » ?',
-        choices: ['Vert', 'Rouge', 'Jaune'],
-        correct: 'Vert'
-    },
-    {
-        id: 'q3',
-        topic: 'phrases et actions',
-        prompt: 'Que signifie « She jumps over the river » ?',
-        choices: ['Elle saute au-dessus de la rivière', 'Elle dort dans la forêt', 'Elle mange une pomme'],
-        correct: 'Elle saute au-dessus de la rivière'
+
+let PLACEMENT_TEST_QUESTIONS = [];
+
+async function loadPlacementQuestions() {
+    const container = document.getElementById('placement-test-box');
+    if (container) container.textContent = 'Lumi prépare ton test de niveau…';
+    try {
+        const data = await learningApi.getPlacementQuestions();
+        const questions = Array.isArray(data) ? data : (data.questions || []);
+        PLACEMENT_TEST_QUESTIONS = questions.map((q,index) => ({
+            id: q.id ?? q.questionId ?? String(index + 1),
+            prompt: q.prompt || q.question || q.text || '',
+            choices: (q.options || q.choices || []).map(option => typeof option === 'string' ? option : (option.label || option.text || option.value || option.id)),
+            topic: q.topic || ''
+        }));
+        if (!PLACEMENT_TEST_QUESTIONS.length) throw new Error('Le serveur n’a renvoyé aucune question.');
+        renderPlacementTest();
+    } catch (error) {
+        if (container) container.textContent = error.message;
+        showBanner(error.message, '⚠️');
     }
-];
+}
+
+async function loadExistingPlacementResult() {
+    try {
+        const data = await learningApi.getPlacementResult();
+        const result = data.result || data;
+        appState.currentPlacementResult = result;
+        appState.level = result.level || appState.level;
+        appState.cefr = result.cefr || appState.cefr;
+        appState.weakTopics = Array.isArray(result.weaknesses) ? result.weaknesses : [];
+        return result;
+    } catch (error) {
+        showBanner(error.message, '⚠️');
+        return null;
+    }
+}
 
 function renderPlacementTest() {
     const container = document.getElementById('placement-test-box');
@@ -389,7 +681,7 @@ function renderPlacementTest() {
                     <div class="flex flex-wrap gap-2">
                         ${item.choices.map(choice => `
                             <label class="inline-flex items-center gap-1.5 bg-emerald-950 px-3 py-1.5 rounded-xl cursor-pointer text-sm text-amber-100">
-                                <input type="radio" name="placement_${item.id}" value="${choice}" ${index === 0 && choice === 'Cat' ? 'checked' : ''}>
+                                <input type="radio" name="placement_${item.id}" value="${escapeHtml(choice)}">
                                 <span>${choice}</span>
                             </label>
                         `).join('')}
@@ -405,316 +697,488 @@ function renderPlacementTest() {
 }
 
 // Choisit le niveau et le monde de départ / déblocage à partir de l'analyse IA
-function applyPlacementLevelToAdventure(correctCount, weakTopics, aiLevelLabel) {
-    let startWorldId = 1;
-    let normalizedLevel = 'Débutant (Monde 1 • Forêt Verte)';
-    let unlocked = [1];
-
-    if (correctCount >= 3 || (aiLevelLabel && aiLevelLabel.toLowerCase().includes('avanc'))) {
-        startWorldId = 3;
-        normalizedLevel = 'Avancé (Départ Monde 3 • Sommets Étoilés)';
-        unlocked = [1, 2, 3];
-    } else if (correctCount === 2 || (aiLevelLabel && aiLevelLabel.toLowerCase().includes('interm'))) {
-        startWorldId = 2;
-        normalizedLevel = 'Intermédiaire (Départ Monde 2 • Cascade Bleue)';
-        unlocked = [1, 2];
-    } else {
-        startWorldId = 1;
-        normalizedLevel = 'Débutant (Départ Monde 1 • Forêt Verte)';
-        unlocked = [1];
-    }
-
-    appState.level = normalizedLevel;
-    appState.recommendedStartWorldId = startWorldId;
-    appState.activeWorldId = startWorldId;
-    appState.unlockedWorldIds = Array.from(new Set([...appState.unlockedWorldIds, ...unlocked]));
-    appState.weakTopics = weakTopics.length ? weakTopics : ['vocabulaire général'];
-}
-
 async function submitPlacementTest() {
-    updateDailyStreakOnInteraction(false);
-
-    const answers = PLACEMENT_TEST_QUESTIONS.map(q => {
-        const selected = document.querySelector(`input[name="placement_${q.id}"]:checked`);
-        const userAnswer = selected ? selected.value : '';
-        return {
-            topic: q.topic,
-            prompt: q.prompt,
-            userAnswer,
-            expectedAnswer: q.correct,
-            isCorrect: userAnswer === q.correct
-        };
-    });
-
-    const correctCount = answers.filter(a => a.isCorrect).length;
-    const detectedWeak = answers.filter(a => !a.isCorrect).map(a => a.topic);
-
-    const fallbackAnalysis = {
-        level: correctCount >= 3 ? 'Avancé' : (correctCount === 2 ? 'Intermédiaire' : 'Débutant'),
-        weakTopics: detectedWeak.length ? detectedWeak : ['vocabulaire anglais'],
-        advice: detectedWeak.length
-            ? `Points faibles repérés : ${detectedWeak.join(', ')}. Le parcours va renforcer ces thèmes.`
-            : 'Très bon niveau ! Tu peux démarrer plus loin sur la carte.'
-    };
-
-    const prompt = `Analyse les réponses de ${appState.username} au test d'anglais : ${JSON.stringify(answers)}.
-Réponds uniquement en JSON valide : {"level":"Débutant|Intermédiaire|Avancé","weakTopics":["..."],"advice":"..."}`;
-
-    const analysis = (typeof callAIModelJSON === 'function')
-        ? await callAIModelJSON(prompt, null, fallbackAnalysis)
-        : fallbackAnalysis;
-
-    applyPlacementLevelToAdventure(
-        correctCount,
-        Array.isArray(analysis.weakTopics) ? analysis.weakTopics : fallbackAnalysis.weakTopics,
-        analysis.level || fallbackAnalysis.level
-    );
-
-    appState.stars += correctCount;
-    appState.coins += correctCount * 10;
-
-    updateTopBar();
-    syncProgress();
-    renderWorldCards();
-    renderInteractiveAdventureMap();
-
-    const startWorld = mapWorldsConfig.find(w => w.id === appState.recommendedStartWorldId) || mapWorldsConfig[0];
-    const feedbackEl = document.getElementById('placement-feedback');
-    if (feedbackEl) {
-        feedbackEl.textContent = `📊 ${appState.level} • Monde conseillé : ${startWorld.icon} ${startWorld.title} • Points faibles : ${appState.weakTopics.join(', ')}. ${analysis.advice || fallbackAnalysis.advice}`;
+    const submitButton = document.querySelector('#placement-test-box button[onclick="submitPlacementTest()"]');
+    if (submitButton) { submitButton.disabled = true; submitButton.textContent = 'Lumi analyse tes réponses…'; }
+    try {
+        const answers = PLACEMENT_TEST_QUESTIONS.map(q => ({
+            questionId: q.id,
+            studentAnswer: document.querySelector('input[name="placement_' + CSS.escape(String(q.id)) + '"]:checked')?.value || ''
+        }));
+        if (answers.length !== PLACEMENT_TEST_QUESTIONS.length || answers.some(answer => !answer.studentAnswer)) {
+            throw new Error('Réponds à toutes les questions avant de valider.');
+        }
+        if (!answers.length || answers.some(answer => !answer.questionId)) {
+            throw new Error('Le serveur a renvoyé un test incomplet. Recharge les questions.');
+        }
+        const response = await learningApi.evaluatePlacement(answers);
+        const result = response.result || response;
+        appState.currentPlacementResult = result;
+        appState.level = result.level || appState.level;
+        appState.cefr = result.cefr || appState.cefr;
+        appState.weakTopics = Array.isArray(result.weaknesses) ? result.weaknesses : [];
+        authState.hasTakenTest = Boolean(result.has_taken_test ?? true);
+        const feedback = document.getElementById('placement-feedback');
+        if (feedback) feedback.textContent = (result.feedback || 'Ton niveau est enregistré !') + ' Tu commenceras dans la Forêt Verte.';
+        const avatarRecord = resolveAvatar(appState.avatar);
+        await learningApi.updatePreferences({
+            avatar: avatarRecord.image,
+            pet: appState.pet === 'Pip' ? 'Pip' : 'Sparky'
+        });
+        authState.child = { ...(authState.child || {}), avatar: avatarRecord.image, has_taken_test: true };
+        authState.hasTakenTest = true;
+        saveAuthSession();
+        await loadExistingPlacementResult();
+        await refreshWorldsFromServer();
+        showBanner('Test terminé ! Bienvenue dans la Forêt Verte 🌲', '🎯');
+        // Le monde de départ doit être renvoyé comme accessible par le serveur.
+        const firstWorld = mapWorldsConfig.find(item => item.id === 1);
+        const serverAllowsFirstWorld = firstWorld && (appState.worlds || []).some(item =>
+            item.id === firstWorld.key && ['unlocked', 'completed'].includes(item.status)
+        );
+        if (serverAllowsFirstWorld) openWorld(1);
+        else switchView('view-map');
+    } catch (error) {
+        if (error.status === 409) {
+            try {
+                const saved = await learningApi.getPlacementResult();
+                const savedResult = saved.result || saved;
+                const alreadyCompleted = saved.has_taken_test === true ||
+                    savedResult.has_taken_test === true || Boolean(savedResult.level);
+                if (alreadyCompleted) {
+                    authState.hasTakenTest = true;
+                    authState.child = { ...(authState.child || {}), has_taken_test: true };
+                    appState.currentPlacementResult = savedResult;
+                    appState.level = savedResult.level || appState.level;
+                    appState.cefr = savedResult.cefr || appState.cefr;
+                    await continueChildJourney({ child: authState.child, nextStep: saved.nextStep || 'learning' });
+                    showBanner('Ton test de niveau était déjà enregistré. Reprenons ton aventure !', '🎯');
+                    return;
+                }
+            } catch (readError) {
+                showBanner(readError.message || 'Impossible de récupérer ton résultat précédent.', '⚠️');
+                return;
+            }
+        }
+        showBanner(error.message, '⚠️');
+    } finally {
+        if (submitButton) {
+            submitButton.disabled = false;
+            submitButton.textContent = '✨ Analyser mon Niveau avec Lumi';
+        }
     }
-
-    showBanner(`Niveau validé : ${startWorld.title} ${startWorld.icon}`, '🎯');
+}
+function enterAdventureAfterPlacement() {
+    const targetWorldId = 1;
+    openWorld(targetWorldId);
 }
 
-function enterAdventureAfterPlacement() {
-    const targetWorldId = appState.recommendedStartWorldId || appState.activeWorldId || 1;
-    openWorld(targetWorldId);
+function worldIllustration(worldId) {
+    const scenes = {
+        1: '<svg viewBox="0 0 320 150" role="img" aria-label="Forêt enchantée"><rect width="320" height="150" rx="20" fill="#d9f99d"/><circle cx="260" cy="32" r="18" fill="#fde047"/><path d="M0 112Q70 78 145 112T320 100V150H0Z" fill="#86efac"/><path d="M32 112 66 35 100 112M82 116 124 20 166 116M220 112 252 42 286 112" fill="#15803d"/><path d="M66 35v88M124 20v105M252 42v84" stroke="#854d0e" stroke-width="9"/><circle cx="188" cy="82" r="13" fill="#fda4af"/><circle cx="183" cy="78" r="3" fill="#334155"/><circle cx="193" cy="78" r="3" fill="#334155"/></svg>',
+        2: '<svg viewBox="0 0 320 150" role="img" aria-label="Cascade cristalline"><rect width="320" height="150" rx="20" fill="#bae6fd"/><circle cx="260" cy="30" r="17" fill="#fef08a"/><path d="M0 112 62 40 122 112 188 30 250 112 320 55V150H0Z" fill="#7dd3fc"/><path d="M140 42q-22 32 0 53t0 42M162 42q-22 32 0 53t0 42M184 42q-22 32 0 53t0 42" fill="none" stroke="#0284c7" stroke-width="8" stroke-linecap="round"/><path d="M0 126q60-20 120 0t120 0 80 0v24H0Z" fill="#0ea5e9"/></svg>',
+        3: '<svg viewBox="0 0 320 150" role="img" aria-label="Sommets étoilés"><rect width="320" height="150" rx="20" fill="#c4b5fd"/><circle cx="252" cy="34" r="18" fill="#fef3c7"/><path d="M0 128 82 35 146 128 208 48 280 128 320 83V150H0Z" fill="#6d28d9"/><path d="m82 35 22 32-22-8-20 8zM208 48l18 28-18-7-18 7z" fill="#f8fafc"/><path d="M40 28l4 9 9 4-9 4-4 9-4-9-9-4 9-4zM160 18l3 7 7 3-7 3-3 7-3-7-7-3 7-3zM292 72l3 7 7 3-7 3-3 7-3-7-7-3 7-3z" fill="#fff"/></svg>',
+        4: '<svg viewBox="0 0 320 150" role="img" aria-label="Château dans les nuages"><rect width="320" height="150" rx="20" fill="#fde68a"/><circle cx="265" cy="31" r="19" fill="#fb923c"/><path d="M0 110q28-30 58 0t58 0 58 0 58 0 58 0 58 0v40H0Z" fill="#fef3c7"/><path d="M92 115V62h136v53M112 62V35h28v27M180 62V35h28v27M146 115V84h28v31" fill="#f97316" stroke="#9a3412" stroke-width="5"/><path d="M88 35h36l-18-22zM176 35h36l-18-22z" fill="#dc2626"/><rect x="150" y="94" width="20" height="21" rx="10" fill="#7c2d12"/></svg>'
+    };
+    return scenes[worldId] || scenes[1];
 }
 
 function renderWorldCards() {
     const grid = document.getElementById('world-cards-grid');
     if (!grid) return;
-
     const levelBanner = document.getElementById('map-level-banner');
-    const startWorld = mapWorldsConfig.find(w => w.id === appState.recommendedStartWorldId) || mapWorldsConfig[0];
-    if (levelBanner) {
-        levelBanner.textContent = `Niveau : ${appState.level} • Monde assigné : ${startWorld.icon} ${startWorld.title} • À renforcer : ${appState.weakTopics.join(', ')}`;
-    }
-
-    grid.innerHTML = mapWorldsConfig.map(w => {
-        const isUnlocked = appState.unlockedWorldIds.includes(w.id);
-        const isCompleted = appState.completedWorldIds.includes(w.id);
-
-        return `
-            <div onclick="handleWorldCardClick(${w.id})"
-                class="world-card ${isUnlocked ? 'is-unlocked cursor-pointer hover:-translate-y-1.5' : 'is-locked cursor-not-allowed'} transition-all duration-200 rounded-3xl border-4 p-5 shadow-xl flex flex-col justify-between text-center">
-                <div>
-                    <div class="flex items-center justify-between mb-3">
-                        <span class="bg-amber-400 text-amber-950 font-game font-bold text-sm px-3 py-0.5 rounded-full">Monde ${w.badge}</span>
-                        <span class="text-xl">${isUnlocked ? (isCompleted ? '⭐⭐⭐' : '🔓') : '🔒'}</span>
-                    </div>
-
-                    <div class="relative w-24 h-24 mx-auto my-3 rounded-3xl bg-emerald-950/50 border-3 border-amber-300 flex items-center justify-center text-6xl">
-                        <span>${w.icon}</span>
-                        ${!isUnlocked ? `
-                            <div class="absolute inset-0 rounded-3xl bg-slate-950/70 flex items-center justify-center text-4xl">
-                                🔒
-                            </div>
-                        ` : ''}
-                    </div>
-
-                    <h3 class="font-game font-bold text-2xl text-white">${w.title}</h3>
-                    <p class="text-xs sm:text-sm text-emerald-100 mt-2 leading-snug">${w.summary}</p>
-                </div>
-
-                <div class="mt-5">
-                    ${isUnlocked
-                        ? `<button type="button" onclick="event.stopPropagation(); openWorld(${w.id});" class="w-full btn-3d ${w.btnClass} py-3 text-base">Jouer 🚀</button>`
-                        : `<div class="w-full py-2.5 rounded-2xl bg-slate-800 text-amber-300 font-game text-sm">🔒 Verrouillé</div>`
-                    }
-                </div>
-            </div>
-        `;
+    if (levelBanner) levelBanner.textContent = 'Niveau : ' + (appState.level || 'Starter') + ' (' + (appState.cefr || 'A1') + ') • progression synchronisée';
+    grid.innerHTML = mapWorldsConfig.map((world, index) => {
+        const serverWorld = (appState.worlds || []).find(item => item.id === world.key);
+        const status = serverWorld?.status || 'locked';
+        const unlocked = ['unlocked', 'in_progress', 'completed'].includes(status);
+        const completed = status === 'completed';
+        const mastery = Math.max(0, Math.min(100, Number(serverWorld?.mastery || 0)));
+        return '<article class="world-card rounded-3xl border-4 p-4 shadow-xl text-center ' + (unlocked ? 'is-unlocked' : 'is-locked') + '">' +
+            '<div class="flex justify-between items-center mb-2"><span class="bg-amber-400 text-amber-950 font-bold px-3 py-1 rounded-full">Monde ' + world.badge + '</span><span>' + (completed ? '⭐' : unlocked ? '🔓' : '🔒') + '</span></div>' +
+            '<div class="world-illustration ' + (unlocked ? '' : 'world-illustration--locked') + '">' + worldIllustration(world.id) + (!unlocked ? '<span class="world-lock-overlay">🔒</span>' : '') + '</div>' +
+            '<h3 class="font-game font-bold text-2xl mt-3">' + world.title + '</h3>' +
+            '<p class="text-sm mt-2">' + world.summary + '</p>' +
+            '<div class="mt-3"><div class="flex justify-between text-xs font-bold mb-1"><span>Maîtrise</span><span>' + mastery + '%</span></div><div class="mastery-track"><div class="mastery-fill" style="width:' + mastery + '%"></div></div></div>' +
+            '<p class="text-xs mt-3 font-bold">' + (completed ? 'Terminé' : unlocked ? 'Accessible' : 'Verrouillé') + '</p>' +
+            (unlocked ? '<button class="w-full btn-3d ' + world.btnClass + ' py-3 mt-4" onclick="openWorld(' + world.id + ')">Explorer 🚀</button>' : '<button class="w-full mt-4 py-3 rounded-xl bg-slate-500/20 font-bold" disabled>À débloquer 🔒</button>') +
+            '</article>';
     }).join('');
 }
 
+async function refreshWorldsFromServer() {
+    if (!authState.isAuthenticated || authState.role !== 'child') return;
+    try {
+        const data = await learningApi.getWorlds();
+        appState.worlds = Array.isArray(data.worlds) ? data.worlds : [];
+        const current = appState.worlds.find(world => world.id === data.currentWorldId);
+        if (current) appState.activeWorldId = mapWorldsConfig.find(world => world.key === current.id)?.id || 1;
+        renderWorldCards(); renderInteractiveAdventureMap();
+    } catch (error) { showBanner(error.message, '⚠️'); }
+}
+
 async function openWorld(worldId) {
-    updateDailyStreakOnInteraction(false);
-
-    const world = mapWorldsConfig.find(w => w.id === worldId);
+    if (!authState.isAuthenticated || authState.role !== 'child') return showBanner('Connecte-toi avec ton profil enfant.', '🔐');
+    if (!authState.hasTakenTest) return showBanner('Le test de niveau est obligatoire.', '🎯');
+    const world = mapWorldsConfig.find(item => item.id === worldId);
     if (!world) return;
-
-    if (!appState.unlockedWorldIds.includes(worldId)) {
-        showBanner('🔒 Passe le test de niveau ou termine le chapitre précédent !', '🔒');
-        return;
+    const state = (appState.worlds || []).find(item => item.id === world.key);
+    if (!state || !['unlocked', 'completed'].includes(state.status)) {
+        return showBanner('Ce monde est verrouillé par ta progression.', '🔒');
     }
-
     appState.activeWorldId = worldId;
     document.body.setAttribute('data-world', world.key);
-    syncProgress();
-    showBanner(`${world.icon} ${world.title} (${world.topic})`, '🌍');
+    renderWorldHub(world);
+    switchView('view-world-hub');
+    await refreshCurrentWorldProgress(world);
+}
 
-    await loadWorldChapterQuestions(world);
+function renderWorldHub(world) {
+    const title = document.getElementById('hub-world-title');
+    const description = document.getElementById('hub-world-description');
+    const kicker = document.getElementById('hub-world-kicker');
+    const progress = document.getElementById('hub-world-progress');
+    if (title) title.textContent = world.icon + ' ' + world.title;
+    if (description) description.textContent = world.summary + ' Choisis ton activité !';
+    if (kicker) kicker.textContent = 'Monde ' + world.badge + ' • ' + world.topic;
+    if (progress) progress.textContent = 'Chargement de ta progression…';
+    const lumi = document.getElementById('hub-lumi-card');
+    if (lumi) lumi.innerHTML = '<div class="rounded-2xl bg-amber-50 border-2 border-amber-200 p-4 flex items-center gap-3"><span class="text-4xl">🐉</span><p class="text-slate-800"><strong>Lumi :</strong> Prêt(e) à explorer ' + escapeHtml(world.title) + ' ? Tu peux apprendre, lire, parler et jouer !</p></div>';
+}
 
-    if (world.id === 1) {
-        switchView('view-story');
-        generateNewAIStory();
-    } else if (world.id === 3) {
-        switchView('view-oral');
-        prepareOralPromptForWorld(world);
-    } else if (world.id === 4) {
-        switchView('view-games');
-        await generateAIMiniGame();
-    } else {
-        switchView('view-quiz');
+async function refreshCurrentWorldProgress(world) {
+    const progress = document.getElementById('hub-world-progress');
+    try {
+        const data = await learningApi.getWorldProgress(world.key);
+        appState.currentWorldProgress = data.world || null;
+        let plan = null;
+        try { plan = await learningApi.getWorldPlan(world.key); } catch (_) {}
+        const mastery = Math.max(0, Math.min(100, Number(data.world?.mastery || 0)));
+        const canComplete = data.world?.canComplete === true;
+        const objectives = Array.isArray(plan?.objectives) ? plan.objectives :
+            (Array.isArray(data.objectives) ? data.objectives : []);
+        const priorityIds = new Set(plan?.priorityObjectiveIds || []);
+        if (progress) {
+            progress.innerHTML =
+                '<div class="flex justify-between text-sm font-bold mb-2"><span>Maîtrise du monde</span><span>' + mastery + '%</span></div>' +
+                '<div class="h-3 rounded-full bg-slate-200 overflow-hidden"><div class="h-full rounded-full bg-emerald-500" style="width:' + mastery + '%"></div></div>' +
+                (plan ? '<p class="text-sm mt-3">Niveau ' + escapeHtml(plan.level) + ' • ' + escapeHtml(plan.cefr) + ' — objectifs prioritaires sélectionnés par Lumi.</p>' : '') +
+                (objectives.length ? '<div class="grid sm:grid-cols-2 gap-2 mt-3">' + objectives.map(item =>
+                    '<div class="rounded-lg bg-white/80 border p-2 text-sm"><strong>' + escapeHtml(item.title || item.name || item.id || 'Objectif') + '</strong>' +
+                    '<span class="block text-xs text-slate-600">' + escapeHtml(item.category || '') + (item.isRequired ? ' • Obligatoire' : ' • Facultatif') + '</span>' +
+                    '<span class="block">' + (item.isMastered ? '✅ Maîtrisé' : '📘 ' + escapeHtml(item.status || 'À travailler')) + '</span>' +
+                    '<span class="block text-xs text-slate-600">Difficulté : ' + escapeHtml(item.difficulty || plan?.difficultyPlan?.[item.id] || '—') +
+                    (priorityIds.has(item.id) ? ' • Prioritaire' : '') + '</span>' +
+                    '<span class="block text-xs text-slate-600">' + escapeHtml(item.reason || '') + '</span></div>'
+                ).join('') + '</div>' : '') +
+                (canComplete ? '<button type="button" class="cta-primary w-full p-3 rounded-xl font-bold mt-4" onclick="completeCurrentMapWorld()">Valider ce monde et continuer 🎉</button>' :
+                    '<p class="text-sm text-slate-600 mt-3">Continue tes activités pour maîtriser les objectifs obligatoires.</p>');
+        }
+        return data;
+    } catch (error) {
+        if (progress) progress.textContent = error.message;
+        return null;
     }
 }
 
+async function openWorldActivity(activity) {
+    const world = mapWorldsConfig.find(item => item.id === appState.activeWorldId);
+    if (!world) return;
+    if (activity === 'story') { switchView('view-story'); return; }
+    if (activity === 'speaking') { prepareOralPromptForWorld(world); switchView('view-oral'); return; }
+    if (activity === 'games') { switchView('view-games'); return; }
+    switchView('view-lesson');
+    if (!appState.currentLesson || appState.currentLesson.worldId !== world.key) await loadLessonForWorld(world);
+    if (activity === 'practice' && appState.currentLesson?.contentId) await loadExercisesForLesson();
+}
 function handleWorldCardClick(worldId) {
     openWorld(worldId);
 }
 
-async function loadWorldChapterQuestions(world) {
-    const weakFocus = (appState.weakTopics && appState.weakTopics.length)
-        ? appState.weakTopics.join(', ')
-        : 'vocabulaire de base';
-
-    const fallbackQuestions = [
-        {
-            question: `Dans ${world.title} (${world.topic}), que signifie « Tree » ?`,
-            emoji: '🌲',
-            options: [
-                { label: '🌳 Arbre', isCorrect: true, topic: 'nature' },
-                { label: '🌊 Rivière', isCorrect: false, topic: 'nature' },
-                { label: '⭐ Étoile', isCorrect: false, topic: 'espace' }
-            ]
-        },
-        {
-            question: `Quel mot anglais correspond à « Bleu » pour ${appState.username} ?`,
-            emoji: '💧',
-            options: [
-                { label: '💙 Blue', isCorrect: true, topic: 'couleurs' },
-                { label: '💚 Green', isCorrect: false, topic: 'couleurs' },
-                { label: '🧡 Orange', isCorrect: false, topic: 'couleurs' }
-            ]
-        }
-    ];
-
-    const prompt = `Tu es un professeur d'anglais ludique pour un enfant francophone de 10 ans (${appState.username}, niveau ${appState.level}).
-Monde actuel : "${world.title}" (${world.topic}).
-Points faibles à renforcer : ${weakFocus}.
-Génère un objet JSON avec la clé "questions" contenant 2 questions à choix multiples adaptées :
-{"questions":[{"question":"...","emoji":"...","options":[{"label":"...","isCorrect":true,"topic":"..."},{"label":"...","isCorrect":false,"topic":"..."},{"label":"...","isCorrect":false,"topic":"..."}]}]}`;
-
-    const aiData = (typeof callAIModelJSON === 'function')
-        ? await callAIModelJSON(prompt, null, { questions: fallbackQuestions })
-        : { questions: fallbackQuestions };
-
-    const list = Array.isArray(aiData.questions) && aiData.questions.length
-        ? aiData.questions
-        : fallbackQuestions;
-
-    appState.currentWorldQuestions = list;
-    appState.currentWorldQuestionIndex = 0;
-    renderCurrentWorldQuestion();
+function getSavedContentKey(kind, worldId) {
+    const childId = authState.child?.id || authState.userId || 'child';
+    return 'curiofun_' + kind + '_' + childId + '_' + worldId;
 }
+
+function getSavedAttemptKey(kind, contentId) {
+    const childId = authState.child?.id || authState.userId || 'child';
+    const storageKey = 'curiofun_attempt_' + childId + '_' + kind + '_' + contentId;
+    let attemptKey = sessionStorage.getItem(storageKey);
+    if (!attemptKey) {
+        attemptKey = (crypto.randomUUID ? crypto.randomUUID() :
+            'attempt-' + Date.now() + '-' + Math.random().toString(16).slice(2));
+        sessionStorage.setItem(storageKey, attemptKey);
+    }
+    return { storageKey, attemptKey };
+}
+
+async function loadLessonForWorld(world) {
+    const panel = document.getElementById('lesson-content');
+    if (panel) panel.textContent = 'Lumi prépare ton cours personnalisé…';
+    const storageKey = getSavedContentKey('lesson', world.key);
+    const savedContentId = sessionStorage.getItem(storageKey);
+    try {
+        if (savedContentId) {
+            try {
+                const savedLesson = await learningApi.getContent(savedContentId);
+                if (savedLesson.worldId === world.key) {
+                    appState.currentLesson = savedLesson;
+                    renderLesson(savedLesson);
+                    return;
+                }
+            } catch (resumeError) {
+                if (![404, 409].includes(resumeError.status)) throw resumeError;
+            }
+            sessionStorage.removeItem(storageKey);
+        }
+        const lesson = await learningApi.getLesson(world.key);
+        appState.currentLesson = lesson;
+        if (lesson.contentId) sessionStorage.setItem(storageKey, String(lesson.contentId));
+        renderLesson(lesson);
+    } catch (error) {
+        if (panel) panel.textContent = error.message;
+    }
+}
+
+function renderLesson(lesson) {
+    const panel = document.getElementById('lesson-content');
+    if (!panel) return;
+    const vocab = Array.isArray(lesson.vocabulary) ? lesson.vocabulary : [];
+    const examples = Array.isArray(lesson.examples) ? lesson.examples : [];
+    panel.innerHTML = '<div class="text-left space-y-4"><div><span class="text-xs font-bold uppercase">Niveau ' + escapeHtml(lesson.level || appState.level) + '</span>' +
+        '<h2 class="font-game text-3xl text-slate-900">' + escapeHtml(lesson.title || 'Ton cours') + '</h2></div>' +
+        '<p class="text-slate-800 text-lg">' + escapeHtml(lesson.introduction || '') + '</p>' +
+        '<p class="text-slate-800 text-lg">' + escapeHtml(lesson.explanation || '') + '</p>' +
+        '<div class="grid sm:grid-cols-2 gap-3">' + vocab.map(item => '<div class="p-3 bg-sky-50 rounded-xl"><b>' + escapeHtml(item.en) + '</b><span class="block text-sm">' + escapeHtml(item.translation) + '</span></div>').join('') + '</div>' +
+        '<div><h3 class="font-bold text-xl">Exemples</h3><ul class="list-disc pl-6">' + examples.map(example => '<li>' + escapeHtml(typeof example === 'string' ? example : (example.en || '') + (example.translation ? ' — ' + example.translation : '')) + '</li>').join('') + '</ul></div>' +
+        '<p class="text-slate-700">' + escapeHtml(lesson.summary || '') + '</p>' +
+        '<button class="cta-primary w-full p-4 rounded-xl font-bold" onclick="loadExercisesForLesson()">Passer aux exercices ✨</button></div>';
+}
+
+async function loadExercisesForLesson() {
+    const lesson = appState.currentLesson;
+    if (!lesson?.contentId) return showBanner('Cours invalide. Recharge le monde.', '⚠️');
+    const worldId = lesson.worldId || mapWorldsConfig.find(w => w.id === appState.activeWorldId)?.key;
+    if (!worldId) return showBanner('Monde introuvable. Recharge la carte.', '⚠️');
+    const panel = document.getElementById('lesson-content');
+    if (panel) panel.textContent = 'Lumi prépare les exercices…';
+    const contentStorageKey = getSavedContentKey('exercises', worldId);
+    try {
+        let exercises = null;
+        const savedContentId = sessionStorage.getItem(contentStorageKey);
+        if (savedContentId) {
+            try {
+                const saved = await learningApi.getContent(savedContentId);
+                if (saved.worldId === worldId && saved.parentContentId === lesson.contentId && saved.type === 'exercise') {
+                    exercises = saved;
+                }
+            } catch (resumeError) {
+                if (![404, 409].includes(resumeError.status)) throw resumeError;
+            }
+        }
+        if (!exercises) {
+            sessionStorage.removeItem(contentStorageKey);
+            exercises = await learningApi.getExercises(worldId, lesson.contentId);
+            if (exercises.contentId) sessionStorage.setItem(contentStorageKey, String(exercises.contentId));
+        }
+        appState.currentExerciseSet = exercises;
+        const savedAttempt = getSavedAttemptKey('exercise', exercises.contentId);
+        appState.attemptKey = savedAttempt.attemptKey;
+        renderExercises(exercises);
+    } catch (error) { if (panel) panel.textContent = error.message; }
+}
+
+function renderExercises(exercises) {
+    const panel = document.getElementById('lesson-content');
+    if (!panel) return;
+    panel.innerHTML = '<div class="space-y-4 text-left"><h2 class="font-game text-2xl">🧩 À toi de jouer !</h2>' +
+        (exercises.questions || []).map((q,index) => '<fieldset class="p-4 rounded-xl bg-sky-50"><legend class="font-bold">' + (index+1) + '. ' + escapeHtml(q.question) + '</legend>' +
+            (q.options || []).map(opt => '<label class="block p-2 bg-white rounded-lg my-2"><input type="radio" name="exercise_' + escapeHtml(q.id) + '" value="' + escapeHtml(opt.id) + '"> ' + escapeHtml(opt.label) + '</label>').join('') +
+        '</fieldset>').join('') +
+        '<button class="cta-primary w-full p-4 rounded-xl" onclick="submitCurrentExercises()">Valider mes réponses</button></div>';
+}
+
+function renderSubmissionFeedback(result, questions = []) {
+    const corrections = Array.isArray(result.answers) ? result.answers : [];
+    const objectiveProgress = Array.isArray(result.objectiveProgress) ? result.objectiveProgress : [];
+    const helpSuggestions = Array.isArray(result.helpSuggestions) ? result.helpSuggestions : [];
+    const correctionHtml = corrections.map(correction => {
+        const question = questions.find(item => String(item.id) === String(correction.questionId));
+        const selected = question?.options?.find(option => String(option.id) === String(correction.selectedOptionId));
+        const correct = question?.options?.find(option => String(option.id) === String(correction.correctOptionId));
+        return '<div class="rounded-xl border p-3 ' + (correction.isCorrect ? 'bg-emerald-50 border-emerald-200' : 'bg-rose-50 border-rose-200') + '">' +
+            '<strong>' + (correction.isCorrect ? '✅ Bonne réponse' : '💡 À corriger') + '</strong>' +
+            '<p class="text-sm mt-1">Ta réponse : ' + escapeHtml(selected?.label || correction.selectedOptionId) + '</p>' +
+            '<p class="text-sm">Bonne réponse : ' + escapeHtml(correct?.label || correction.correctOptionId) + '</p>' +
+            '<p class="text-sm mt-1">' + escapeHtml(correction.explanation || '') + '</p></div>';
+    }).join('');
+    const progressHtml = objectiveProgress.map(item =>
+        '<div class="rounded-lg bg-white border p-2 text-sm"><strong>' + escapeHtml(item.objectiveId) + '</strong> — ' +
+        (item.isMastered ? '✅ Objectif maîtrisé' : '📘 Encore à travailler') +
+        '<span class="block text-xs text-slate-600">' + Number(item.correctAnswers || 0) + ' bonnes réponses sur ' + Number(item.totalAnswers || 0) + ' • maîtrise ' + Number(item.mastery || 0) + '%</span></div>'
+    ).join('');
+    const helpHtml = helpSuggestions.map(item =>
+        '<button type="button" class="tile-peach border-2 rounded-xl p-3 text-left w-full" onclick="requestLumiExplanation(\'' +
+        escapeHtml(item.worldId) + '\',\'' + escapeHtml(item.objectiveId) + '\')">🐉 Demander à Lumi : ' +
+        escapeHtml(item.title) + ' (' + Number(item.recentErrorCount || 0) + ' erreurs récentes)</button>'
+    ).join('');
+    const world = result.world || {};
+    return '<section class="mt-4 space-y-3 text-left"><div class="rounded-2xl bg-sky-50 border border-sky-200 p-4">' +
+        '<h3 class="font-game text-2xl">Résultat : ' + Number(result.correct || 0) + '/' + Number(result.total || 0) + '</h3>' +
+        '<p class="text-sm">' + (result.assessmentEligible ? 'Cette activité peut contribuer à ta maîtrise.' : 'Cette activité est formative et ne compte pas dans la maîtrise.') + '</p>' +
+        '<p class="text-sm mt-1">Progression du monde : ' + Number(world.masteredObjectives || 0) + '/' + Number(world.requiredObjectives || 5) + ' objectifs obligatoires maîtrisés.</p></div>' +
+        '<h3 class="font-game text-xl">Corrections détaillées</h3>' + correctionHtml +
+        (progressHtml ? '<h3 class="font-game text-xl">Progression par objectif</h3>' + progressHtml : '') +
+        (helpHtml ? '<h3 class="font-game text-xl">Lumi peut t’aider</h3><p class="text-sm">Choisis si tu souhaites une explication personnalisée.</p>' + helpHtml : '') +
+        '</section>';
+}
+
+async function requestLumiExplanation(worldId, objectiveId) {
+    const panel = document.getElementById('lesson-content') || document.getElementById('story-comprehension-box');
+    if (panel) panel.insertAdjacentHTML('beforeend', '<p id="lumi-explanation-loading" class="text-sm">Lumi prépare une explication…</p>');
+    try {
+        const result = await learningApi.getExplanation(worldId, objectiveId);
+        appState.currentExplanation = result;
+        const loading = document.getElementById('lumi-explanation-loading');
+        if (loading) loading.remove();
+        const q = result.practiceQuestion || {};
+        const options = Array.isArray(q.options) ? q.options : [];
+        const html = '<aside id="lumi-explanation-card" class="rounded-2xl border-2 border-amber-300 bg-amber-50 p-4 mt-4 text-left">' +
+            '<h3 class="font-game text-xl">🐉 ' + escapeHtml(result.title || 'Lumi t’explique') + '</h3>' +
+            '<p class="mt-2">' + escapeHtml(result.encouragement || '') + '</p>' +
+            '<p class="mt-2">' + escapeHtml(result.explanation || '') + '</p>' +
+            '<p class="font-bold mt-2">' + escapeHtml(result.rule || '') + '</p>' +
+            (Array.isArray(result.examples) ? result.examples.map(item => '<p class="text-sm">' + escapeHtml(item.en || '') + ' — ' + escapeHtml(item.translation || '') + '</p>').join('') : '') +
+            '<p class="text-sm mt-2">' + escapeHtml(result.tip || '') + '</p>' +
+            '<fieldset class="mt-3"><legend class="font-bold">' + escapeHtml(q.question || 'Petit défi') + '</legend>' +
+            options.map(option => '<label class="block p-2 bg-white rounded-lg my-1"><input type="radio" name="lumi-help-option" value="' + escapeHtml(option.id) + '"> ' + escapeHtml(option.label) + '</label>').join('') +
+            '</fieldset><button type="button" class="cta-primary w-full p-3 rounded-xl mt-3" onclick="checkLumiExplanation()">Vérifier ma réponse</button></aside>';
+        if (panel) panel.insertAdjacentHTML('beforeend', html);
+    } catch (error) {
+        const loading = document.getElementById('lumi-explanation-loading');
+        if (loading) loading.textContent = error.message;
+        showBanner(error.message, '⚠️');
+    }
+}
+
+async function checkLumiExplanation() {
+    const explanation = appState.currentExplanation;
+    const selectedOptionId = document.querySelector('input[name="lumi-help-option"]:checked')?.value;
+    if (!explanation?.explanationId || !selectedOptionId) return showBanner('Choisis une réponse avant de valider.', '📝');
+    try {
+        const result = await learningApi.checkExplanation(explanation.explanationId, selectedOptionId);
+        const card = document.getElementById('lumi-explanation-card');
+        if (card) {
+            const feedback = document.createElement('p');
+            feedback.className = 'rounded-xl bg-white p-3 mt-3 font-bold';
+            feedback.textContent = (result.isCorrect ? '🎉 Bravo ! ' : 'On réessaie ! ') + (result.explanation || '');
+            card.appendChild(feedback);
+        }
+    } catch (error) { showBanner(error.message, '⚠️'); }
+}
+
+async function submitCurrentExercises() {
+    const exercise = appState.currentExerciseSet;
+    if (!exercise?.contentId) return;
+    const exerciseQuestions = Array.isArray(exercise.questions) ? exercise.questions : [];
+    if (exerciseQuestions.length !== 5) {
+        return showBanner('Le serveur doit fournir exactement cinq questions pour cet exercice.', '⚠️');
+    }
+    const answers = exerciseQuestions.map(q => ({
+        questionId: q.id,
+        selectedOptionId: document.querySelector('input[name="exercise_' + CSS.escape(q.id) + '"]:checked')?.value || ''
+    }));
+    if (answers.some(answer => !answer.selectedOptionId)) return showBanner('Réponds à toutes les questions.', '📝');
+    try {
+        const result = await learningApi.submit({ contentId: exercise.contentId, attemptKey: appState.attemptKey, answers });
+        const attemptStorageKey = getSavedAttemptKey('exercise', exercise.contentId).storageKey;
+        sessionStorage.removeItem(attemptStorageKey);
+        sessionStorage.removeItem(getSavedContentKey('exercises', exercise.worldId || mapWorldsConfig.find(item => item.id === appState.activeWorldId)?.key));
+        const panel = document.getElementById('lesson-content');
+        if (panel) panel.innerHTML = renderSubmissionFeedback(result, exercise.questions);
+        await syncProgress();
+        await refreshWorldsFromServer();
+        await refreshCurrentWorldProgress(mapWorldsConfig.find(item => item.id === appState.activeWorldId));
+    } catch (error) { showBanner(error.message, '⚠️'); }
+}
+
 
 function renderCurrentWorldQuestion() {
-    const qEmoji = document.getElementById('quiz-emoji');
-    const qTitle = document.getElementById('quiz-question');
-    const qOptions = document.getElementById('quiz-options');
-    const questions = appState.currentWorldQuestions;
-
-    if (!questions || !questions.length || !qTitle || !qOptions) return;
-
-    const current = questions[appState.currentWorldQuestionIndex % questions.length];
-    if (qEmoji && current.emoji) qEmoji.textContent = current.emoji;
-    qTitle.textContent = current.question;
-
-    const btnColors = ['btn-orange', 'btn-emerald', 'btn-blue'];
-    qOptions.innerHTML = (current.options || []).map((opt, idx) => `
-        <button type="button"
-            onclick="answerWorldChapterQuestion(${Boolean(opt.isCorrect)}, '${String(opt.topic || 'vocabulaire').replace(/'/g, "\\'")}')"
-            class="btn-3d ${btnColors[idx % btnColors.length]} py-4 px-2 text-lg sm:text-xl leading-tight">
-            ${opt.label}
-        </button>
-    `).join('');
+    // Les questions évaluées sont générées et affichées par renderExercises().
 }
 
-function answerWorldChapterQuestion(isCorrect, topic = 'vocabulaire') {
-    updateDailyStreakOnInteraction(false);
 
-    if (isCorrect) {
-        appState.stars += 2;
-        appState.coins += 15;
-        appState.weakTopics = (appState.weakTopics || []).filter(t => t.toLowerCase() !== topic.toLowerCase());
-        updateTopBar();
-        syncProgress();
-        showBanner('Bravo ! +2 ⭐ +15 🪙', '🌟');
-        appState.currentWorldQuestionIndex += 1;
-        renderCurrentWorldQuestion();
-    } else {
-        if (!appState.weakTopics.includes(topic)) {
-            appState.weakTopics.push(topic);
+function answerWorldChapterQuestion() {
+    showBanner('Les réponses sont maintenant évaluées par le serveur.', '🔐');
+}
+
+
+async function completeCurrentMapWorld() {
+    const world = mapWorldsConfig.find(item => item.id === appState.activeWorldId);
+    if (!world) return;
+    try {
+        const progress = await learningApi.getWorldProgress(world.key);
+        if (progress.world?.canComplete !== true) {
+            showBanner('Il reste des objectifs obligatoires à maîtriser.', '📘');
+            await refreshCurrentWorldProgress(world);
+            return;
         }
-        syncProgress();
-        showBanner(`On renforce « ${topic} » ensemble ! 💡`, '🎯');
-    }
+        const result = await learningApi.completeWorld(world.key);
+        await refreshWorldsFromServer();
+        if (result.nextWorldId) showBanner('Nouveau monde débloqué ! 🎉', '🌟');
+        else showBanner(result.message || 'Le serveur a vérifié ta progression.', '🏆');
+        await refreshCurrentWorldProgress(world);
+    } catch (error) { showBanner(error.message, '⚠️'); }
 }
 
-function completeCurrentMapWorld() {
-    updateDailyStreakOnInteraction(false);
 
-    if (!appState.completedWorldIds.includes(appState.activeWorldId)) {
-        appState.completedWorldIds.push(appState.activeWorldId);
-        appState.stars += 3;
-        appState.coins += 25;
-        updateTopBar();
+// Ouvre le test ou affiche le résultat déjà enregistré depuis le bouton « Niveau ».
+function showSavedLevel() {
+    if (!authState.isAuthenticated || authState.role !== 'child') {
+        showBanner('Connecte-toi avec ton profil enfant pour consulter ton niveau.', '🔐');
+        switchView('view-intro');
+        return;
     }
-
-    const nextWorldId = appState.activeWorldId + 1;
-    if (nextWorldId <= mapWorldsConfig.length && !appState.unlockedWorldIds.includes(nextWorldId)) {
-        appState.unlockedWorldIds.push(nextWorldId);
-        appState.activeWorldId = nextWorldId;
-        const nextWorld = mapWorldsConfig.find(w => w.id === nextWorldId);
-        if (nextWorld) {
-            document.body.setAttribute('data-world', nextWorld.key);
-            showBanner(`🔓 ${nextWorld.title} débloqué !`, '🎉');
-        }
-    } else {
-        showBanner('🏆 Tous les mondes ouverts !', '👑');
-    }
-
-    syncProgress();
-    renderWorldCards();
-    renderInteractiveAdventureMap();
+    switchView('view-placement');
 }
+
+function renderSavedPlacementResult(result) {
+    const container = document.getElementById('placement-test-box');
+    if (!container || !result) return;
+    const weaknesses = Array.isArray(result.weaknesses) ? result.weaknesses : [];
+    container.innerHTML = `
+        <div class="bg-emerald-950/75 border-2 border-amber-400 rounded-3xl p-5 mb-5 text-left">
+            <h3 class="font-game text-2xl text-amber-300 mb-3">🌟 Ton résultat de niveau</h3>
+            <p class="text-white text-lg font-bold">Niveau : ${escapeHtml(result.level || appState.level || 'Starter')}</p>
+            <p class="text-amber-100 font-bold mt-1">CECRL : ${escapeHtml(result.cefr || appState.cefr || 'A1')}</p>
+            ${result.score !== undefined ? '<p class="text-white mt-2">Score : ' + escapeHtml(result.score) + '</p>' : ''}
+            ${weaknesses.length ? '<p class="text-amber-200 font-bold mt-4">À renforcer :</p><ul class="list-disc pl-5 text-white">' + weaknesses.map(topic => '<li>' + escapeHtml(topic) + '</li>').join('') + '</ul>' : '<p class="text-emerald-200 mt-3">Bravo ! Ton évaluation est enregistrée.</p>'}
+        </div>
+    `;
+}
+
 
 function switchView(id) {
-    updateDailyStreakOnInteraction(false);
-
-    ['view-intro', 'view-avatar', 'view-placement', 'view-quiz', 'view-map', 'view-story', 'view-oral', 'view-games'].forEach(v => {
-        const el = document.getElementById(v);
-        if (el) el.classList.add('hidden');
+    if (id === 'view-parent-dashboard' && (!authState.isAuthenticated || authState.role !== 'parent')) { showBanner('Espace réservé au parent.', '🔐'); return; }
+    ['view-intro','view-avatar','view-placement','view-quiz','view-map','view-world-hub','view-story','view-oral','view-games','view-lesson','view-parent-dashboard'].forEach(view => {
+        document.getElementById(view)?.classList.add('hidden');
     });
-    const target = document.getElementById(id);
-    if (target) target.classList.remove('hidden');
-
-    if (id === 'view-avatar') {
-        renderCharacterAvatars();
-        renderInteractiveAdventureMap();
-    }
+    document.getElementById(id)?.classList.remove('hidden');
+    if (id === 'view-avatar') { renderCharacterAvatars(); renderInteractiveAdventureMap(); }
     if (id === 'view-placement') {
-        renderPlacementTest();
+        if (authState.hasTakenTest) {
+            loadExistingPlacementResult().then(result => renderSavedPlacementResult(result));
+        } else if (!PLACEMENT_TEST_QUESTIONS.length) {
+            loadPlacementQuestions();
+        } else {
+            renderPlacementTest();
+        }
     }
-    if (id === 'view-quiz' && !appState.currentWorldQuestions.length) {
-        const activeWorld = mapWorldsConfig.find(w => w.id === appState.activeWorldId) || mapWorldsConfig[0];
-        loadWorldChapterQuestions(activeWorld);
-    }
-    if (id === 'view-map') renderWorldCards();
+    if (id === 'view-map') refreshWorldsFromServer();
+    if (id === 'view-story') generateNewAIStory();
     if (id === 'view-games') generateAIMiniGame();
 }
+
 
 function showBanner(text, icon = '✨') {
     const box = document.getElementById('ui-banner-msg');
@@ -729,30 +1193,14 @@ function showBanner(text, icon = '✨') {
     window.bannerTimer = setTimeout(() => box.classList.add('hidden'), 2200);
 }
 
-function answerPreviewQuiz(isCorrect) {
-    updateDailyStreakOnInteraction(false);
-    if (isCorrect) {
-        appState.stars += 1;
-        appState.coins += 10;
-        updateTopBar();
-        syncProgress();
-        showBanner('Cat = 🐱 +1 ⭐', '🌟');
-    } else {
-        if (!appState.weakTopics.includes('animaux')) {
-            appState.weakTopics.push('animaux');
-        }
-        syncProgress();
-        showBanner('Cat = 🐱 ! On renforce les animaux 💡', '💡');
-    }
+function answerPreviewQuiz() {
+    showBanner('Termine une activité pour enregistrer ta progression avec Lumi.', '📚');
 }
 
 function addPreviewStreak() {
-    appState.streak += 1;
-    appState.lastActiveDate = getTodayDateKey();
-    updateTopBar();
-    syncProgress();
-    showBanner(`Flamme ${appState.streak} ! 🔥`, '🔥');
+    showBanner('Ton streak est calculé automatiquement par le serveur.', '🔥');
 }
+
 
 function speakPreview(text) {
     if (typeof speakEnglish === 'function') {
@@ -770,93 +1218,103 @@ function speakPreview(text) {
 }
 
 // Short story générée par Groq + question de compréhension cohérente avec l'histoire
+function renderInteractiveStoryText(storyText, vocabulary) {
+    const words = Array.isArray(vocabulary) ? vocabulary : [];
+    const parts = String(storyText || '').split(/(\s+)/);
+    return parts.map(part => {
+        if (!part || /^\s+$/.test(part)) return part;
+        const normalized = part.toLowerCase().replace(/^[^a-z]+|[^a-z']+$/gi, '');
+        const index = words.findIndex(item => String(item.en || item.word || '').toLowerCase() === normalized);
+        if (index < 0) return escapeHtml(part);
+        return '<button type="button" class="story-word" onclick="showStoryWordTranslation(' + index + ')">' + escapeHtml(part) + '</button>';
+    }).join('');
+}
+
 async function generateNewAIStory() {
-    updateDailyStreakOnInteraction(false);
-
-    const weakFocus = (appState.weakTopics && appState.weakTopics.length)
-        ? appState.weakTopics.join(', ')
-        : 'animaux et nature';
-
-    const fallbackStory = {
-        emoji: '🦊🌲',
-        english: 'A little fox jumps in the green forest!',
-        words: [
-            { en: 'A little fox', fr: 'Un petit renard' },
-            { en: 'jumps', fr: 'saute' },
-            { en: 'in the green forest!', fr: 'dans la forêt verte !' }
-        ],
-        comprehensionQuestion: {
-            question: 'Que fait le petit renard dans l’histoire ?',
-            options: [
-                { label: 'Il saute dans la forêt verte', isCorrect: true },
-                { label: 'Il conduit une voiture', isCorrect: false }
-            ],
-            topic: 'compréhension & forêt'
-        }
-    };
-
-    const prompt = `Génère une courte histoire en anglais (1 à 2 phrases simples) pour ${appState.username} (${appState.level}) en renforçant : ${weakFocus}.
-Réponds uniquement en JSON valide :
-{"emoji":"🦊🌲","english":"...","words":[{"en":"...","fr":"..."}],"comprehensionQuestion":{"question":"...","options":[{"label":"...","isCorrect":true},{"label":"...","isCorrect":false}],"topic":"..."}}`;
-
-    const story = (typeof callAIModelJSON === 'function')
-        ? await callAIModelJSON(prompt, null, fallbackStory)
-        : fallbackStory;
-
-    const emojiEl = document.getElementById('story-visual-emoji');
     const rawEl = document.getElementById('story-english-raw');
-    const lineEl = document.getElementById('story-interactive-line');
-
-    if (emojiEl) emojiEl.textContent = story.emoji || fallbackStory.emoji;
-    if (rawEl) rawEl.textContent = story.english || fallbackStory.english;
-
-    const wordsList = Array.isArray(story.words) && story.words.length ? story.words : fallbackStory.words;
-    if (lineEl) {
-        lineEl.innerHTML = wordsList.map(w =>
-            `<span class="vocab-word" onclick="showBanner('🇫🇷 ${String(w.fr).replace(/'/g, "\\'")}', '💡')">${w.en}</span>`
-        ).join(' ');
-    }
-
-    const cq = story.comprehensionQuestion || fallbackStory.comprehensionQuestion;
-    appState.currentStoryQuestion = cq;
-
-    const qBox = document.getElementById('story-comprehension-box');
-    if (qBox && cq) {
-        qBox.innerHTML = `
-            <div class="p-4 rounded-2xl bg-emerald-950/75 border-2 border-amber-300 text-center">
-                <p class="font-game text-lg text-amber-300 mb-3">❓ ${cq.question}</p>
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    ${(cq.options || []).map((opt, idx) => `
-                        <button type="button"
-                            onclick="answerStoryComprehension(${Boolean(opt.isCorrect)}, '${String(cq.topic || 'compréhension').replace(/'/g, "\\'")}')"
-                            class="btn-3d ${idx === 0 ? 'btn-emerald' : 'btn-orange'} py-3 px-4 text-base">
-                            ${opt.label}
-                        </button>
-                    `).join('')}
-                </div>
-            </div>
-        `;
-    }
-
-    speakPreview(story.english || fallbackStory.english);
-}
-
-function answerStoryComprehension(isCorrect, topic = 'compréhension') {
-    updateDailyStreakOnInteraction(false);
-    if (isCorrect) {
-        appState.stars += 2;
-        appState.coins += 15;
-        updateTopBar();
-        syncProgress();
-        showBanner('Super compréhension ! +2 ⭐', '📖');
-    } else {
-        if (!appState.weakTopics.includes(topic)) {
-            appState.weakTopics.push(topic);
+    const box = document.getElementById('story-comprehension-box');
+    const vocabularyBox = document.getElementById('story-vocabulary');
+    const world = mapWorldsConfig.find(item => item.id === appState.activeWorldId);
+    if (!world) return;
+    if (rawEl) rawEl.textContent = 'Lumi prépare une histoire adaptée à ce monde…';
+    if (box) box.textContent = '';
+    if (vocabularyBox) vocabularyBox.textContent = '';
+    try {
+        const storageKey = getSavedContentKey('story', world.key);
+        const savedContentId = sessionStorage.getItem(storageKey);
+        let result = null;
+        if (savedContentId) {
+            try {
+                result = await learningApi.getContent(savedContentId);
+                if (result.worldId !== world.key) result = null;
+            } catch (resumeError) {
+                if (![404, 409].includes(resumeError.status)) throw resumeError;
+            }
         }
-        syncProgress();
-        showBanner('Relis bien l’histoire et réessaie ! 💡', '🔍');
+        if (!result) {
+            sessionStorage.removeItem(storageKey);
+            result = await learningApi.getStory(world.key);
+            if (result.contentId) sessionStorage.setItem(storageKey, String(result.contentId));
+        }
+        const storyWords = Array.isArray(result.words) ? result.words : (Array.isArray(result.vocabulary) ? result.vocabulary : []);
+        appState.currentStory = { ...result, vocabulary: storyWords };
+        const savedStoryAttempt = getSavedAttemptKey('story', result.contentId);
+        appState.storyAttemptKey = savedStoryAttempt.attemptKey;
+        const storyText = result.english || result.story || result.content || result.text || '';
+        const title = document.getElementById('story-title');
+        const emoji = document.getElementById('story-visual-emoji');
+        if (title) title.textContent = result.title || ('Une aventure dans ' + world.title);
+        if (emoji) {
+            emoji.innerHTML = '<div class="story-adventure-art"><span class="story-art-tree story-art-tree--left" aria-hidden="true">🌲</span><span class="story-art-book" aria-hidden="true">📖</span><span class="story-art-map" aria-hidden="true">🗺️</span><span class="story-art-tree story-art-tree--right" aria-hidden="true">🌳</span><span class="story-art-path" aria-hidden="true">🍄　🌿　🪵</span></div><p class="story-adventure-caption">Ouvre le livre… et suis la carte vers l’aventure !</p>';
+        }
+        if (rawEl) rawEl.innerHTML = renderInteractiveStoryText(storyText || 'L’histoire arrive bientôt !', storyWords);
+        const vocab = storyWords;
+        if (vocabularyBox) vocabularyBox.innerHTML = vocab.map((item,index) =>
+            '<button type="button" class="story-word px-3 py-1 rounded-full bg-white/80" onclick="showStoryWordTranslation(' + index + ')">' + escapeHtml(item.en || item.word || '') + '</button>'
+        ).join('');
+        if (box) {
+            const questions = Array.isArray(result.questions) ? result.questions.slice(0,3) : [];
+            box.innerHTML = questions.map((q,index) =>
+                '<fieldset class="p-4 rounded-xl bg-white/90 border border-sky-200 text-left my-3"><legend class="font-bold">' + (index+1) + '. ' + escapeHtml(q.question || '') + '</legend>' +
+                (q.options || []).map(option => '<label class="block p-2 rounded-lg my-1 bg-sky-50"><input type="radio" name="story_' + escapeHtml(q.id) + '" value="' + escapeHtml(option.id || option.label) + '"> ' + escapeHtml(option.label) + '</label>').join('') + '</fieldset>'
+            ).join('') + (questions.length ? '<button type="button" onclick="submitStoryComprehension()" class="cta-primary w-full p-3 rounded-xl font-bold">Valider mes réponses</button>' : '<p class="text-sm text-slate-600">Les questions de compréhension seront bientôt disponibles.</p>');
+        }
+        if (storyText) speakPreview(storyText);
+    } catch (error) {
+        if (rawEl) rawEl.textContent = error.message;
+        showBanner(error.message, '⚠️');
     }
 }
+
+function showStoryWordTranslation(index) {
+    const item = appState.currentStory?.vocabulary?.[index];
+    if (!item) return;
+    showBanner((item.en || item.word || '') + ' : ' + (item.translation || item.fr || 'Traduction indisponible'), '💡');
+}
+
+async function submitStoryComprehension() {
+    const story = appState.currentStory;
+    if (!story?.contentId) return showBanner('Cette histoire ne permet pas encore de soumettre les réponses.', 'ℹ️');
+    const questions = (story.questions || []).slice(0,3);
+    const answers = questions.map(q => ({
+        questionId: q.id,
+        selectedOptionId: document.querySelector('input[name="story_' + CSS.escape(q.id) + '"]:checked')?.value || ''
+    }));
+    if (questions.length !== 3 || answers.some(answer => !answer.selectedOptionId)) return showBanner('Réponds aux trois questions avant de valider.', '📝');
+    try {
+        const result = await learningApi.submit({ contentId: story.contentId, attemptKey: appState.storyAttemptKey, answers });
+        const attemptStorageKey = getSavedAttemptKey('story', story.contentId).storageKey;
+        sessionStorage.removeItem(attemptStorageKey);
+        sessionStorage.removeItem(getSavedContentKey('story', story.worldId || mapWorldsConfig.find(item => item.id === appState.activeWorldId)?.key));
+        const box = document.getElementById('story-comprehension-box');
+        if (box) box.insertAdjacentHTML('beforeend', renderSubmissionFeedback(result, questions));
+        await syncProgress();
+        await refreshWorldsFromServer();
+        await refreshCurrentWorldProgress(mapWorldsConfig.find(item => item.id === appState.activeWorldId));
+    } catch (error) { showBanner(error.message, '⚠️'); }
+}
+
+function answerStoryComprehension() { submitStoryComprehension(); }
 
 function prepareOralPromptForWorld(world) {
     const promptEl = document.getElementById('oral-prompt');
@@ -889,136 +1347,55 @@ function updateSpeechBubbleNearLumi(spokenText, lumiReply) {
 }
 
 function startOralVoiceExchange() {
-    updateDailyStreakOnInteraction(false);
-
     const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-    const mascotEl = document.getElementById('lumi-mascot-large');
-    if (mascotEl) {
-        mascotEl.classList.add('text-9xl', 'scale-110', 'transition-transform');
-    }
-
-    const buildReply = (spoken) => {
-        const lower = (spoken || '').toLowerCase();
-        if (lower.includes('green') || lower.includes('tree') || lower.includes('forest')) {
-            return 'Yes! The green forest is full of magic! What animal do you see?';
-        }
-        if (lower.includes('cat') || lower.includes('dog') || lower.includes('fox')) {
-            return `Awesome! I love that animal too, ${appState.username}! Can you say its color?`;
-        }
-        return `Great voice, ${appState.username}! Tell me one English word you like!`;
-    };
-
-    const saveHelper = (spokenText, replyText) => {
-        if (typeof saveVoiceExchangeToDB === 'function') {
-            saveVoiceExchangeToDB(spokenText, replyText, appState.username, appState.activeWorldId);
-        }
-    };
-
-    if (!SpeechRecognition) {
-        const fallbackSpoken = 'Green forest';
-        const reply = buildReply(fallbackSpoken);
-        updateSpeechBubbleNearLumi(fallbackSpoken, reply);
-        saveHelper(fallbackSpoken, reply);
-        speakPreview(reply);
-        return;
-    }
-
+    if (!SpeechRecognition) return showBanner('La reconnaissance vocale n’est pas disponible sur ce navigateur.', '⚠️');
     try {
+        const promptEl = document.getElementById('oral-prompt');
         const recognition = new SpeechRecognition();
         recognition.lang = 'en-US';
-        recognition.onresult = (event) => {
-            const spoken = event.results[0][0].transcript;
-            const reply = buildReply(spoken);
-            updateSpeechBubbleNearLumi(spoken, reply);
-            saveHelper(spoken, reply);
-            speakPreview(reply);
+        recognition.interimResults = false;
+        recognition.onresult = async event => {
+            const transcript = event.results?.[0]?.[0]?.transcript?.trim();
+            if (!transcript) return showBanner('Aucune parole reconnue. Réessaie.', '🎙️');
+            try {
+                const world = mapWorldsConfig.find(item => item.id === appState.activeWorldId);
+                const result = await learningApi.practice({
+                    topic: world.topic,
+                    currentPrompt: promptEl?.textContent || ('Talk about ' + world.topic),
+                    transcript
+                });
+                const reply = result.reply || 'Good try! Keep speaking English.';
+                updateSpeechBubbleNearLumi(transcript, reply);
+                speakPreview(reply);
+            } catch (error) { showBanner(error.message, '⚠️'); }
         };
-        recognition.onerror = () => {
-            const fallbackSpoken = 'Green';
-            const reply = buildReply(fallbackSpoken);
-            updateSpeechBubbleNearLumi(fallbackSpoken, reply);
-            saveHelper(fallbackSpoken, reply);
-            speakPreview(reply);
-        };
+        recognition.onerror = () => showBanner('Le microphone n’a pas pu reconnaître ta voix. Vérifie les autorisations et réessaie.', '🎙️');
         recognition.start();
-        showBanner('🎙️ Parle avec Lumi (audio uniquement)...', '🎙️');
-    } catch (err) {
-        const fallbackSpoken = 'Green';
-        const reply = buildReply(fallbackSpoken);
-        updateSpeechBubbleNearLumi(fallbackSpoken, reply);
-        saveHelper(fallbackSpoken, reply);
-        speakPreview(reply);
-    }
+        showBanner('Écoute en cours… parle en anglais !', '🎙️');
+    } catch (_) { showBanner('Impossible de démarrer le microphone.', '⚠️'); }
 }
+
 
 async function generateAIMiniGame() {
     const grid = document.getElementById('mini-memory-grid');
-    if (!grid) return;
-
-    const weakFocus = (appState.weakTopics && appState.weakTopics.length)
-        ? appState.weakTopics.join(', ')
-        : 'vocabulaire anglais';
-
-    const fallbackPairs = [
-        ['🐱', 'Cat'],
-        ['🐶', 'Dog'],
-        ['🌲', 'Tree'],
-        ['⭐', 'Star']
-    ];
-
-    const prompt = `Génère 4 paires de cartes mémoire en anglais pour ${appState.username} (${appState.level}) autour de : ${weakFocus}.
-Réponds uniquement en JSON valide : {"pairs":[["🐱","Cat"],["🐶","Dog"],["🌲","Tree"],["⭐","Star"]]}`;
-
-    const aiGame = (typeof callAIModelJSON === 'function')
-        ? await callAIModelJSON(prompt, null, { pairs: fallbackPairs })
-        : { pairs: fallbackPairs };
-
-    const pairs = Array.isArray(aiGame.pairs) && aiGame.pairs.length >= 4
-        ? aiGame.pairs.slice(0, 4)
-        : fallbackPairs;
-
-    const cards = pairs.flat().sort(() => Math.random() - 0.5);
-    grid.className = 'grid grid-cols-2 sm:grid-cols-4 gap-4 max-w-xl mx-auto';
-
-    grid.innerHTML = cards.map((label, idx) => {
-        const themes = [
-            'from-amber-400 to-orange-500 border-amber-200 text-slate-950',
-            'from-emerald-400 to-teal-600 border-emerald-200 text-white',
-            'from-sky-400 to-indigo-600 border-sky-200 text-white',
-            'from-fuchsia-400 to-rose-500 border-fuchsia-200 text-white'
-        ];
-        const cardStyle = themes[idx % themes.length];
-
-        return `
-            <button type="button"
-                onclick="updateDailyStreakOnInteraction(false); this.textContent='${String(label).replace(/'/g, "\\'")}'; this.className='rounded-3xl border-3 bg-gradient-to-br ${cardStyle} h-24 px-2 font-game font-bold text-xl shadow-xl transition-transform duration-200 scale-105'; showBanner('${String(label).replace(/'/g, "\\'")}', '✨')"
-                class="rounded-3xl border-3 border-amber-300 bg-gradient-to-br from-emerald-900 to-slate-900 hover:from-amber-500 hover:to-orange-600 text-amber-300 hover:text-white h-24 px-2 font-game font-bold text-2xl shadow-xl transition-all duration-200 flex items-center justify-center">
-                ✦
-            </button>
-        `;
-    }).join('');
+    if (grid) grid.textContent = 'Les mini-jeux adaptatifs seront proposés par le contenu du monde.';
 }
+
 
 function initMiniMemoryGame() {
     generateAIMiniGame();
 }
 
-document.addEventListener('DOMContentLoaded', function () {
-    if (typeof loadAuthSession === 'function') {
-        loadAuthSession();
-    }
-    loadProgress();
-
-    if (typeof authState !== 'undefined' && authState.isAuthenticated && authState.username) {
-        appState.username = authState.username;
-    }
-
-    updateDailyStreakOnInteraction(false);
-    const activeWorld = mapWorldsConfig.find(w => w.id === appState.activeWorldId) || mapWorldsConfig[0];
-    document.body.setAttribute('data-world', activeWorld.key);
+document.addEventListener('DOMContentLoaded', async function () {
+    loadAuthSession();
+    selectUserRole(authState.isAuthenticated ? authState.role : 'child');
     renderCharacterAvatars();
     renderInteractiveAdventureMap();
-    renderPlacementTest();
     renderWorldCards();
-    initMiniMemoryGame();
+    if (authState.isAuthenticated && authState.role === 'child') {
+        await continueChildJourney({ child: authState.child });
+        if (authState.hasTakenTest) await syncProgress();
+    } else if (authState.isAuthenticated && authState.role === 'parent') {
+        await openParentDashboard();
+    }
 });
