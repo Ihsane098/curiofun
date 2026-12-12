@@ -340,7 +340,7 @@ const SPOKEN_NUMBER_WORDS = new Set([
     "un", "une", "deux", "trois", "quatre", "cinq", "six", "sept", "huit", "neuf",
     "dix", "onze", "douze", "treize", "quatorze", "quinze", "seize", "vingt",
     "trente", "quarante", "cinquante", "soixante", "cent", "mille",
-    "cero", "uno", "una", "dos", "tres", "cuatro", "cinco", "siete", "ocho", "nueve",
+    "cero", "uno", "una", "dos", "tres", "cuatro", "cinco", "seis", "siete", "ocho", "nueve",
     "diez", "once", "doce", "trece", "catorce", "quince", "dieciseis", "veinte",
     "treinta", "cuarenta", "cincuenta", "sesenta", "setenta", "ochenta", "noventa",
     "cien", "ciento", "mil",
