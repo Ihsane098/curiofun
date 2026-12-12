@@ -359,7 +359,11 @@ function hasSpokenNumberSequence(text) {
     const tokens = text.match(/[\p{L}\p{N}]+/gu) || [];
     let run = 0;
     let longest = 0;
-    for (const token of tokens) {
+    for (const rawToken of tokens) {
+        // Arabic conjunction "و" may be attached to the next spoken number.
+        const token = rawToken.startsWith("و") && SPOKEN_NUMBER_WORDS.has(rawToken.slice(1))
+            ? rawToken.slice(1)
+            : rawToken;
         if (SPOKEN_NUMBER_WORDS.has(token)) {
             run += 1;
         } else if (NUMBER_MULTIPLIERS[token]) {
