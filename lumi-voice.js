@@ -81,15 +81,15 @@
     }
 
     function containsPrivateData(value) {
-        const text = String(value || '').normalize('NFD').replace(/[\\u0300-\\u036f]/g, '');
+        const text = String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
         return [
-            /https?:\\/\\/|www\\./i,
-            /\\b[\\w.+-]+@[\\w.-]+\\.[a-z]{2,}\\b/i,
-            /(?:^|\\D)\\+?\\d[\\d\\s().-]{7,}\\d(?:$|\\D)/,
-            /\\b(?:my|our)\\s+(?:full\\s+)?name\\s+is\\s+[\\p{L}][\\p{L}'-]+\\s+[\\p{L}][\\p{L}'-]+\\b/iu,
-            /\\b(?:my|our)\\s+(?:home\\s+)?address\\s+is\\b|\\b(?:i live at|we live at|my street is|my postcode is|my zip code is)\\b/i,
-            /\\b(?:password|passcode|pin code|my pin is|credit card|bank account|passport number|medical diagnosis|mot de passe|code pin|carte bancaire|numero de passeport)\\b/i,
-            /\\b\\d{1,5}\\s+(?:rue|avenue|boulevard|street|road|lane)\\s+[a-z][\\w'-]*\\b/i
+            /https?:\/\/|www\./i,
+            /\b[\w.+-]+@[\w.-]+\.[a-z]{2,}\b/i,
+            /(?:^|\D)\+?\d[\d\s().-]{7,}\d(?:$|\D)/,
+            /\b(?:my|our)\s+(?:full\s+)?name\s+is\s+[\p{L}][\p{L}'-]+\s+[\p{L}][\p{L}'-]+\b/iu,
+            /\b(?:my|our)\s+(?:home\s+)?address\s+is\b|\b(?:i live at|we live at|my street is|my postcode is|my zip code is)\b/i,
+            /\b(?:password|passcode|pin code|my pin is|credit card|bank account|passport number|medical diagnosis|mot de passe|code pin|carte bancaire|numero de passeport)\b/i,
+            /\b\d{1,5}\s+(?:rue|avenue|boulevard|street|road|lane)\s+[a-z][\w'-]*\b/i
         ].some(pattern => pattern.test(text));
     }
 
