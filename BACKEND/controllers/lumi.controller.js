@@ -1,15 +1,11 @@
 "use strict";
 
-const childModel = require("../models/child.model");
-const progressModel = require("../models/progress.model");
-const worldModel = require("../models/world.model");
-const lumi = require("../services/lumi.service");
-
 function createLumiController(deps = {}) {
-    const children = deps.childModel || childModel;
-    const progress = deps.progressModel || progressModel;
-    const worlds = deps.worldModel || worldModel;
-    const service = deps.lumi || lumi;
+    // Lazy imports keep the controller independently testable without a live DB.
+    const children = deps.childModel || require("../models/child.model");
+    const progress = deps.progressModel || require("../models/progress.model");
+    const worlds = deps.worldModel || require("../models/world.model");
+    const service = deps.lumi || require("../services/lumi.service");
 
     async function withChild(req, res, work) {
         const childId = Number(req.user?.id);
@@ -50,7 +46,7 @@ function createLumiController(deps = {}) {
     }
 
     async function topics(req, res) {
-        return withChild(req, res, async (child, level, childId) => {
+        return withChild(req, res, async (_child, level, childId) => {
             const state = await worlds.listWorlds(childId);
             const openWorldIds = new Set(
                 (state?.worlds || [])
@@ -93,5 +89,11 @@ function createLumiController(deps = {}) {
     return { topics, practice };
 }
 
-const controller = createLumiController();
-module.exports = { ...controller, createLumiController };
+async function topics(req, res) {
+    return createLumiController().topics(req, res);
+}
+async function practice(req, res) {
+    return createLumiController().practice(req, res);
+}
+
+module.exports = { topics, practice, createLumiController };
