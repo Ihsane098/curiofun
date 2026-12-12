@@ -1,43 +1,81 @@
-function speakEnglish(text, onEndCallback = null) {
-    if ('speechSynthesis' in window) {
-        try {
-            window.speechSynthesis.cancel();
-            const utter = new SpeechSynthesisUtterance(text);
-            utter.lang = 'en-US';
-            utter.rate = 0.9;
-            utter.pitch = 1.12;
-            if (onEndCallback) utter.onend = onEndCallback;
-            window.speechSynthesis.speak(utter);
-        } catch (err) {
-            if (onEndCallback) setTimeout(onEndCallback, 1000);
+/* =====================================================================
+   VOICE OUTPUT — TEXT TO SPEECH
+   No audio or child transcript is stored by this client.
+===================================================================== */
+
+function stopLumiRecognition() {
+    const recognition = window.__curioFunLumiRecognition;
+    window.__curioFunLumiRecognition = null;
+    if (recognition) {
+        try { recognition.abort(); } catch (error) {
+            try { recognition.stop(); } catch (ignored) {}
         }
-    } else if (onEndCallback) {
-        setTimeout(onEndCallback, 1000);
     }
 }
 
-function saveVoiceExchangeToDB(childSpeech, lumiReply, username = 'Lina', worldId = 1) {
-    if (!APP_CONFIG.voiceDb.enabled) return;
+function stopLumiVoice() {
+    stopLumiRecognition();
 
-    const record = {
-        id: Date.now(),
-        username,
-        worldId,
-        childSpeech,
-        lumiReply
+    const controller = window.__lumiPracticeAbortController;
+    window.__lumiPracticeAbortController = null;
+    if (controller) {
+        try { controller.abort(); } catch (error) {}
+    }
+
+    window.__lumiPracticeBusy = false;
+    window.__lumiRecognitionSubmitting = false;
+
+    if ('speechSynthesis' in window) {
+        try { window.speechSynthesis.cancel(); } catch (error) {}
+    }
+
+    const button = document.getElementById('btn-lumi-talk');
+    if (button) button.disabled = false;
+}
+
+function speakEnglish(text, onEndCallback = null) {
+    if (!text || typeof text !== 'string') {
+        if (onEndCallback) onEndCallback();
+        return;
+    }
+
+    // Stop listening before Lumi speaks; do not retain a previous recording.
+    stopLumiRecognition();
+
+    if (!('speechSynthesis' in window)) {
+        if (onEndCallback) onEndCallback();
+        return;
+    }
+
+    let completed = false;
+    const finish = () => {
+        if (completed) return;
+        completed = true;
+        if (onEndCallback) onEndCallback();
     };
 
     try {
-        const list = JSON.parse(localStorage.getItem(APP_CONFIG.voiceDb.storageKey) || '[]');
-        list.push(record);
-        localStorage.setItem(APP_CONFIG.voiceDb.storageKey, JSON.stringify(list.slice(-50)));
-    } catch (err) {}
+        window.speechSynthesis.cancel();
 
-    if (APP_CONFIG.backendBaseUrl && APP_CONFIG.endpoints.voiceSave) {
-        fetch(`${APP_CONFIG.backendBaseUrl}${APP_CONFIG.endpoints.voiceSave}`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(record)
-        }).catch(() => {});
+        const utterance = new SpeechSynthesisUtterance(text);
+        utterance.lang = 'en-US';
+        utterance.rate = 0.9;
+        utterance.pitch = 1.12;
+        utterance.onend = finish;
+        utterance.onerror = finish;
+
+        window.speechSynthesis.speak(utterance);
+    } catch (error) {
+        console.error('Erreur de synthèse vocale :', error.message);
+        finish();
     }
+}
+
+// Kept only for compatibility with older UI code. It deliberately stores nothing.
+function saveVoiceExchangeToDB() {
+    return false;
+}
+
+if (typeof window !== 'undefined') {
+    window.addEventListener('pagehide', stopLumiVoice);
 }

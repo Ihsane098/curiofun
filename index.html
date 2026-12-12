@@ -223,11 +223,59 @@
                         </button>
                     </div>
 
-                    <input type="text" id="input-player-name" placeholder="Ton prénom (ex: Lina)"
-                        class="w-full px-5 py-3 rounded-2xl bg-sky-50/90 border-2 border-sky-300 text-slate-900 placeholder-slate-400 font-game text-xl text-center focus:outline-none focus:border-sky-500">
+                    <div id="child-auth-fields" class="space-y-3">
+                        <input type="text" id="input-player-name" placeholder="Pseudonyme de l'enfant"
+                            autocomplete="username"
+                            class="w-full px-5 py-3 rounded-2xl bg-sky-50/90 border-2 border-sky-300 text-slate-900 placeholder-slate-400 font-game text-xl text-center focus:outline-none focus:border-sky-500">
+                        <input type="password" id="input-player-pass"
+                            placeholder="Code PIN (4 à 8 chiffres)"
+                            inputmode="numeric" pattern="[0-9]*" minlength="4" maxlength="8"
+                            autocomplete="current-password"
+                            class="w-full px-5 py-3 rounded-2xl bg-sky-50/90 border-2 border-sky-300 text-slate-900 placeholder-slate-400 font-game text-lg text-center focus:outline-none focus:border-sky-500">
+                        <p class="text-xs font-bold text-slate-500">Utilise le pseudonyme et le PIN créés par ton parent.</p>
+                    </div>
+
+                    <div id="parent-auth-fields" class="hidden space-y-3 text-left">
+                        <input type="text" id="input-parent-name" placeholder="Nom du parent (pour créer un compte)"
+                            autocomplete="name"
+                            class="w-full px-5 py-3 rounded-2xl bg-orange-50 border-2 border-orange-300 text-slate-900 placeholder-slate-400 font-game text-lg text-center focus:outline-none focus:border-orange-500">
+                        <input type="email" id="input-parent-email" placeholder="Adresse e-mail du parent"
+                            autocomplete="email"
+                            class="w-full px-5 py-3 rounded-2xl bg-orange-50 border-2 border-orange-300 text-slate-900 placeholder-slate-400 font-game text-lg text-center focus:outline-none focus:border-orange-500">
+                        <input type="password" id="input-parent-password" placeholder="Mot de passe (8 caractères minimum)"
+                            minlength="8" autocomplete="current-password"
+                            class="w-full px-5 py-3 rounded-2xl bg-orange-50 border-2 border-orange-300 text-slate-900 placeholder-slate-400 font-game text-lg text-center focus:outline-none focus:border-orange-500">
+                        <div id="parent-auth-controls" class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                            <button type="button" onclick="registerParentFromUI()" class="tile-peach border-2 px-3 py-3 rounded-xl font-bold">Créer compte parent</button>
+                            <button type="button" onclick="loginParentFromUI()" class="tile-sun border-2 px-3 py-3 rounded-xl font-bold">Se connecter</button>
+                        </div>
+                        <div id="parent-child-create-fields" class="hidden space-y-3 border-t border-orange-200 pt-3">
+                            <p class="font-game font-bold text-orange-900">Créer le profil de l'enfant</p>
+                            <input type="text" id="input-child-nickname" placeholder="Pseudonyme de l'enfant"
+                                class="w-full px-4 py-3 rounded-xl border-2 border-orange-300 text-slate-900">
+                            <input type="password" id="input-child-pin" placeholder="PIN enfant (4 à 8 chiffres)"
+                                inputmode="numeric" minlength="4" maxlength="8" autocomplete="new-password"
+                                class="w-full px-4 py-3 rounded-xl border-2 border-orange-300 text-slate-900">
+                            <label class="block text-sm font-bold text-orange-900">Année scolaire
+                                <select id="input-child-school-year" class="w-full mt-1 px-4 py-3 rounded-xl border-2 border-orange-300 text-slate-900">
+                                    <option value="5">5e année</option>
+                                    <option value="6">6e année</option>
+                                </select>
+                            </label>
+                            <label class="block text-sm font-bold text-orange-900">Langue d'aide
+                                <select id="input-child-helper-language" class="w-full mt-1 px-4 py-3 rounded-xl border-2 border-orange-300 text-slate-900">
+                                    <option value="fr">Français</option>
+                                    <option value="ar">العربية</option>
+                                    <option value="es">Español</option>
+                                    <option value="en">English</option>
+                                </select>
+                            </label>
+                            <button type="button" onclick="createChildAndStartAdventure()" class="w-full cta-primary font-game font-bold py-3 rounded-xl">Créer le profil et commencer 🚀</button>
+                        </div>
+                    </div>
                 </div>
 
-                <button type="button" onclick="startAdventureFlow()" class="cta-primary font-game font-bold px-10 py-4 rounded-2xl text-xl sm:text-2xl">
+                <button type="button" id="start-adventure-btn" onclick="startAdventureFlow()" class="cta-primary font-game font-bold px-10 py-4 rounded-2xl text-xl sm:text-2xl">
                     Débuter l'Aventure 🚀
                 </button>
             </div>
@@ -365,19 +413,31 @@
             </div>
         </section>
 
-        <!-- Chat audio uniquement avec Lumi -->
+        <!-- Pratique d'expression orale guidée avec Lumi (aucun micro au chargement) -->
         <section id="view-oral" class="hidden w-full max-w-3xl mx-auto">
             <div class="surface-card p-6 sm:p-8 text-center">
                 <div id="lumi-mascot-large" class="text-8xl mb-4">🐉🎙️</div>
-                <div class="bg-sky-50 border-2 border-sky-200 rounded-3xl p-5 mb-6">
-                    <p id="oral-prompt" class="font-game font-bold text-2xl sm:text-3xl text-slate-900">
-                        "What color is the forest?"
+                <p class="text-xs sm:text-sm font-extrabold text-sky-800 mb-2">
+                    🎯 PRATIQUE D'EXPRESSION ORALE · SANS NOTE DE PRONONCIATION
+                </p>
+                <p id="lumi-topic-status" class="text-sm font-bold text-slate-600 mb-4" aria-live="polite">
+                    Connecte-toi avec ton profil enfant pour charger l'objectif oral.
+                </p>
+                <div class="bg-sky-50 border-2 border-sky-200 rounded-3xl p-5 mb-4">
+                    <p class="text-xs uppercase tracking-wide text-sky-700 font-extrabold mb-2">Question de Lumi</p>
+                    <p id="oral-prompt" class="font-game font-bold text-2xl sm:text-3xl text-slate-900" aria-live="polite">
+                        Lumi prépare ton activité...
                     </p>
                 </div>
+                <div id="lumi-speech-bubble" class="hidden bg-amber-100 border-2 border-amber-300 rounded-2xl p-4 mb-3 text-slate-800 font-bold" aria-live="polite"></div>
+                <p id="lumi-reply" class="hidden text-lg font-bold text-sky-900 mb-4" aria-live="polite"></p>
                 <div class="flex flex-wrap justify-center gap-4">
-                    <button type="button" onclick="startOralVoiceExchange()" class="tile-choice tile-mint px-8 py-4 text-lg font-game font-bold">🎙️ Parler</button>
-                    <button type="button" onclick="speakPreview(document.getElementById('oral-prompt').textContent)" class="tile-choice tile-sun px-8 py-4 text-lg font-game font-bold">🔊 Écouter</button>
+                    <button type="button" id="btn-lumi-talk" onclick="startOralVoiceExchange()" disabled class="tile-choice tile-mint px-8 py-4 text-lg font-game font-bold disabled:opacity-50 disabled:cursor-not-allowed">🎙️ Parler avec Lumi</button>
+                    <button type="button" onclick="speakPreview(document.getElementById('oral-prompt').textContent)" class="tile-choice tile-sun px-8 py-4 text-lg font-game font-bold">🔊 Écouter la question</button>
                 </div>
+                <p class="text-xs text-slate-500 mt-5 leading-relaxed">
+                    Le microphone démarre uniquement après ton clic. La reconnaissance vocale est fournie par ton navigateur ou son service associé : ses conditions de traitement audio dépendent de l'appareil et du navigateur. CurioFun n'enregistre ni l'audio ni la transcription. Ne dis jamais ton nom complet, ton adresse, ton numéro ou un secret.
+                </p>
             </div>
         </section>
 

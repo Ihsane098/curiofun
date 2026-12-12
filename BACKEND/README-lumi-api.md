@@ -1,125 +1,121 @@
-# Contrats API Lumi — prototype guide
+# Contrats API Lumi — catalogue pédagogique rev2
 
-Base locale : http://localhost:3000. Toutes les routes /api/lumi exigent Authorization: Bearer <accessToken enfant>, le test de niveau termine, et Content-Type: application/json pour POST.
-Le niveau vient de child_stats. Starter=A1, Explorer=A1+, Adventurer=A2. Envoyer le niveau est facultatif ; s'il est fourni, il doit correspondre au profil. helperLanguage: fr/ar/es/en, par defaut la preference du profil.
+Base locale : `http://localhost:3000`. Toutes les routes `/api/lumi` exigent un JWT enfant dans `Authorization: Bearer <accessToken>`, un profil enfant valide et un test de niveau terminé. Le niveau utilisé vient du profil enregistré dans `child_stats` : Starter (A1), Explorer (A1+) ou Adventurer (A2). Le navigateur ne peut pas imposer un autre niveau.
 
-## GET /api/lumi/topics
-Sans corps. Renvoie {topics:[{topic,aliases,prompts},...]}. Les sujets et questions d'oral sont controles par le serveur. Utiliser un prompt de cette liste, puis nextQuestion. Le catalogue initial contient foret/animaux, ecole/vie quotidienne, ville/lieux. Les alias sont acceptes mais ramenes au theme principal.
+## Les quatre mondes et leurs objectifs Speaking
 
-## POST /api/lumi/story
-Exemple JSON (pour enfant Starter) :
-```json
-{"level":"A1","topic":"forest and animals","weakTopics":["animals","colors"],"helperLanguage":"fr"}
-```
-weakTopics facultatif : maximum 8 mots-cles ; seuls les termes pedagogiques reconnus sont transmis. Exemple de reponse (fallback) :
+`GET /api/lumi/topics` renvoie, pour le niveau du compte enfant, les thèmes, les questions autorisées et l'identifiant de l'objectif oral rev2.
+
+| Monde CurioFun | Thème API | ID monde catalogue | Objectif oral |
+|---|---|---|---|
+| Forêt Verte | Animals and Nature | `prairie-soleil` | `<world>-<level>-s1-rev2` |
+| Cascade Bleue | Colors and Weather | `cascade-cristal` | `<world>-<level>-s1-rev2` |
+| Sommets Étoilés | Expressions and Emotions | `sommets-etoiles` | `<world>-<level>-s1-rev2` |
+| Château Soleil | Vocabulary and Revision | `chateau-nuages` | `<world>-<level>-s1-rev2` |
+
+Les identifiants exacts sont construits côté serveur avec `objectiveIdFor(worldId, level, "s1")`. Le client ne transmet pas l'identifiant de l'objectif et ne peut donc pas choisir un objectif d'un autre monde ou d'un autre niveau. Chaque monde expose quatre questions orales contrôlées par le serveur.
+
+Exemple de réponse de `GET /api/lumi/topics` (les objectifs exacts dépendent du niveau enregistré) :
+
 ```json
 {
-  "title": "The Little Fox",
-  "emoji": "🦊🌲",
-  "english": "A little fox lives in a green forest. One morning, it sees a bird near a tree. The fox and the bird look for water. They find a small river and drink.",
-  "words": [
+  "topics": [
     {
-      "en": "fox",
-      "fr": "renard",
-      "translation": "renard"
-    },
-    {
-      "en": "forest",
-      "fr": "forêt",
-      "translation": "forêt"
-    },
-    {
-      "en": "river",
-      "fr": "rivière",
-      "translation": "rivière"
+      "topic": "animals and nature",
+      "worldId": "prairie-soleil",
+      "theme": "Animals and Nature",
+      "level": "Starter",
+      "cefr": "A1",
+      "speakingObjectiveId": "prairie-soleil-starter-s1-rev2",
+      "optionalForProgression": true,
+      "pronunciationAssessed": false,
+      "prompts": [
+        "What animals can you see in the forest?",
+        "Where does a fox live?"
+      ]
     }
-  ],
-  "questions": [
-    {
-      "id": "q1",
-      "question": "Where does the fox live?",
-      "options": [
-        {
-          "id": "A",
-          "label": "In a forest"
-        },
-        {
-          "id": "B",
-          "label": "In a city"
-        },
-        {
-          "id": "C",
-          "label": "In the sea"
-        }
-      ],
-      "correctOptionId": "A",
-      "topic": "reading comprehension",
-      "explanation": "The fox lives in a green forest."
-    },
-    {
-      "id": "q2",
-      "question": "What animal does it see?",
-      "options": [
-        {
-          "id": "A",
-          "label": "A cat"
-        },
-        {
-          "id": "B",
-          "label": "A bird"
-        },
-        {
-          "id": "C",
-          "label": "A dog"
-        }
-      ],
-      "correctOptionId": "B",
-      "topic": "reading comprehension",
-      "explanation": "It sees a bird near a tree."
-    },
-    {
-      "id": "q3",
-      "question": "What do they find?",
-      "options": [
-        {
-          "id": "A",
-          "label": "A book"
-        },
-        {
-          "id": "B",
-          "label": "A ball"
-        },
-        {
-          "id": "C",
-          "label": "A river"
-        }
-      ],
-      "correctOptionId": "C",
-      "topic": "reading comprehension",
-      "explanation": "They find a small river."
-    }
-  ],
-  "source": "fallback",
-  "level": "Starter"
+  ]
 }
 ```
-source=ai ou fallback. Fallback fixe en cas d'erreur Groq/JSON ; ne garantit pas une difficulte adaptee. Validation structurelle : exactement 3 questions, 3 options distinctes, une correction valide, texte borne. Le contenu semantique produit par le modele doit encore etre teste. Les reponses correctes sont visibles du navigateur : ces histoires sont des exercices formatifs et ne doivent pas attribuer de recompenses serveur a partir d'un score client.
 
 ## POST /api/lumi/practice
+
+Le client envoie uniquement le thème canonique, la question courante et la transcription courte. Le JWT enfant est envoyé dans l'en-tête HTTP ; le niveau et l'identité sont revalidés depuis le backend.
+
 ```json
-{"transcript":"The forest are green","level":"A1","topic":"colors and nature","currentPrompt":"What color is the forest?","helperLanguage":"fr"}
+{
+  "topic": "colors and weather",
+  "currentPrompt": "What is the weather like today?",
+  "transcript": "It is sunny today.",
+  "helperLanguage": "fr"
+}
 ```
-Exemple de reponse IA attendue (illustrative, pas un resultat Postman) :
+
+Le champ `level` est facultatif pour compatibilité ; lorsqu'il est transmis, il doit correspondre au niveau enregistré. Les champs `worldId` et `speakingObjectiveId` ne sont pas utilisés comme source d'autorité : ils sont résolus par le serveur à partir de `topic` et du niveau enfant. La transcription est limitée à 240 caractères et la question doit faire partie de la liste autorisée du thème.
+
+Réponse illustrative :
+
 ```json
-{"reply":"Good try! The forest is green.","correctedSentence":"The forest is green.","explanation":"Utilise is avec un sujet singulier.","nextQuestion":"What animals can you see in the forest?","feedbackType":"correction","source":"ai"}
+{
+  "worldId": "cascade-cristal",
+  "speakingObjectiveId": "cascade-cristal-starter-s1-rev2",
+  "activityType": "oral-expression",
+  "optionalForProgression": true,
+  "pronunciationAssessed": false,
+  "reply": "Good job! You can say: It is sunny today.",
+  "correctedSentence": "It is sunny today.",
+  "explanation": "Use 'is' to describe the weather.",
+  "nextQuestion": "What color are the clouds?",
+  "feedbackType": "correction",
+  "source": "ai"
+}
 ```
-feedbackType : correction, encouragement, redirect, retry. En cas d'indisponibilite IA, reponse fallback invitant a reessayer, sans inventer de correction. nextQuestion est imposee par le serveur. Transcription max 240 caracteres ; aucune sauvegarde dans MySQL ni journalisation intentionnelle. Le texte necessaire a l'evaluation est transmis a Groq : verifier les conditions de traitement des donnees des mineurs avant deployment. Filtre minimal des donnees personnelles, pas garantie de moderation parfaite. Le frontend conserve STT/TTS. Le navigateur doit afficher tous les champs comme texte, pas HTML.
+
+`feedbackType` vaut `correction`, `encouragement`, `redirect` ou `retry`. En cas de réponse hors sujet, la question courante est conservée et l'enfant est gentiment ramené à l'activité. Le serveur choisit la prochaine question ; il n'accepte ni question générée par le navigateur ni historique libre.
+
+## Confidentialité des enfants et limites vocales
+
+- Le navigateur effectue la reconnaissance vocale à la demande, uniquement après un clic explicite sur le bouton du microphone dans l'activité orale. Aucun microphone flottant n'est injecté au chargement de la page.
+- Le microphone est arrêté lorsque la transcription est reçue, avant la réponse vocale de Lumi, lorsqu'on quitte l'activité et lorsqu'une requête est annulée.
+- CurioFun n'enregistre ni le fichier audio ni les transcriptions d'échanges dans MySQL ou dans `localStorage`. La transcription utile à la correction est envoyée une fois à l'API protégée par le JWT enfant, puis utilisée en mémoire pour l'appel Groq.
+- Le fournisseur de reconnaissance vocale du navigateur et ses conditions de traitement de l'audio dépendent du navigateur, de l'appareil et de ses paramètres. CurioFun ne contrôle pas le traitement effectué par ce fournisseur. Informer le parent/enfant avant d'activer le microphone et vérifier les conditions du navigateur choisi avant tout déploiement.
+- Un filtre côté navigateur et un filtre serveur bloquent plusieurs formes évidentes de données personnelles (coordonnées, téléphone, adresse, nom complet, secrets et informations sensibles) avant l'appel Groq. Ces filtres réduisent le risque mais ne garantissent pas une détection parfaite ; ne pas inviter l'enfant à dire des informations privées.
+- Groq corrige le vocabulaire et la grammaire à partir du texte reconnu. Il ne reçoit pas l'audio et ne peut donc pas noter la prononciation, l'accent ou la qualité de la voix. L'activité est présentée comme **pratique d'expression orale**, sans note de prononciation.
+- La pratique orale est facultative pour la progression. Ce service ne crée aucune tentative, ne calcule aucune maîtrise, n'attribue aucune récompense et ne débloque aucun monde. Les QCM écrits ne sont pas utilisés pour déclarer l'objectif Speaking maîtrisé.
+
+La reconnaissance vocale Web Speech n'est pas disponible de manière uniforme sur tous les navigateurs et appareils. Le client affiche un message adapté en cas de refus du microphone, absence de parole, absence de périphérique, erreur réseau, navigateur incompatible, indisponibilité du backend ou limitation HTTP 429.
 
 ## Erreurs et limites
-400 entree invalide ; 401 session invalide ; 403 role/niveau ; 409 niveau incoherent ; 429 limite ; 500 erreur interne ; 410 ancienne route POST /api/chat. En cas d'erreur Groq, les routes Lumi renvoient 200 avec source=fallback.
-Limites locales, par heure : histoires 4/enfant, pratique 15/enfant, total Lumi 60 pour le processus. Les compteurs sont en memoire et redemarrent avec Node.
-Aucun prompt systeme ni historique libre accepte. Aucune cle API dans le navigateur.
 
-## Tests
-Depuis BACKEND : node --test tests/lumi.service.test.js
-Tests unitaires avec IA simulee. Tests Postman reels a effectuer avec JWT, MySQL et Groq locaux : GET topics, POST story, POST practice, hors-sujet, JSON invalide, token absent, niveau incoherent, limite 429, indisponibilite Groq. Les exemples ci-dessus ne sont pas des resultats de tests reels.
+| HTTP | Signification |
+|---|---|
+| 400 | Transcription, thème ou question invalide |
+| 401 | JWT absent, invalide ou expiré |
+| 403 | Rôle non enfant ou test de niveau non terminé |
+| 409 | Niveau client différent du niveau du profil |
+| 429 | Limite de requêtes atteinte |
+| 500 | Service pédagogique indisponible |
+
+Les limites Lumi restent appliquées par les routes backend. Une indisponibilité de Groq déclenche une réponse de repli invitant l'enfant à réessayer, sans inventer de correction.
+
+## Fichiers concernés
+
+- `BACKEND/data/objective-catalog.js` : catalogue rev2 et construction des identifiants d'objectifs Speaking.
+- `BACKEND/services/lumi.service.js` : thèmes, questions, filtre de confidentialité, validation, appel Groq et réponse guidée.
+- `BACKEND/controllers/lumi.controller.js` : contexte du profil enfant et niveau enregistré pour les sujets et la pratique.
+- `BACKEND/routes/lumi.routes.js` : authentification enfant et limites de fréquence.
+- `BACKEND/tests/lumi.service.test.js` : tests de validation, des quatre mondes/niveaux, de confidentialité, de redirection et de repli.
+- `ai-service.js`, `appfr.js`, `voice-service.js`, `index.html`, `config.js` : client web, interaction microphone, TTS et information de confidentialité.
+
+## Vérifications
+
+Depuis le dossier `BACKEND` :
+
+```bash
+node --test tests/lumi.service.test.js
+npm test
+```
+
+Les tests unitaires utilisent un générateur IA simulé. Ils ne remplacent pas un test de bout en bout avec un compte enfant de test, MySQL et une clé Groq configurée côté serveur. Ne jamais placer de clé Groq ou de fichier `.env` dans le frontend ou dans Git.
+
+Avant déploiement, vérifier explicitement : JWT enfant valide/invalide, chaque monde avec chaque niveau, réponse hors sujet, données personnelles, absence de parole, permission microphone refusée, appareil sans reconnaissance vocale, panne Groq/backend, limite 429 et arrêt du microphone lors de la navigation.

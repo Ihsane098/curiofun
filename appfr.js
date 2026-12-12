@@ -110,7 +110,7 @@ const mapWorldsConfig = [
         icon: '🌲',
         btnClass: 'btn-emerald',
         targetView: 'view-story',
-        topic: 'animaux et nature',
+        topic: 'animals and nature',
         summary: 'Explore les arbres magiques, rencontre les animaux et découvre leurs noms en anglais.'
     },
     {
@@ -121,7 +121,7 @@ const mapWorldsConfig = [
         icon: '💧',
         btnClass: 'btn-blue',
         targetView: 'view-quiz',
-        topic: 'couleurs et météo',
+        topic: 'colors and weather',
         summary: 'Traverse la rivière scintillante en répondant aux défis de couleurs et d’eau.'
     },
     {
@@ -132,7 +132,7 @@ const mapWorldsConfig = [
         icon: '🌙',
         btnClass: 'btn-pink',
         targetView: 'view-oral',
-        topic: 'expressions orales et émotions',
+        topic: 'expressions and emotions',
         summary: 'Grimpe sous les étoiles et discute à voix haute avec Lumi.'
     },
     {
@@ -143,7 +143,7 @@ const mapWorldsConfig = [
         icon: '👑',
         btnClass: 'btn-gold',
         targetView: 'view-games',
-        topic: 'vocabulaire complet et mini-jeux',
+        topic: 'vocabulary and revision',
         summary: 'Affronte les épreuves finales et les jeux magiques au sommet des nuages.'
     }
 ];
@@ -224,12 +224,97 @@ function updateTopBar() {
 }
 
 function selectUserRole(role) {
+    if (!['parent', 'child'].includes(role)) return;
+
+    if (typeof authState !== 'undefined' && authState.role !== role) {
+        authState.isAuthenticated = false;
+        authState.userId = null;
+        authState.token = '';
+        try {
+            localStorage.removeItem(APP_CONFIG.storageKeys.auth);
+        } catch (error) {}
+    }
+
     appState.role = role;
     if (typeof authState !== 'undefined') {
         authState.role = role;
     }
-    updateDailyStreakOnInteraction(false);
-    showBanner(role === 'parent' ? 'Mode Parent 👨‍👩‍👧' : 'Mode Enfant 🧒', '✨');
+
+    const childFields = document.getElementById('child-auth-fields');
+    const parentFields = document.getElementById('parent-auth-fields');
+    const startButton = document.getElementById('start-adventure-btn');
+    const parentControls = document.getElementById('parent-auth-controls');
+    const parentChildFields = document.getElementById('parent-child-create-fields');
+
+    if (childFields) childFields.classList.toggle('hidden', role !== 'child');
+    if (parentFields) parentFields.classList.toggle('hidden', role !== 'parent');
+    if (startButton) startButton.classList.toggle('hidden', role !== 'child');
+
+    if (role === 'parent') {
+        if (parentControls) parentControls.classList.remove('hidden');
+        if (parentChildFields) parentChildFields.classList.add('hidden');
+    }
+
+    showBanner(role === 'parent' ? 'Espace parent : connexion ou création de compte' : 'Mode Enfant 🧒', '✨');
+}
+
+async function registerParentFromUI() {
+    try {
+        await registerParentUser(
+            document.getElementById('input-parent-name')?.value,
+            document.getElementById('input-parent-email')?.value,
+            document.getElementById('input-parent-password')?.value
+        );
+        document.getElementById('parent-auth-controls')?.classList.add('hidden');
+        document.getElementById('parent-child-create-fields')?.classList.remove('hidden');
+        showBanner('Compte parent créé. Crée maintenant le profil enfant.', '✅');
+    } catch (error) {
+        showBanner(error.message || 'Inscription parent impossible.', '⚠️');
+    }
+}
+
+async function loginParentFromUI() {
+    try {
+        await loginParentUser(
+            document.getElementById('input-parent-email')?.value,
+            document.getElementById('input-parent-password')?.value
+        );
+        document.getElementById('parent-auth-controls')?.classList.add('hidden');
+        document.getElementById('parent-child-create-fields')?.classList.remove('hidden');
+        showBanner('Parent connecté. Crée ou prépare le profil enfant.', '✅');
+    } catch (error) {
+        showBanner(error.message || 'Connexion parent impossible.', '⚠️');
+    }
+}
+
+async function createChildAndStartAdventure() {
+    const nickname = document.getElementById('input-child-nickname')?.value.trim() || '';
+    const pin = document.getElementById('input-child-pin')?.value.trim() || '';
+    const schoolYear = Number(document.getElementById('input-child-school-year')?.value || 5);
+    const helperLanguage = document.getElementById('input-child-helper-language')?.value || 'fr';
+
+    try {
+        await createChildProfileForParent({
+            nickname,
+            pin,
+            schoolYear,
+            avatar: 'lumi',
+            helperLanguage
+        });
+
+        authState.role = 'child';
+        appState.role = 'child';
+        await loginUser(nickname, pin);
+
+        updateTopBar();
+        syncProgress();
+        showBanner(`Bienvenue ${appState.username} ! 🚀`, '✨');
+        switchView('view-avatar');
+    } catch (error) {
+        authState.role = 'parent';
+        appState.role = 'parent';
+        showBanner(error.message || 'Impossible de créer le profil enfant.', '⚠️');
+    }
 }
 
 async function startAdventureFlow() {
@@ -244,11 +329,22 @@ async function startAdventureFlow() {
         appState.username = nameVal;
     }
 
+    if (appState.role !== 'child') {
+        showBanner('Pour commencer une aventure, sélectionne le profil Explorer.', '🔒');
+        return;
+    }
+
+    if (!nameVal || !passVal) {
+        showBanner('Entre ton pseudonyme et ton code PIN.', '⚠️');
+        return;
+    }
+
     try {
-        if (typeof loginUser === 'function') {
-            await loginUser(appState.username, passVal);
-        }
-    } catch (err) {}
+        await loginUser(nameVal, passVal);
+    } catch (error) {
+        showBanner(error.message || 'Connexion impossible. Vérifie ton pseudonyme et ton PIN.', '⚠️');
+        return;
+    }
 
     updateTopBar();
     syncProgress();
@@ -347,50 +443,88 @@ function renderInteractiveAdventureMap() {
 }
 
 // Test de niveau IA avant l'entrée dans les mondes
-const PLACEMENT_TEST_QUESTIONS = [
-    {
-        id: 'q1',
-        topic: 'animaux',
-        prompt: 'Comment dit-on « chat » en anglais ?',
-        choices: ['Cat', 'Dog', 'Bird'],
-        correct: 'Cat'
-    },
-    {
-        id: 'q2',
-        topic: 'couleurs',
-        prompt: 'Quelle couleur correspond à « Green » ?',
-        choices: ['Vert', 'Rouge', 'Jaune'],
-        correct: 'Vert'
-    },
-    {
-        id: 'q3',
-        topic: 'phrases et actions',
-        prompt: 'Que signifie « She jumps over the river » ?',
-        choices: ['Elle saute au-dessus de la rivière', 'Elle dort dans la forêt', 'Elle mange une pomme'],
-        correct: 'Elle saute au-dessus de la rivière'
-    }
-];
+// Les questions et les corrections viennent du backend.
+// Le navigateur n'a jamais accès aux bonnes réponses pendant le test.
+let PLACEMENT_TEST_QUESTIONS = [];
+let placementQuestionsLoadedForUser = null;
+let placementQuestionsLoadError = '';
+
+function escapeCurioFunHtml(value) {
+    return String(value ?? '').replace(/[&<>"']/g, character => ({
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#39;'
+    })[character]);
+}
 
 function renderPlacementTest() {
     const container = document.getElementById('placement-test-box');
     if (!container) return;
 
+    if (!authState || !authState.token) {
+        container.innerHTML = `
+            <div class="rounded-2xl bg-amber-50 border-2 border-amber-300 p-4 text-left">
+                <p class="font-bold text-amber-900">🔐 Connecte-toi avec un profil enfant avant de passer le test.</p>
+                <p class="text-sm text-amber-800 mt-1">Les questions et l'évaluation sont chargées depuis le backend sécurisé.</p>
+            </div>`;
+        return;
+    }
+
+    container.innerHTML = '<p class="font-bold text-sky-900">Chargement des questions du test...</p>';
+
+    const currentUserId = String(authState.userId || '');
+    if (placementQuestionsLoadedForUser === currentUserId && PLACEMENT_TEST_QUESTIONS.length) {
+        renderPlacementQuestions(container);
+        return;
+    }
+
+    getPlacementTestQuestions()
+        .then(data => {
+            if (!Array.isArray(data.questions) || data.questions.length !== 11) {
+                throw new Error('Le backend doit fournir les 11 questions du test.');
+            }
+
+            PLACEMENT_TEST_QUESTIONS = data.questions.map(question => ({
+                id: question.id,
+                topic: question.category,
+                prompt: question.question,
+                choices: question.options
+            }));
+
+            placementQuestionsLoadedForUser = currentUserId;
+            placementQuestionsLoadError = '';
+            renderPlacementQuestions(container);
+        })
+        .catch(error => {
+            placementQuestionsLoadError = error.message;
+            container.innerHTML = `
+                <div class="rounded-2xl bg-rose-50 border-2 border-rose-300 p-4 text-left">
+                    <p class="font-bold text-rose-900">Impossible de charger le test de niveau.</p>
+                    <p class="text-sm text-rose-800 mt-1">${escapeCurioFunHtml(error.message)}</p>
+                    <p class="text-xs text-rose-700 mt-2">Vérifie le serveur backend et ta session enfant.</p>
+                </div>`;
+        });
+}
+
+function renderPlacementQuestions(container) {
     container.innerHTML = `
         <div class="bg-emerald-950/75 border-2 border-amber-400 rounded-3xl p-5 mb-5 text-left space-y-4">
             <div class="flex items-center justify-between gap-2 flex-wrap">
-                <h3 class="font-game text-xl text-amber-300">🎯 Test de Placement IA</h3>
+                <h3 class="font-game text-xl text-amber-300">🎯 Test de Placement</h3>
                 <span class="text-xs font-bold px-3 py-1 rounded-full bg-amber-400 text-amber-950">
-                    Niveau détecté : ${appState.level}
+                    ${PLACEMENT_TEST_QUESTIONS.length} questions
                 </span>
             </div>
             ${PLACEMENT_TEST_QUESTIONS.map((item, index) => `
                 <div class="p-3 rounded-2xl bg-emerald-900/60">
-                    <p class="font-bold text-white mb-2">${index + 1}. ${item.prompt}</p>
+                    <p class="font-bold text-white mb-2">${index + 1}. ${escapeCurioFunHtml(item.prompt)}</p>
                     <div class="flex flex-wrap gap-2">
                         ${item.choices.map(choice => `
                             <label class="inline-flex items-center gap-1.5 bg-emerald-950 px-3 py-1.5 rounded-xl cursor-pointer text-sm text-amber-100">
-                                <input type="radio" name="placement_${item.id}" value="${choice}" ${index === 0 && choice === 'Cat' ? 'checked' : ''}>
-                                <span>${choice}</span>
+                                <input type="radio" name="placement_${escapeCurioFunHtml(item.id)}" value="${escapeCurioFunHtml(choice)}">
+                                <span>${escapeCurioFunHtml(choice)}</span>
                             </label>
                         `).join('')}
                     </div>
@@ -399,28 +533,29 @@ function renderPlacementTest() {
             <button type="button" onclick="submitPlacementTest()" class="w-full btn-3d btn-gold py-3 text-lg">
                 ✨ Analyser mon Niveau avec l'IA
             </button>
-            <div id="placement-feedback" class="text-sm font-bold text-amber-200"></div>
+            <div id="placement-feedback" class="text-sm font-bold text-amber-200" aria-live="polite"></div>
         </div>
     `;
 }
 
-// Choisit le niveau et le monde de départ / déblocage à partir de l'analyse IA
-function applyPlacementLevelToAdventure(correctCount, weakTopics, aiLevelLabel) {
+// Les niveaux internes CurioFun déterminent le monde de départ.
+function applyPlacementLevelToAdventure(score, weakTopics, aiLevelLabel) {
+    const level = String(aiLevelLabel || '').toLowerCase();
     let startWorldId = 1;
-    let normalizedLevel = 'Débutant (Monde 1 • Forêt Verte)';
+    let normalizedLevel = 'Starter (A1)';
     let unlocked = [1];
 
-    if (correctCount >= 3 || (aiLevelLabel && aiLevelLabel.toLowerCase().includes('avanc'))) {
+    if (level.includes('adventurer') || level.includes('a2') || level.includes('avanc')) {
         startWorldId = 3;
-        normalizedLevel = 'Avancé (Départ Monde 3 • Sommets Étoilés)';
+        normalizedLevel = 'Adventurer (A2)';
         unlocked = [1, 2, 3];
-    } else if (correctCount === 2 || (aiLevelLabel && aiLevelLabel.toLowerCase().includes('interm'))) {
+    } else if (level.includes('explorer') || level.includes('a1+') || level.includes('interm')) {
         startWorldId = 2;
-        normalizedLevel = 'Intermédiaire (Départ Monde 2 • Cascade Bleue)';
+        normalizedLevel = 'Explorer (A1+)';
         unlocked = [1, 2];
-    } else {
+    } else if (level.includes('starter') || level.includes('a1') || level.includes('début')) {
         startWorldId = 1;
-        normalizedLevel = 'Débutant (Départ Monde 1 • Forêt Verte)';
+        normalizedLevel = 'Starter (A1)';
         unlocked = [1];
     }
 
@@ -428,63 +563,82 @@ function applyPlacementLevelToAdventure(correctCount, weakTopics, aiLevelLabel) 
     appState.recommendedStartWorldId = startWorldId;
     appState.activeWorldId = startWorldId;
     appState.unlockedWorldIds = Array.from(new Set([...appState.unlockedWorldIds, ...unlocked]));
-    appState.weakTopics = weakTopics.length ? weakTopics : ['vocabulaire général'];
+    appState.weakTopics = Array.isArray(weakTopics) && weakTopics.length
+        ? weakTopics.slice(0, 8)
+        : ['vocabulaire général'];
 }
 
 async function submitPlacementTest() {
     updateDailyStreakOnInteraction(false);
 
-    const answers = PLACEMENT_TEST_QUESTIONS.map(q => {
-        const selected = document.querySelector(`input[name="placement_${q.id}"]:checked`);
-        const userAnswer = selected ? selected.value : '';
+    const feedbackEl = document.getElementById('placement-feedback');
+    if (!authState || !authState.token) {
+        if (feedbackEl) feedbackEl.textContent = 'Connecte-toi avec ton profil enfant pour envoyer tes réponses.';
+        return;
+    }
+
+    if (!PLACEMENT_TEST_QUESTIONS.length) {
+        if (feedbackEl) feedbackEl.textContent = placementQuestionsLoadError || 'Les questions ne sont pas encore chargées.';
+        return;
+    }
+
+    const answers = PLACEMENT_TEST_QUESTIONS.map(question => {
+        const selected = document.querySelector(`input[name="placement_${question.id}"]:checked`);
         return {
-            topic: q.topic,
-            prompt: q.prompt,
-            userAnswer,
-            expectedAnswer: q.correct,
-            isCorrect: userAnswer === q.correct
+            questionId: question.id,
+            studentAnswer: selected ? selected.value : ''
         };
     });
 
-    const correctCount = answers.filter(a => a.isCorrect).length;
-    const detectedWeak = answers.filter(a => !a.isCorrect).map(a => a.topic);
-
-    const fallbackAnalysis = {
-        level: correctCount >= 3 ? 'Avancé' : (correctCount === 2 ? 'Intermédiaire' : 'Débutant'),
-        weakTopics: detectedWeak.length ? detectedWeak : ['vocabulaire anglais'],
-        advice: detectedWeak.length
-            ? `Points faibles repérés : ${detectedWeak.join(', ')}. Le parcours va renforcer ces thèmes.`
-            : 'Très bon niveau ! Tu peux démarrer plus loin sur la carte.'
-    };
-
-    const prompt = `Analyse les réponses de ${appState.username} au test d'anglais : ${JSON.stringify(answers)}.
-Réponds uniquement en JSON valide : {"level":"Débutant|Intermédiaire|Avancé","weakTopics":["..."],"advice":"..."}`;
-
-    const analysis = (typeof callAIModelJSON === 'function')
-        ? await callAIModelJSON(prompt, null, fallbackAnalysis)
-        : fallbackAnalysis;
-
-    applyPlacementLevelToAdventure(
-        correctCount,
-        Array.isArray(analysis.weakTopics) ? analysis.weakTopics : fallbackAnalysis.weakTopics,
-        analysis.level || fallbackAnalysis.level
-    );
-
-    appState.stars += correctCount;
-    appState.coins += correctCount * 10;
-
-    updateTopBar();
-    syncProgress();
-    renderWorldCards();
-    renderInteractiveAdventureMap();
-
-    const startWorld = mapWorldsConfig.find(w => w.id === appState.recommendedStartWorldId) || mapWorldsConfig[0];
-    const feedbackEl = document.getElementById('placement-feedback');
-    if (feedbackEl) {
-        feedbackEl.textContent = `📊 ${appState.level} • Monde conseillé : ${startWorld.icon} ${startWorld.title} • Points faibles : ${appState.weakTopics.join(', ')}. ${analysis.advice || fallbackAnalysis.advice}`;
+    if (answers.some(answer => !answer.studentAnswer)) {
+        if (feedbackEl) feedbackEl.textContent = 'Réponds à toutes les questions avant de soumettre le test.';
+        return;
     }
 
-    showBanner(`Niveau validé : ${startWorld.title} ${startWorld.icon}`, '🎯');
+    const submitButton = document.querySelector('#placement-test-box button[onclick="submitPlacementTest()"]');
+    if (submitButton) {
+        submitButton.disabled = true;
+        submitButton.textContent = 'Analyse de ton niveau...';
+    }
+
+    try {
+        const result = await evaluatePlacementTest(answers);
+
+        applyPlacementLevelToAdventure(
+            result.score,
+            result.weaknesses,
+            result.level || result.cefr
+        );
+
+        appState.stars += Number(result.score) || 0;
+        appState.coins += (Number(result.score) || 0) * 10;
+
+        updateTopBar();
+        syncProgress();
+        renderWorldCards();
+        renderInteractiveAdventureMap();
+
+        const startWorld = mapWorldsConfig.find(world => world.id === appState.recommendedStartWorldId) || mapWorldsConfig[0];
+        const strengths = Array.isArray(result.strengths) ? result.strengths.join(', ') : '';
+        const weaknesses = Array.isArray(result.weaknesses) ? result.weaknesses.join(', ') : '';
+
+        if (feedbackEl) {
+            feedbackEl.textContent =
+                `Résultat : ${result.score}/${result.maxScore} • ${result.level} (${result.cefr}). ${result.feedback} ` +
+                (strengths ? `Points forts : ${strengths}. ` : '') +
+                (weaknesses ? `À améliorer : ${weaknesses}.` : '');
+        }
+
+        showBanner(`Niveau déterminé : ${startWorld.title} ${startWorld.icon}`, '🎯');
+    } catch (error) {
+        if (feedbackEl) feedbackEl.textContent = error.message || 'Le test ne peut pas être évalué pour le moment.';
+        showBanner('Évaluation indisponible. Réessaie.', '⚠️');
+    } finally {
+        if (submitButton) {
+            submitButton.disabled = false;
+            submitButton.textContent = '✨ Analyser mon Niveau avec l’IA';
+        }
+    }
 }
 
 function enterAdventureAfterPlacement() {
@@ -562,7 +716,6 @@ async function openWorld(worldId) {
         generateNewAIStory();
     } else if (world.id === 3) {
         switchView('view-oral');
-        prepareOralPromptForWorld(world);
     } else if (world.id === 4) {
         switchView('view-games');
         await generateAIMiniGame();
@@ -694,6 +847,28 @@ function completeCurrentMapWorld() {
 function switchView(id) {
     updateDailyStreakOnInteraction(false);
 
+    // L'activité orale est accessible uniquement depuis une session enfant
+    // et un monde déjà déverrouillé ; le bouton de navigation n'est pas un accès libre.
+    if (id === 'view-oral') {
+        if (typeof authState === 'undefined' ||
+            authState.role !== 'child' ||
+            !authState.isAuthenticated ||
+            !authState.token) {
+            showBanner('Connecte-toi avec un profil enfant pour pratiquer avec Lumi.', '🔐');
+            id = 'view-intro';
+        } else {
+            const oralWorld = mapWorldsConfig.find(world => world.id === appState.activeWorldId);
+            if (!oralWorld || !appState.unlockedWorldIds.includes(oralWorld.id)) {
+                showBanner('Déverrouille d’abord ce monde pour accéder à son activité orale.', '🔒');
+                id = 'view-map';
+            }
+        }
+    }
+
+    if (id !== 'view-oral' && typeof stopLumiVoice === 'function') {
+        stopLumiVoice();
+    }
+
     ['view-intro', 'view-avatar', 'view-placement', 'view-quiz', 'view-map', 'view-story', 'view-oral', 'view-games'].forEach(v => {
         const el = document.getElementById(v);
         if (el) el.classList.add('hidden');
@@ -714,6 +889,10 @@ function switchView(id) {
     }
     if (id === 'view-map') renderWorldCards();
     if (id === 'view-games') generateAIMiniGame();
+    if (id === 'view-oral') {
+        const activeWorld = mapWorldsConfig.find(w => w.id === appState.activeWorldId) || mapWorldsConfig[0];
+        prepareOralPromptForWorld(activeWorld);
+    }
 }
 
 function showBanner(text, icon = '✨') {
@@ -770,79 +949,157 @@ function speakPreview(text) {
 }
 
 // Short story générée par Groq + question de compréhension cohérente avec l'histoire
+function getCurioFunLevelCode() {
+    const value = String(appState.level || '').toLowerCase();
+    if (value.includes('adventurer') || value.includes('avancé') || value.includes('a2')) return 'A2';
+    if (value.includes('explorer') || value.includes('intermédiaire') || value.includes('a1+')) return 'A1+';
+    return 'A1';
+}
+
+// Histoire générée par le backend Groq, avec un exemple clairement signalé en cas d'indisponibilité.
 async function generateNewAIStory() {
     updateDailyStreakOnInteraction(false);
 
-    const weakFocus = (appState.weakTopics && appState.weakTopics.length)
-        ? appState.weakTopics.join(', ')
-        : 'animaux et nature';
-
     const fallbackStory = {
+        title: 'The Little Fox',
         emoji: '🦊🌲',
-        english: 'A little fox jumps in the green forest!',
+        english: 'A little fox lives in a green forest. It sees a blue bird. The bird sings in a tall tree.',
         words: [
-            { en: 'A little fox', fr: 'Un petit renard' },
-            { en: 'jumps', fr: 'saute' },
-            { en: 'in the green forest!', fr: 'dans la forêt verte !' }
+            { en: 'fox', translation: 'renard' },
+            { en: 'forest', translation: 'forêt' },
+            { en: 'bird', translation: 'oiseau' }
         ],
-        comprehensionQuestion: {
-            question: 'Que fait le petit renard dans l’histoire ?',
-            options: [
-                { label: 'Il saute dans la forêt verte', isCorrect: true },
-                { label: 'Il conduit une voiture', isCorrect: false }
-            ],
-            topic: 'compréhension & forêt'
-        }
+        comprehensionQuestions: [
+            {
+                question: 'Where does the little fox live?',
+                options: [
+                    { label: 'In a green forest', isCorrect: true },
+                    { label: 'In the ocean', isCorrect: false },
+                    { label: 'In a school', isCorrect: false }
+                ],
+                topic: 'reading comprehension',
+                explanation: 'The story says the fox lives in a green forest.'
+            },
+            {
+                question: 'What does the fox see?',
+                options: [
+                    { label: 'A blue bird', isCorrect: true },
+                    { label: 'A big bus', isCorrect: false },
+                    { label: 'A red fish', isCorrect: false }
+                ],
+                topic: 'reading comprehension',
+                explanation: 'The story says the fox sees a blue bird.'
+            },
+            {
+                question: 'Where does the bird sing?',
+                options: [
+                    { label: 'In a tall tree', isCorrect: true },
+                    { label: 'In a house', isCorrect: false },
+                    { label: 'Under the water', isCorrect: false }
+                ],
+                topic: 'reading comprehension',
+                explanation: 'The story says the bird sings in a tall tree.'
+            }
+        ]
     };
 
-    const prompt = `Génère une courte histoire en anglais (1 à 2 phrases simples) pour ${appState.username} (${appState.level}) en renforçant : ${weakFocus}.
-Réponds uniquement en JSON valide :
-{"emoji":"🦊🌲","english":"...","words":[{"en":"...","fr":"..."}],"comprehensionQuestion":{"question":"...","options":[{"label":"...","isCorrect":true},{"label":"...","isCorrect":false}],"topic":"..."}}`;
+    let story = fallbackStory;
+    let generatedByAI = false;
 
-    const story = (typeof callAIModelJSON === 'function')
-        ? await callAIModelJSON(prompt, null, fallbackStory)
-        : fallbackStory;
+    try {
+        const activeWorld = mapWorldsConfig.find(world => world.id === appState.activeWorldId) || mapWorldsConfig[0];
+        story = await generateLumiStory({
+            level: getCurioFunLevelCode(),
+            topic: activeWorld.topic || 'English vocabulary',
+            weakTopics: Array.isArray(appState.weakTopics) ? appState.weakTopics.slice(0, 5) : [],
+            helperLanguage: (typeof authState !== 'undefined' && authState.helperLanguage) || 'fr'
+        });
+        generatedByAI = true;
+    } catch (error) {
+        showBanner('Mode exemple : le service IA des histoires est indisponible.', '⚠️');
+        console.warn('Short Story IA indisponible :', error.message);
+    }
 
     const emojiEl = document.getElementById('story-visual-emoji');
     const rawEl = document.getElementById('story-english-raw');
     const lineEl = document.getElementById('story-interactive-line');
-
-    if (emojiEl) emojiEl.textContent = story.emoji || fallbackStory.emoji;
-    if (rawEl) rawEl.textContent = story.english || fallbackStory.english;
-
-    const wordsList = Array.isArray(story.words) && story.words.length ? story.words : fallbackStory.words;
-    if (lineEl) {
-        lineEl.innerHTML = wordsList.map(w =>
-            `<span class="vocab-word" onclick="showBanner('🇫🇷 ${String(w.fr).replace(/'/g, "\\'")}', '💡')">${w.en}</span>`
-        ).join(' ');
-    }
-
-    const cq = story.comprehensionQuestion || fallbackStory.comprehensionQuestion;
-    appState.currentStoryQuestion = cq;
-
     const qBox = document.getElementById('story-comprehension-box');
-    if (qBox && cq) {
-        qBox.innerHTML = `
-            <div class="p-4 rounded-2xl bg-emerald-950/75 border-2 border-amber-300 text-center">
-                <p class="font-game text-lg text-amber-300 mb-3">❓ ${cq.question}</p>
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    ${(cq.options || []).map((opt, idx) => `
-                        <button type="button"
-                            onclick="answerStoryComprehension(${Boolean(opt.isCorrect)}, '${String(cq.topic || 'compréhension').replace(/'/g, "\\'")}')"
-                            class="btn-3d ${idx === 0 ? 'btn-emerald' : 'btn-orange'} py-3 px-4 text-base">
-                            ${opt.label}
-                        </button>
-                    `).join('')}
-                </div>
-            </div>
-        `;
+
+    if (emojiEl) emojiEl.textContent = story.emoji || '📖';
+    if (rawEl) rawEl.textContent = story.english || '';
+
+    if (lineEl) {
+        lineEl.replaceChildren();
+        const wordsList = Array.isArray(story.words) ? story.words : [];
+        wordsList.forEach((word, index) => {
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.className = 'vocab-word';
+            button.textContent = word.en || '';
+            button.addEventListener('click', () => {
+                showBanner(`💡 ${word.translation || word.fr || ''}`, '📘');
+            });
+            lineEl.appendChild(button);
+            if (index < wordsList.length - 1) lineEl.appendChild(document.createTextNode(' '));
+        });
     }
 
-    speakPreview(story.english || fallbackStory.english);
+    const questions = Array.isArray(story.comprehensionQuestions) && story.comprehensionQuestions.length
+        ? story.comprehensionQuestions
+        : (story.comprehensionQuestion ? [story.comprehensionQuestion] : fallbackStory.comprehensionQuestions);
+
+    appState.currentStoryQuestions = questions;
+    appState.currentStoryQuestion = questions[0] || null;
+
+    if (qBox) {
+        qBox.replaceChildren();
+        questions.forEach((question, questionIndex) => {
+            const card = document.createElement('div');
+            card.className = 'p-4 rounded-2xl bg-emerald-950/75 border-2 border-amber-300 text-center mb-3';
+
+            const title = document.createElement('p');
+            title.className = 'font-game text-lg text-amber-300 mb-3';
+            title.textContent = `Question ${questionIndex + 1} : ${question.question || ''}`;
+            card.appendChild(title);
+
+            const optionsGrid = document.createElement('div');
+            optionsGrid.className = 'grid grid-cols-1 sm:grid-cols-3 gap-3';
+
+            (question.options || []).forEach((option, optionIndex) => {
+                const button = document.createElement('button');
+                button.type = 'button';
+                button.className = `btn-3d ${optionIndex % 2 === 0 ? 'btn-emerald' : 'btn-orange'} py-3 px-4 text-base`;
+                button.textContent = option.label || '';
+                button.addEventListener('click', () => {
+                    if (button.disabled) return;
+                    optionsGrid.querySelectorAll('button').forEach(item => {
+                        item.disabled = true;
+                    });
+                    answerStoryComprehension(
+                        option.isCorrect === true,
+                        question.topic || 'reading comprehension',
+                        question.explanation || ''
+                    );
+                });
+                optionsGrid.appendChild(button);
+            });
+
+            card.appendChild(optionsGrid);
+            qBox.appendChild(card);
+        });
+    }
+
+    if (generatedByAI) {
+        speakPreview(story.english || '');
+        showBanner('Nouvelle histoire créée par Lumi !', '📖');
+    } else {
+        speakPreview(story.english || '');
+    }
 }
 
-function answerStoryComprehension(isCorrect, topic = 'compréhension') {
+function answerStoryComprehension(isCorrect, topic = 'compréhension', explanation = '') {
     updateDailyStreakOnInteraction(false);
+
     if (isCorrect) {
         appState.stars += 2;
         appState.coins += 15;
@@ -854,127 +1111,274 @@ function answerStoryComprehension(isCorrect, topic = 'compréhension') {
             appState.weakTopics.push(topic);
         }
         syncProgress();
-        showBanner('Relis bien l’histoire et réessaie ! 💡', '🔍');
+        showBanner(explanation || 'Relis bien l’histoire et réessaie ! 💡', '🔍');
     }
 }
 
-const lumiConversationHistory = [];
 
-function prepareOralPromptForWorld(world) {
+
+async function prepareOralPromptForWorld(world) {
     const promptEl = document.getElementById('oral-prompt');
-    const mascotEl = document.getElementById('lumi-mascot-large');
-    if (mascotEl) mascotEl.classList.add('text-9xl', 'scale-110', 'transition-transform');
-    if (promptEl && world) {
-        promptEl.textContent = `"Welcome to ${world.title}! Let's speak in English!"`;
+    const statusEl = document.getElementById('lumi-topic-status');
+    const replyEl = document.getElementById('lumi-reply');
+    const talkButton = document.getElementById('btn-lumi-talk');
+    if (!world || !promptEl) return;
+
+    if (typeof stopLumiVoice === 'function') stopLumiVoice();
+    window.__curioFunLumiContext = null;
+    if (talkButton) talkButton.disabled = true;
+    promptEl.textContent = 'Lumi prépare ton activité orale...';
+    if (replyEl) {
+        replyEl.textContent = '';
+        replyEl.classList.add('hidden');
     }
-}
+    if (statusEl) statusEl.textContent = 'Chargement de ton objectif Speaking...';
 
-function updateSpeechBubbleNearLumi(spokenText, lumiReply) {
-    const promptEl = document.getElementById('oral-prompt');
-    let bubbleEl = document.getElementById('lumi-speech-bubble');
-
-    if (!bubbleEl && promptEl && promptEl.parentElement) {
-        bubbleEl = document.createElement('div');
-        bubbleEl.id = 'lumi-speech-bubble';
-        bubbleEl.className = 'mt-3 inline-block px-5 py-2.5 rounded-3xl bg-amber-100 text-emerald-950 font-game font-bold text-lg border-3 border-amber-400 shadow-lg';
-        promptEl.parentElement.appendChild(bubbleEl);
+    if (!authState || !authState.token || authState.role !== 'child') {
+        promptEl.textContent = 'Connecte-toi avec ton profil enfant pour pratiquer avec Lumi.';
+        if (statusEl) statusEl.textContent = 'Une session enfant sécurisée est nécessaire.';
+        return;
     }
-    if (bubbleEl) bubbleEl.textContent = `🗣️ ${appState.username} : "${spokenText}"`;
-    if (promptEl) promptEl.textContent = lumiReply;
-}
-
-async function requestLumiGroqReply(message) {
-    if (typeof APP_CONFIG === 'undefined' || !APP_CONFIG.backendBaseUrl || !APP_CONFIG.endpoints?.lumiChat) {
-        throw new Error("Backend Lumi non configuré. Lance le backend local.");
-    }
-
-    const headers = { 'Content-Type': 'application/json' };
-    if (typeof authState !== 'undefined' && authState.token) {
-        headers.Authorization = `Bearer ${authState.token}`;
-    }
-
-    const response = await fetch(`${APP_CONFIG.backendBaseUrl}${APP_CONFIG.endpoints.lumiChat}`, {
-        method: 'POST',
-        headers,
-        body: JSON.stringify({
-            message,
-            history: lumiConversationHistory.slice(-8)
-        })
-    });
-
-    const data = await response.json().catch(() => ({}));
-    if (!response.ok) {
-        throw new Error(data.message || `Erreur Lumi API (${response.status})`);
-    }
-    if (typeof data.reply !== 'string' || !data.reply.trim()) {
-        throw new Error("Lumi a envoyé une réponse vide.");
-    }
-
-    lumiConversationHistory.push(
-        { role: 'user', content: message },
-        { role: 'assistant', content: data.reply.trim() }
-    );
-    if (lumiConversationHistory.length > 8) {
-        lumiConversationHistory.splice(0, lumiConversationHistory.length - 8);
-    }
-    return data.reply.trim();
-}
-
-function startOralVoiceExchange() {
-    updateDailyStreakOnInteraction(false);
-
-    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-    const promptEl = document.getElementById('oral-prompt');
-    const mascotEl = document.getElementById('lumi-mascot-large');
-    if (mascotEl) mascotEl.classList.add('text-9xl', 'scale-110', 'transition-transform');
-
-    if (!SpeechRecognition) {
-        if (promptEl) promptEl.textContent = "La reconnaissance vocale n'est pas disponible. Utilise Google Chrome et autorise le microphone.";
-        showBanner("Microphone non pris en charge", "🎙️");
+    if (typeof getLumiTopics !== 'function') {
+        promptEl.textContent = 'Le service oral de Lumi est indisponible.';
+        if (statusEl) statusEl.textContent = 'Client API non chargé.';
         return;
     }
 
     try {
-        const recognition = new SpeechRecognition();
-        recognition.lang = 'en-US';
-        recognition.interimResults = false;
-        recognition.maxAlternatives = 1;
+        const response = await getLumiTopics();
+        if (document.getElementById('view-oral')?.classList.contains('hidden')) return;
 
-        recognition.onstart = () => {
-            if (promptEl) promptEl.textContent = "I'm listening... Speak in English!";
-            showBanner("Lumi t'écoute !", "🎙️");
+        const speakingTopic = Array.isArray(response.topics)
+            ? response.topics.find(item => item.worldId === world.key)
+            : null;
+        if (!speakingTopic || !Array.isArray(speakingTopic.prompts) || !speakingTopic.prompts.length) {
+            throw new Error('Aucun objectif oral disponible pour ce monde et ce niveau.');
+        }
+
+        window.__curioFunLumiContext = {
+            worldId: speakingTopic.worldId,
+            topic: speakingTopic.topic,
+            theme: speakingTopic.theme,
+            level: speakingTopic.level,
+            cefr: speakingTopic.cefr,
+            speakingObjectiveId: speakingTopic.speakingObjectiveId,
+            currentPrompt: speakingTopic.prompts[0]
         };
+        promptEl.textContent = speakingTopic.prompts[0];
+        if (statusEl) {
+            statusEl.textContent = speakingTopic.theme + ' · ' + speakingTopic.cefr +
+                ' · Objectif oral facultatif';
+        }
+        if (talkButton) talkButton.disabled = false;
+    } catch (error) {
+        promptEl.textContent = 'Lumi ne peut pas charger cette activité pour le moment.';
+        if (statusEl) statusEl.textContent = error.message || 'Vérifie la connexion au backend.';
+        showBanner('Impossible de charger les questions orales de ce monde.', '⚠️');
+    }
+}
 
-        recognition.onresult = async (event) => {
-            const spoken = event.results?.[0]?.[0]?.transcript?.trim();
-            if (!spoken) {
-                if (promptEl) promptEl.textContent = "I didn't hear you. Please try again!";
-                return;
+function updateSpeechBubbleNearLumi(spokenText, lumiReply) {
+    const bubbleEl = document.getElementById('lumi-speech-bubble');
+    const promptEl = document.getElementById('oral-prompt');
+    const replyEl = document.getElementById('lumi-reply');
+
+    if (bubbleEl) {
+        bubbleEl.textContent = spokenText ? '🗣️ Tu as dit : "' + spokenText + '"' : '';
+        bubbleEl.classList.toggle('hidden', !spokenText);
+    }
+    if (replyEl) {
+        replyEl.textContent = lumiReply || '';
+        replyEl.classList.toggle('hidden', !lumiReply);
+    }
+    if (promptEl && window.__curioFunLumiContext) {
+        promptEl.textContent = window.__curioFunLumiContext.currentPrompt;
+    }
+}
+
+function looksLikePrivateChildData(value) {
+    const text = String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    const patterns = [
+        /https?:\/\/|www\./i,
+        /\b[\w.+-]+@[\w.-]+\.[a-z]{2,}\b/i,
+        /(?:^|\D)\+?\d[\d\s().-]{7,}\d(?:$|\D)/,
+        /\b(?:my|our)\s+(?:full\s+)?name\s+is\s+[\p{L}][\p{L}'-]+\s+[\p{L}][\p{L}'-]+\b/iu,
+        /\b(?:my|our)\s+(?:home\s+)?address\s+is\b|\b(?:i live at|we live at|my street is|my postcode is|my zip code is|my home address is)\b/i,
+        /\b(?:mon nom complet est|mon adresse est|mon domicile est|j'habite au|je vis au|mon numero de telephone est|mon mot de passe est|mon code pin est)\b/i,
+        /\b(?:mi nombre completo es|mi direccion es|mi numero de telefono es|mi contrasena es|mi escuela es)\b/i,
+        /\b(?:password|passcode|pin code|my pin is|credit card|bank account|social security|passport number|medical diagnosis|medical condition|my medication|mot de passe|code pin|carte bancaire|numero de passeport|diagnostic medical)\b/i,
+        /\b\d{1,5}\s+(?:rue|avenue|boulevard|route|impasse|calle|carrera)\s+[a-z][\w'-]*(?:\s+[a-z][\w'-]*){0,3}\b|\b\d{1,5}\s+[a-z][\w'-]*(?:\s+[a-z][\w'-]*){0,3}\s+(?:street|st|road|rd|avenue|ave|lane|ln|boulevard|blvd)\b/i
+    ];
+    return patterns.some(pattern => pattern.test(text));
+}
+
+async function startOralVoiceExchange() {
+    const oralView = document.getElementById('view-oral');
+    const talkButton = document.getElementById('btn-lumi-talk');
+    const statusEl = document.getElementById('lumi-topic-status');
+    const context = window.__curioFunLumiContext;
+
+    if (!oralView || oralView.classList.contains('hidden')) return;
+    if (!authState || !authState.token || authState.role !== 'child') {
+        showBanner('Connecte-toi avec ton profil enfant pour parler avec Lumi.', '🔐');
+        return;
+    }
+    if (!context || !context.topic || !context.currentPrompt) {
+        showBanner('Lumi doit d’abord charger la question de ce monde.', '⚠️');
+        return;
+    }
+    if (window.__lumiPracticeBusy || window.__curioFunLumiRecognition) {
+        showBanner('Lumi écoute ou prépare déjà une réponse. Patiente un instant.', '⏳');
+        return;
+    }
+
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SpeechRecognition) {
+        showBanner('La reconnaissance vocale n’est pas disponible sur ce navigateur ou cet appareil.', '⚠️');
+        return;
+    }
+    const isLocalhost = window.location &&
+        ['localhost', '127.0.0.1'].includes(window.location.hostname);
+    if (!window.isSecureContext && !isLocalhost) {
+        showBanner('Le microphone nécessite une page HTTPS sécurisée.', '⚠️');
+        return;
+    }
+    if (typeof practiceWithLumi !== 'function') {
+        showBanner('Le service de pratique orale n’est pas chargé.', '⚠️');
+        return;
+    }
+
+    const recognition = new SpeechRecognition();
+    window.__curioFunLumiRecognition = recognition;
+    window.__lumiPracticeBusy = true;
+    window.__lumiRecognitionSubmitting = false;
+    if (talkButton) talkButton.disabled = true;
+    if (statusEl) statusEl.textContent = 'Lumi t’écoute. Réponds à la question en anglais.';
+
+    recognition.lang = 'en-US';
+    recognition.interimResults = false;
+    recognition.maxAlternatives = 1;
+    recognition.continuous = false;
+
+    const releaseMicrophone = () => {
+        if (window.__curioFunLumiRecognition === recognition) {
+            window.__curioFunLumiRecognition = null;
+        }
+    };
+    const resetBusy = () => {
+        window.__lumiPracticeBusy = false;
+        window.__lumiRecognitionSubmitting = false;
+        if (talkButton) talkButton.disabled = false;
+    };
+
+    recognition.onstart = () => {
+        showBanner('🎙️ Lumi t’écoute. Réponds en anglais !', '🎙️');
+    };
+
+    recognition.onresult = async event => {
+        const transcript = String(event.results?.[0]?.[0]?.transcript || '').trim();
+        window.__lumiRecognitionSubmitting = true;
+        try { recognition.stop(); } catch (error) {}
+        releaseMicrophone();
+
+        if (!transcript) {
+            if (statusEl) statusEl.textContent = 'Aucune parole reconnue. Réessaie.';
+            showBanner('Je n’ai pas entendu de réponse. Réessaie.', '🎙️');
+            resetBusy();
+            return;
+        }
+        if (looksLikePrivateChildData(transcript)) {
+            if (statusEl) statusEl.textContent = 'Informations personnelles détectées : elles ne seront pas envoyées.';
+            updateSpeechBubbleNearLumi('', 'Gardons tes informations privées. Répondons seulement à la question de l’exercice.');
+            showBanner('Pour ta sécurité, ne partage pas tes informations personnelles avec Lumi.', '🔒');
+            resetBusy();
+            return;
+        }
+        if (oralView.classList.contains('hidden')) {
+            resetBusy();
+            return;
+        }
+
+        if (statusEl) statusEl.textContent = 'Lumi réfléchit à ta réponse...';
+        updateSpeechBubbleNearLumi(transcript, '');
+        const controller = new AbortController();
+        window.__lumiPracticeAbortController = controller;
+
+        try {
+            const result = await practiceWithLumi({
+                topic: context.topic,
+                currentPrompt: context.currentPrompt,
+                transcript,
+                helperLanguage: authState.helperLanguage || 'fr'
+            }, controller.signal);
+
+            if (result.worldId !== context.worldId ||
+                result.speakingObjectiveId !== context.speakingObjectiveId) {
+                throw new Error('La réponse reçue ne correspond pas à ton objectif oral.');
             }
 
-            updateSpeechBubbleNearLumi(spoken, "Lumi réfléchit... ✨");
-            try {
-                const reply = await requestLumiGroqReply(spoken);
-                updateSpeechBubbleNearLumi(spoken, reply);
-                speakPreview(reply);
-            } catch (error) {
-                if (promptEl) promptEl.textContent = "Je n'arrive pas à joindre Lumi pour le moment. Vérifie que le backend et Groq fonctionnent.";
-                showBanner(error.message || "Lumi est momentanément indisponible.", "⚠️");
+            context.currentPrompt = result.nextQuestion || context.currentPrompt;
+            const oralReply = [result.reply, result.explanation]
+                .filter(Boolean)
+                .join(' ');
+            updateSpeechBubbleNearLumi(transcript, oralReply);
+            const promptEl = document.getElementById('oral-prompt');
+            if (promptEl) promptEl.textContent = context.currentPrompt;
+
+            if (result.correctedSentence) {
+                showBanner('💡 ' + result.correctedSentence, '💡');
             }
-        };
+            if (!oralView.classList.contains('hidden')) {
+                speakPreview([result.reply, context.currentPrompt].filter(Boolean).join(' '));
+            }
+            if (statusEl) {
+                statusEl.textContent = result.feedbackType === 'redirect'
+                    ? 'Restons sur cette question. Tu peux réessayer.'
+                    : 'Très bien ! Tu peux continuer à parler avec Lumi.';
+            }
+        } catch (error) {
+            if (controller.signal.aborted) return;
+            if (!oralView.classList.contains('hidden')) {
+                updateSpeechBubbleNearLumi('', 'Lumi ne peut pas répondre maintenant. Réessaie dans un instant.');
+            }
+            showBanner(error.message || 'Le service Lumi est indisponible.', '⚠️');
+            if (statusEl) statusEl.textContent = 'Connexion indisponible. Réessaie.';
+        } finally {
+            if (window.__lumiPracticeAbortController === controller) {
+                window.__lumiPracticeAbortController = null;
+            }
+            resetBusy();
+        }
+    };
 
-        recognition.onerror = (event) => {
-            const message = event.error === 'not-allowed'
-                ? "Autorise le microphone dans les paramètres du navigateur."
-                : "Je n'ai pas bien entendu. Réessaie, s'il te plaît.";
-            if (promptEl) promptEl.textContent = message;
-            showBanner(message, "🎙️");
+    recognition.onerror = event => {
+        releaseMicrophone();
+        const messages = {
+            'not-allowed': 'Autorise le microphone dans les paramètres du navigateur.',
+            'service-not-allowed': 'Le service de reconnaissance vocale est bloqué.',
+            'no-speech': 'Aucune parole détectée. Essaie encore.',
+            'audio-capture': 'Aucun microphone détecté sur cet appareil.',
+            'network': 'La reconnaissance vocale rencontre un problème réseau.',
+            'aborted': 'Écoute arrêtée.'
         };
+        if (event.error !== 'aborted') {
+            showBanner(messages[event.error] || 'Erreur microphone : ' + event.error, '⚠️');
+            if (statusEl) statusEl.textContent = messages[event.error] || 'Erreur microphone.';
+        }
+        if (!window.__lumiRecognitionSubmitting) resetBusy();
+    };
 
+    recognition.onend = () => {
+        releaseMicrophone();
+        if (!window.__lumiRecognitionSubmitting) resetBusy();
+    };
+
+    try {
         recognition.start();
     } catch (error) {
-        if (promptEl) promptEl.textContent = "Impossible de démarrer le microphone. Réessaie.";
-        showBanner("Microphone indisponible", "⚠️");
+        releaseMicrophone();
+        resetBusy();
+        showBanner('Impossible de démarrer le microphone. Vérifie ses autorisations.', '⚠️');
     }
 }
 
@@ -1038,6 +1442,27 @@ document.addEventListener('DOMContentLoaded', function () {
 
     if (typeof authState !== 'undefined' && authState.isAuthenticated && authState.username) {
         appState.username = authState.username;
+    }
+
+    // Restaurer l'espace correspondant à la session chargée.
+    const initialRole = (typeof authState !== 'undefined' && authState.role === 'parent')
+        ? 'parent'
+        : 'child';
+    appState.role = initialRole;
+
+    const childAuthFields = document.getElementById('child-auth-fields');
+    const parentAuthFields = document.getElementById('parent-auth-fields');
+    const startAdventureButton = document.getElementById('start-adventure-btn');
+    const parentControls = document.getElementById('parent-auth-controls');
+    const parentChildFields = document.getElementById('parent-child-create-fields');
+
+    if (childAuthFields) childAuthFields.classList.toggle('hidden', initialRole !== 'child');
+    if (parentAuthFields) parentAuthFields.classList.toggle('hidden', initialRole !== 'parent');
+    if (startAdventureButton) startAdventureButton.classList.toggle('hidden', initialRole !== 'child');
+
+    if (initialRole === 'parent' && authState.isAuthenticated) {
+        if (parentControls) parentControls.classList.add('hidden');
+        if (parentChildFields) parentChildFields.classList.remove('hidden');
     }
 
     updateDailyStreakOnInteraction(false);
