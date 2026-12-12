@@ -1,2 +1,8 @@
 
 .DS_Store
+
+# CurioFun local backend files
+BACKEND/.env
+BACKEND/.env.*
+!BACKEND/.env.example
+BACKEND/node_modules/
