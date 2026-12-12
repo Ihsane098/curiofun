@@ -1,9 +1,9 @@
 /* CurioFun — configuration unique du frontend */
 const isLocalFrontend = ['localhost', '127.0.0.1'].includes(window.location.hostname);
+// En production, l'URL publique doit être fournie explicitement avant le chargement
+// de config.js via window.CURIOFUN_API_BASE_URL. Aucun tunnel temporaire n'est imposé.
 const configuredBackendUrl = window.CURIOFUN_API_BASE_URL ||
-    (isLocalFrontend
-        ? 'http://localhost:3000'
-        : 'https://7tkk07xt-3000.uks1.devtunnels.ms');
+    (isLocalFrontend ? 'http://localhost:3000' : '');
 
 const APP_CONFIG = Object.freeze({
     appName: 'CurioFun',
