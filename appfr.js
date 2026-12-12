@@ -430,7 +430,7 @@ function renderInteractiveAdventureMap() {
     const nodesHtml = mapWorldsConfig.map((world, index) => {
         const serverWorld = (appState.worlds || []).find(item => item.id === world.key);
         const status = serverWorld?.status || 'locked';
-        const isUnlocked = status === 'unlocked' || status === 'completed';
+        const isUnlocked = ['unlocked', 'in_progress', 'completed'].includes(status);
         const isCompleted = status === 'completed';
         return '<button type="button" ' + (isUnlocked ? 'onclick="openWorld(' + world.id + ')"' : 'disabled') +
             ' class="relative z-10 flex flex-col items-center p-3 rounded-2xl border-2 text-center ' +
@@ -583,7 +583,7 @@ function renderWorldCards() {
     grid.innerHTML = mapWorldsConfig.map((world, index) => {
         const serverWorld = (appState.worlds || []).find(item => item.id === world.key);
         const status = serverWorld?.status || 'locked';
-        const unlocked = status === 'unlocked' || status === 'completed';
+        const unlocked = ['unlocked', 'in_progress', 'completed'].includes(status);
         const completed = status === 'completed';
         const mastery = Math.max(0, Math.min(100, Number(serverWorld?.mastery || 0)));
         return '<article class="world-card rounded-3xl border-4 p-4 shadow-xl text-center ' + (unlocked ? 'is-unlocked' : 'is-locked') + '">' +
@@ -622,10 +622,10 @@ async function openWorld(worldId) {
     document.body.setAttribute('data-world', world.key);
     renderWorldHub(world);
     switchView('view-world-hub');
+    await refreshCurrentWorldProgress(world);
 }
 
 function renderWorldHub(world) {
-    const state = (appState.worlds || []).find(item => item.id === world.key);
     const title = document.getElementById('hub-world-title');
     const description = document.getElementById('hub-world-description');
     const kicker = document.getElementById('hub-world-kicker');
@@ -633,12 +633,34 @@ function renderWorldHub(world) {
     if (title) title.textContent = world.icon + ' ' + world.title;
     if (description) description.textContent = world.summary + ' Choisis ton activité !';
     if (kicker) kicker.textContent = 'Monde ' + world.badge + ' • ' + world.topic;
-    if (progress) {
-        const mastery = Math.max(0, Math.min(100, Number(state?.mastery || 0)));
-        progress.innerHTML = '<div class="flex justify-between text-sm font-bold mb-2"><span>Maîtrise du monde</span><span>' + mastery + '%</span></div><div class="h-3 rounded-full bg-slate-200 overflow-hidden"><div class="h-full rounded-full bg-emerald-500" style="width:' + mastery + '%"></div></div>';
-    }
+    if (progress) progress.textContent = 'Chargement de ta progression…';
     const lumi = document.getElementById('hub-lumi-card');
     if (lumi) lumi.innerHTML = '<div class="rounded-2xl bg-amber-50 border-2 border-amber-200 p-4 flex items-center gap-3"><span class="text-4xl">🐉</span><p class="text-slate-800"><strong>Lumi :</strong> Prêt(e) à explorer ' + escapeHtml(world.title) + ' ? Tu peux apprendre, lire, parler et jouer !</p></div>';
+}
+
+async function refreshCurrentWorldProgress(world) {
+    const progress = document.getElementById('hub-world-progress');
+    try {
+        const data = await learningApi.getWorldProgress(world.key);
+        appState.currentWorldProgress = data.world || null;
+        const mastery = Math.max(0, Math.min(100, Number(data.world?.mastery || 0)));
+        const canComplete = data.world?.canComplete === true;
+        const objectives = Array.isArray(data.objectives) ? data.objectives : [];
+        if (progress) {
+            progress.innerHTML =
+                '<div class="flex justify-between text-sm font-bold mb-2"><span>Maîtrise du monde</span><span>' + mastery + '%</span></div>' +
+                '<div class="h-3 rounded-full bg-slate-200 overflow-hidden"><div class="h-full rounded-full bg-emerald-500" style="width:' + mastery + '%"></div></div>' +
+                (objectives.length ? '<div class="grid sm:grid-cols-2 gap-2 mt-3">' + objectives.map(item =>
+                    '<div class="rounded-lg bg-white/80 border p-2 text-sm"><strong>' + escapeHtml(item.title || item.name || item.objectiveId || 'Objectif') + '</strong><span class="block">' + (item.mastered ? '✅ Maîtrisé' : '📘 À travailler') + '</span></div>'
+                ).join('') + '</div>' : '') +
+                (canComplete ? '<button type="button" class="cta-primary w-full p-3 rounded-xl font-bold mt-4" onclick="completeCurrentMapWorld()">Valider ce monde et continuer 🎉</button>' :
+                    '<p class="text-sm text-slate-600 mt-3">Continue tes activités pour maîtriser les objectifs obligatoires.</p>');
+        }
+        return data;
+    } catch (error) {
+        if (progress) progress.textContent = error.message;
+        return null;
+    }
 }
 
 async function openWorldActivity(activity) {
@@ -738,10 +760,17 @@ async function completeCurrentMapWorld() {
     const world = mapWorldsConfig.find(item => item.id === appState.activeWorldId);
     if (!world) return;
     try {
+        const progress = await learningApi.getWorldProgress(world.key);
+        if (progress.world?.canComplete !== true) {
+            showBanner('Il reste des objectifs obligatoires à maîtriser.', '📘');
+            await refreshCurrentWorldProgress(world);
+            return;
+        }
         const result = await learningApi.completeWorld(world.key);
         await refreshWorldsFromServer();
         if (result.nextWorldId) showBanner('Nouveau monde débloqué ! 🎉', '🌟');
         else showBanner(result.message || 'Le serveur a vérifié ta progression.', '🏆');
+        await refreshCurrentWorldProgress(world);
     } catch (error) { showBanner(error.message, '⚠️'); }
 }
 
@@ -831,7 +860,7 @@ function speakPreview(text) {
 }
 
 // Short story générée par Groq + question de compréhension cohérente avec l'histoire
-async function renderInteractiveStoryText(storyText, vocabulary) {
+function renderInteractiveStoryText(storyText, vocabulary) {
     const words = Array.isArray(vocabulary) ? vocabulary : [];
     const parts = String(storyText || '').split(/(\s+)/);
     return parts.map(part => {
@@ -984,18 +1013,7 @@ document.addEventListener('DOMContentLoaded', async function () {
     renderInteractiveAdventureMap();
     renderWorldCards();
     if (authState.isAuthenticated && authState.role === 'child') {
-        appState.username = authState.username;
-        appState.avatar = authState.child?.avatar || appState.avatar;
-        appState.level = authState.child?.englishLevel || appState.level;
-        authState.hasTakenTest = Boolean(authState.child?.has_taken_test);
-        updateTopBar();
-        if (authState.hasTakenTest) {
-            await syncProgress();
-            await refreshWorldsFromServer();
-            switchView('view-map');
-        } else {
-            await loadPlacementQuestions();
-            switchView('view-placement');
-        }
+        await continueChildJourney({ child: authState.child });
+        if (authState.hasTakenTest) await syncProgress();
     }
 });
