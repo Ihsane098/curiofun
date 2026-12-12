@@ -6,6 +6,7 @@ class ApiError extends Error {
         this.status = status;
         this.code = payload?.code || null;
         this.payload = payload;
+        this.retryAfterMs = payload?.retryAfterMs ?? null;
     }
 }
 
@@ -52,15 +53,34 @@ async function apiRequest(path, options = {}) {
 
         if (response.status === 401 && auth) {
             if (typeof clearAuthSession === 'function') clearAuthSession();
-            throw new ApiError(data.message || 'Session expirée. Reconnecte-toi.', 401, data);
+            if (typeof switchView === 'function') switchView('view-intro');
+            throw new ApiError('Ta session a expiré. Reconnecte-toi pour continuer.', 401, data);
         }
 
         if (!response.ok) {
-            throw new ApiError(
-                data.message || data.error || ('Erreur serveur (' + response.status + ').'),
-                response.status,
-                data
-            );
+            const retryHeader = response.headers.get('Retry-After');
+            let retryAfterMs = null;
+            if (retryHeader) {
+                const seconds = Number(retryHeader);
+                if (Number.isFinite(seconds) && seconds >= 0) {
+                    retryAfterMs = seconds * 1000;
+                } else {
+                    const retryDate = Date.parse(retryHeader);
+                    if (Number.isFinite(retryDate)) retryAfterMs = Math.max(0, retryDate - Date.now());
+                }
+            }
+
+            let message = data.message || data.error || ('Erreur serveur (' + response.status + ').');
+            if (response.status === 429) {
+                const waitSeconds = retryAfterMs === null ? null : Math.ceil(retryAfterMs / 1000);
+                message = waitSeconds
+                    ? 'Trop de demandes en peu de temps. Réessaie dans environ ' + waitSeconds + ' seconde(s).'
+                    : 'Trop de demandes en peu de temps. Patiente un instant avant de réessayer.';
+            } else if (response.status === 502 || response.status === 503) {
+                message = 'Le service est temporairement indisponible. Tes réponses restent à l’écran : réessaie manuellement dans un instant.';
+            }
+
+            throw new ApiError(message, response.status, { ...data, retryAfterMs });
         }
         return data;
     } catch (error) {
