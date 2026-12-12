@@ -189,6 +189,7 @@ body[data-world="chateau-nuages"] #view-story .story-scene{background:linear-gra
             <button type="button" onclick="switchView('view-story')" class="tile-peach border px-3 py-1.5 rounded-xl font-bold text-xs sm:text-sm">📖 Story</button>
             <button type="button" onclick="switchView('view-oral')" class="tile-berry border px-3 py-1.5 rounded-xl font-bold text-xs sm:text-sm">🎙️ Lumi</button>
             <button type="button" onclick="switchView('view-games')" class="tile-sun border px-3 py-1.5 rounded-xl font-bold text-xs sm:text-sm">🎮 Jeux</button>
+            <button type="button" onclick="openParentDashboard()" class="tile-peach border px-3 py-1.5 rounded-xl font-bold text-xs sm:text-sm">👨‍👩‍👧 Espace Parent</button>
         </div>
     </header>
 
@@ -442,6 +443,32 @@ body[data-world="chateau-nuages"] #view-story .story-scene{background:linear-gra
             <div class="surface-card p-6 sm:p-8 text-center">
                 <h2 class="text-3xl sm:text-4xl font-game font-bold text-slate-900 mb-5">🎮 Mini-Jeux Magiques</h2>
                 <div id="mini-memory-grid" class="grid grid-cols-2 sm:grid-cols-4 gap-3 max-w-xl mx-auto"></div>
+            </div>
+        </section>
+
+
+        <!-- Tableau de bord parent : données lues avec le JWT parent -->
+        <section id="view-parent-dashboard" class="hidden w-full max-w-6xl mx-auto">
+            <div class="surface-card p-5 sm:p-8">
+                <div class="flex flex-wrap items-center justify-between gap-3 mb-6">
+                    <div>
+                        <span class="inline-flex bg-orange-100 text-orange-800 border border-orange-200 rounded-full px-3 py-1 text-xs font-extrabold mb-2">ESPACE PARENT</span>
+                        <h1 class="font-game text-3xl sm:text-4xl text-sky-950">Le tableau de bord familial ✨</h1>
+                        <p class="text-slate-600 mt-1">Suis les progrès de ton enfant et découvre ses réussites.</p>
+                    </div>
+                    <button type="button" onclick="logoutUser()" class="tile-peach border-2 px-4 py-2 rounded-xl font-bold">Déconnexion</button>
+                </div>
+                <div class="flex flex-col sm:flex-row gap-3 items-stretch sm:items-end mb-5">
+                    <label class="flex-1 text-sm font-extrabold text-slate-700">Profil enfant
+                        <select id="parent-dashboard-child-select" onchange="loadParentDashboard(this.value)" class="block w-full mt-1 p-3 rounded-xl border-2 border-sky-200 bg-white text-slate-900">
+                            <option value="">Chargement des profils…</option>
+                        </select>
+                    </label>
+                    <button type="button" onclick="openParentDashboard()" class="tile-sky border-2 px-5 py-3 rounded-xl font-bold">↻ Actualiser</button>
+                </div>
+                <div id="parent-dashboard-content" aria-live="polite">
+                    <div class="text-center p-8 text-slate-500">Sélectionne un profil enfant pour afficher sa progression.</div>
+                </div>
             </div>
         </section>
 
