@@ -38,7 +38,7 @@ Rendre le parcours enfant et parent entièrement fonctionnel en adaptant le fron
 - [ ] Respecter les identifiants numériques de questions et d'options retournés par le backend.
 - [ ] Envoyer exactement 5 réponses pour un exercice et 3 pour une histoire.
 - [ ] Générer une seule `attemptKey` par tentative et la conserver lors d'une reprise réseau.
-- [ ] Permettre de reprendre un contenu existant via `GET /api/learning/contents/:contentId`; éviter une nouvelle génération IA inutile.
+- [x] Permettre de reprendre un contenu existant via `GET /api/learning/contents/:contentId`; éviter une nouvelle génération IA inutile.
 
 ### Phase 4 — Corrections, progression adaptative et Lumi (P1)
 - [ ] Après soumission, afficher les corrections `answers` et leurs explications.
@@ -46,7 +46,7 @@ Rendre le parcours enfant et parent entièrement fonctionnel en adaptant le fron
 - [x] Utiliser `helpSuggestions` pour proposer une aide volontaire.
 - [x] Appeler `POST /api/lumi/explanation` uniquement après clic de l'enfant.
 - [x] Corriger le mini-exercice avec `POST /api/lumi/explanation/check`.
-- [ ] Utiliser `GET /api/learning/worlds/:worldId/plan` pour présenter les objectifs prioritaires.
+- [x] Utiliser `GET /api/learning/worlds/:worldId/plan` pour présenter les objectifs prioritaires.
 
 ### Phase 5 — Déblocage des mondes (P1)
 - [x] Lire `canComplete` dans la progression renvoyée par le serveur.
