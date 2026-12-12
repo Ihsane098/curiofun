@@ -290,23 +290,40 @@ async function startAdventureFlow() {
 async function continueChildJourney(sessionData = {}) {
     const child = sessionData.child || authState.child || {};
     appState.username = child.nickname || authState.username || 'Explorer';
-    appState.avatar = child.avatar || '👧🏽';
     appState.level = child.englishLevel || 'Starter';
     authState.hasTakenTest = Boolean(child.has_taken_test);
+
+    let preferences = null;
+    try {
+        preferences = await learningApi.getPreferences();
+    } catch (error) {
+        if (error.status !== 404) showBanner(error.message, '⚠️');
+    }
+
+    appState.avatar = preferences?.avatar || child.avatar || '👧🏽';
+    appState.pet = preferences?.pet || 'Sparky';
     updateTopBar();
-    // Parcours obligatoire : avatar d'abord, puis test de niveau.
-    if (!child.avatar || child.avatar === 'lumi') {
+
+    const nextStep = preferences?.nextStep || sessionData.nextStep;
+    const profileCompleted = preferences?.profile_completed === true;
+
+    if (nextStep === 'personalization' || (!profileCompleted && authState.hasTakenTest)) {
         switchView('view-avatar');
         return;
     }
-    if (!authState.hasTakenTest) {
+    if (nextStep === 'placement' || !authState.hasTakenTest) {
         await loadPlacementQuestions();
         switchView('view-placement');
         return;
     }
-    await loadExistingPlacementResult();
-    await refreshWorldsFromServer();
-    switchView('view-map');
+    if (nextStep === 'learning' || authState.hasTakenTest) {
+        await loadExistingPlacementResult();
+        await refreshWorldsFromServer();
+        switchView('view-map');
+        return;
+    }
+
+    switchView('view-avatar');
 }
 
 function showChildPicker(children) {
@@ -369,30 +386,41 @@ function renderCharacterAvatars() {
     }).join('');
 }
 
-async function setAvatar(emoji, name, vibe = '') {
+function setAvatar(emoji, name, vibe = '') {
     appState.avatar = emoji;
-    const avatarRecord = AVATAR_CHARACTERS.find(item => item.emoji === emoji);
-    try {
-        if (authState.role === 'child' && authState.child?.id) {
-            await updateChildProfile(authState.child.id, { avatar: avatarRecord?.image || 'lumi' });
-            authState.child.avatar = avatarRecord?.image || 'lumi';
-            saveAuthSession();
-        }
-        updateTopBar(); renderCharacterAvatars(); renderInteractiveAdventureMap();
-        showBanner('Avatar enregistré ! ' + (name || ''), '🌟');
-        // Une fois l'avatar choisi, lancer immédiatement le test obligatoire.
-        if (authState.role === 'child' && authState.isAuthenticated && !authState.hasTakenTest) {
-            await loadPlacementQuestions();
-            switchView('view-placement');
-        }
-    } catch (error) { showBanner(error.message, '⚠️'); }
+    updateTopBar();
+    renderCharacterAvatars();
+    renderInteractiveAdventureMap();
+    showBanner('Avatar choisi ! ' + (name || ''), '🌟');
 }
 
-
 function setPet(petText) {
+    // Choix temporaire en mémoire : la préférence officielle sera enregistrée
+    // avec l'avatar après le test de niveau via PATCH /api/learning/preferences.
     appState.pet = petText;
-    APP_CONFIG.storageKeys.preferences && localStorage.setItem(APP_CONFIG.storageKeys.preferences, JSON.stringify({ pet: petText }));
     showBanner(petText, '🐾');
+}
+
+async function saveAvatarAndContinue() {
+    if (!authState.isAuthenticated || authState.role !== 'child') {
+        showBanner('Connecte-toi avec ton profil enfant.', '🔐');
+        return;
+    }
+    if (authState.hasTakenTest) {
+        try {
+            const avatarRecord = resolveAvatar(appState.avatar);
+            await learningApi.updatePreferences({
+                avatar: avatarRecord.image,
+                pet: appState.pet === 'Pip' ? 'Pip' : 'Sparky'
+            });
+            await continueChildJourney({ child: authState.child });
+        } catch (error) {
+            showBanner(error.message, '⚠️');
+        }
+        return;
+    }
+    await loadPlacementQuestions();
+    switchView('view-placement');
 }
 
 
@@ -496,9 +524,10 @@ async function submitPlacementTest() {
             questionId: q.id,
             studentAnswer: document.querySelector('input[name="placement_' + CSS.escape(String(q.id)) + '"]:checked')?.value || ''
         }));
-        if (answers.length !== 11 || answers.some(answer => !answer.studentAnswer)) {
-            throw new Error('Réponds aux 11 questions avant de valider.');
+        if (answers.length !== PLACEMENT_TEST_QUESTIONS.length || answers.some(answer => !answer.studentAnswer)) {
+            throw new Error('Réponds à toutes les questions avant de valider.');
         }
+        if (answers.length !== 11) throw new Error('Le test reçu du serveur est incomplet. Recharge les questions.');
         const response = await learningApi.evaluatePlacement(answers);
         const result = response.result || response;
         appState.currentPlacementResult = result;
@@ -508,16 +537,24 @@ async function submitPlacementTest() {
         authState.hasTakenTest = Boolean(result.has_taken_test ?? true);
         const feedback = document.getElementById('placement-feedback');
         if (feedback) feedback.textContent = (result.feedback || 'Ton niveau est enregistré !') + ' Tu commenceras dans la Forêt Verte.';
+        const avatarRecord = resolveAvatar(appState.avatar);
+        await learningApi.updatePreferences({
+            avatar: avatarRecord.image,
+            pet: appState.pet === 'Pip' ? 'Pip' : 'Sparky'
+        });
+        authState.child = { ...(authState.child || {}), avatar: avatarRecord.image, has_taken_test: true };
+        authState.hasTakenTest = true;
+        saveAuthSession();
         await loadExistingPlacementResult();
         await refreshWorldsFromServer();
         showBanner('Test terminé ! Bienvenue dans la Forêt Verte 🌲', '🎯');
-        // Le premier monde est le point de départ commun ; le niveau IA
-        // déterminera la difficulté du cours généré à l'intérieur du monde.
+        // Le monde de départ doit être renvoyé comme accessible par le serveur.
         const firstWorld = mapWorldsConfig.find(item => item.id === 1);
-        if (firstWorld && !(appState.worlds || []).some(item => item.id === firstWorld.key)) {
-            appState.worlds = [...(appState.worlds || []), { id: firstWorld.key, status: 'unlocked', mastery: 0 }];
-        }
-        openWorld(1);
+        const serverAllowsFirstWorld = firstWorld && (appState.worlds || []).some(item =>
+            item.id === firstWorld.key && ['unlocked', 'completed'].includes(item.status)
+        );
+        if (serverAllowsFirstWorld) openWorld(1);
+        else switchView('view-map');
     } catch (error) {
         showBanner(error.message, '⚠️');
         if (submitButton) { submitButton.disabled = false; submitButton.textContent = '✨ Analyser mon Niveau avec Lumi'; }
@@ -577,13 +614,10 @@ async function openWorld(worldId) {
     if (!authState.hasTakenTest) return showBanner('Le test de niveau est obligatoire.', '🎯');
     const world = mapWorldsConfig.find(item => item.id === worldId);
     if (!world) return;
-    let state = (appState.worlds || []).find(item => item.id === world.key);
-    // Le monde 1 est toujours ouvert après la validation du test initial.
-    if (!state && worldId === 1 && authState.hasTakenTest) {
-        state = { id: world.key, status: 'unlocked', mastery: 0 };
-        appState.worlds = [...(appState.worlds || []), state];
+    const state = (appState.worlds || []).find(item => item.id === world.key);
+    if (!state || !['unlocked', 'completed'].includes(state.status)) {
+        return showBanner('Ce monde est verrouillé par ta progression.', '🔒');
     }
-    if (!state || !['unlocked', 'completed'].includes(state.status)) return showBanner('Ce monde est verrouillé par ta progression.', '🔒');
     appState.activeWorldId = worldId;
     document.body.setAttribute('data-world', world.key);
     renderWorldHub(world);
@@ -637,11 +671,14 @@ function renderLesson(lesson) {
     const panel = document.getElementById('lesson-content');
     if (!panel) return;
     const vocab = Array.isArray(lesson.vocabulary) ? lesson.vocabulary : [];
+    const examples = Array.isArray(lesson.examples) ? lesson.examples : [];
     panel.innerHTML = '<div class="text-left space-y-4"><div><span class="text-xs font-bold uppercase">Niveau ' + escapeHtml(lesson.level || appState.level) + '</span>' +
         '<h2 class="font-game text-3xl text-slate-900">' + escapeHtml(lesson.title || 'Ton cours') + '</h2></div>' +
+        '<p class="text-slate-800 text-lg">' + escapeHtml(lesson.introduction || '') + '</p>' +
         '<p class="text-slate-800 text-lg">' + escapeHtml(lesson.explanation || '') + '</p>' +
         '<div class="grid sm:grid-cols-2 gap-3">' + vocab.map(item => '<div class="p-3 bg-sky-50 rounded-xl"><b>' + escapeHtml(item.en) + '</b><span class="block text-sm">' + escapeHtml(item.translation) + '</span></div>').join('') + '</div>' +
-        '<div><h3 class="font-bold text-xl">Exemples</h3><ul class="list-disc pl-6">' + (lesson.examples || []).map(example => '<li>' + escapeHtml(example) + '</li>').join('') + '</ul></div>' +
+        '<div><h3 class="font-bold text-xl">Exemples</h3><ul class="list-disc pl-6">' + examples.map(example => '<li>' + escapeHtml(typeof example === 'string' ? example : (example.en || '') + (example.translation ? ' — ' + example.translation : '')) + '</li>').join('') + '</ul></div>' +
+        '<p class="text-slate-700">' + escapeHtml(lesson.summary || '') + '</p>' +
         '<button class="cta-primary w-full p-4 rounded-xl font-bold" onclick="loadExercisesForLesson()">Passer aux exercices ✨</button></div>';
 }
 
@@ -817,17 +854,18 @@ async function generateNewAIStory() {
     if (vocabularyBox) vocabularyBox.textContent = '';
     try {
         const result = await learningApi.getStory(world.key);
-        appState.currentStory = result;
+        const storyWords = Array.isArray(result.words) ? result.words : (Array.isArray(result.vocabulary) ? result.vocabulary : []);
+        appState.currentStory = { ...result, vocabulary: storyWords };
         appState.storyAttemptKey = (crypto.randomUUID ? crypto.randomUUID() : 'story-' + Date.now());
-        const storyText = result.story || result.content || result.text || result.english || '';
+        const storyText = result.english || result.story || result.content || result.text || '';
         const title = document.getElementById('story-title');
         const emoji = document.getElementById('story-visual-emoji');
         if (title) title.textContent = result.title || ('Une aventure dans ' + world.title);
         if (emoji) {
             emoji.innerHTML = '<div class="story-adventure-art"><span class="story-art-tree story-art-tree--left" aria-hidden="true">🌲</span><span class="story-art-book" aria-hidden="true">📖</span><span class="story-art-map" aria-hidden="true">🗺️</span><span class="story-art-tree story-art-tree--right" aria-hidden="true">🌳</span><span class="story-art-path" aria-hidden="true">🍄　🌿　🪵</span></div><p class="story-adventure-caption">Ouvre le livre… et suis la carte vers l’aventure !</p>';
         }
-        if (rawEl) rawEl.innerHTML = renderInteractiveStoryText(storyText || 'L’histoire arrive bientôt !', Array.isArray(result.vocabulary) ? result.vocabulary : []);
-        const vocab = Array.isArray(result.vocabulary) ? result.vocabulary : [];
+        if (rawEl) rawEl.innerHTML = renderInteractiveStoryText(storyText || 'L’histoire arrive bientôt !', storyWords);
+        const vocab = storyWords;
         if (vocabularyBox) vocabularyBox.innerHTML = vocab.map((item,index) =>
             '<button type="button" class="story-word px-3 py-1 rounded-full bg-white/80" onclick="showStoryWordTranslation(' + index + ')">' + escapeHtml(item.en || item.word || '') + '</button>'
         ).join('');
@@ -913,7 +951,11 @@ function startOralVoiceExchange() {
             if (!transcript) return showBanner('Aucune parole reconnue. Réessaie.', '🎙️');
             try {
                 const world = mapWorldsConfig.find(item => item.id === appState.activeWorldId);
-                const result = await learningApi.practice(world.key, transcript);
+                const result = await learningApi.practice({
+                    topic: world.topic,
+                    currentPrompt: promptEl?.textContent || ('Talk about ' + world.topic),
+                    transcript
+                });
                 const reply = result.reply || 'Good try! Keep speaking English.';
                 updateSpeechBubbleNearLumi(transcript, reply);
                 speakPreview(reply);
