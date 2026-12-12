@@ -1,6 +1,6 @@
 # CurioFun — Plan d'intégration frontend/backend
 
-Branche frontend : `feature/curiofun-frontend-adaptation`  
+Branche frontend : `feature/curiofun-parent-dashboard`  
 Branche backend de référence : `feature/adaptive-core`  
 Contrat de référence : `BACKEND/docs/FRONTEND-INTEGRATION.md` et `BACKEND/docs/API-DOCUMENTATION.md`.
 
@@ -67,9 +67,9 @@ Rendre le parcours enfant et parent entièrement fonctionnel en adaptant le fron
 - [ ] Tester le parcours complet avec des comptes fictifs, sans vraies données d'enfants.
 
 ## Contrats à respecter
-- Les 4 mondes et leurs IDs sont ceux du catalogue backend : `prairie-soleil`, `cascade-cristal`, `sommets-etoiles`, `chateau-nuages`.
+- Les 4 mondes et leurs identifiants techniques backend sont : Forêt Verte (`prairie-soleil`), Cascade Bleue (`cascade-cristal`), Sommets Étoilés (`sommets-etoiles`) et Château Soleil (`chateau-nuages`). Les IDs numériques 1 à 4 utilisés par l'interface sont uniquement des identifiants UI; les requêtes API utilisent les slugs backend.
 - Le niveau Starter / Explorer / Adventurer est distinct de la difficulté Easy / Medium / Hard.
-- Il existe 24 objectifs pour le niveau d'un enfant dans un monde donné, dont 20 obligatoires sur les 4 mondes; Speaking est complémentaire.
+- Le catalogue rev2 contient 72 objectifs au total : 24 par niveau, répartis sur les 4 mondes. Chaque niveau comporte 6 objectifs par monde (18 par monde sur les 3 niveaux) : 5 obligatoires et 1 objectif Speaking facultatif par monde. Il y a donc 20 objectifs obligatoires et 4 Speaking facultatifs par niveau.
 - Le frontend ne transmet jamais un score, un corrigé, un niveau, des XP ou une décision de déblocage.
 - Les routes `/api/chat` (410) et les anciennes routes non documentées ne doivent pas être utilisées.
 - Les appels IA ne sont pas relancés automatiquement après un timeout : proposer une reprise contrôlée.
