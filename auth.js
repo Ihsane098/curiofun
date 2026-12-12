@@ -64,7 +64,7 @@ async function loginUser(nicknameInput, pinInput = '') {
         throw new Error('Entre le pseudonyme de ton profil enfant.');
     }
 
-    if (!/^\\d{4,8}$/.test(pin)) {
+    if (!/^\d{4,8}$/.test(pin)) {
         throw new Error('Le code PIN doit contenir entre 4 et 8 chiffres.');
     }
 
