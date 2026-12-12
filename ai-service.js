@@ -60,10 +60,11 @@ const learningApi = {
     getChildProgress: childId => apiRequest(APP_CONFIG.endpoints.learningChildProgress(childId)),
     markPresence: () => apiRequest(APP_CONFIG.endpoints.learningPresence, { method: 'POST', body: {} }),
 
-    practice: payload => apiRequest(APP_CONFIG.endpoints.practice, {
+    practice: (payload, options = {}) => apiRequest(APP_CONFIG.endpoints.practice, {
         method: 'POST',
         body: payload,
-        timeoutMs: APP_CONFIG.aiRequestTimeoutMs
+        timeoutMs: APP_CONFIG.aiRequestTimeoutMs,
+        signal: options.signal
     })
 };
 
