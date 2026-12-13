@@ -127,7 +127,7 @@ const questions = [
         id: "p24", category: "Reading", difficulty: "Advanced",
         question: "A fox looked for food near a farm. It found no food, so it went back to the forest before sunset. Where did the fox go?",
         options: ["To the river", "To the forest", "To the school", "To the station"], correctAnswer: "To the forest"
-    }
+    },
 
     // VOCABULARY — mots courts et concrets
     {
