@@ -27,7 +27,8 @@ const appState = {
     currentWorldQuestions: [], currentWorldQuestionIndex: 0,
     worlds: [], currentLesson: null, currentExerciseSet: null, currentObjectiveId: null,
     attemptKey: null, currentStory: null, currentPlacementResult: null,
-    parentChildren: [], selectedParentChildId: null
+    parentChildren: [], selectedParentChildId: null,
+    miniGameCards: [], miniGameMatched: [], miniGameSelected: [], miniGameMoves: 0, miniGameLocked: false
 };
 
 // Les anciens identifiants sont conservés pour les profils déjà enregistrés.
@@ -913,6 +914,7 @@ async function openObjectiveCourseFromCard(button) {
     const world = mapWorldsConfig.find(item => item.key === worldId);
     if (!world || !objectiveId) return showBanner('Cette mission est momentanément indisponible.', '⚠️');
     appState.currentObjectiveId = objectiveId;
+    appState.courseStarted = false;
 
     // La mission orale utilise l'activité microphone de Lumi, pas un cours écrit.
     if (category === 'Speaking') {
@@ -986,7 +988,6 @@ async function refreshCurrentWorldProgress(world) {
                 practicedQuestions,
                 learningAnswers: Math.max(0, Number(measured.learningAnswers || 0)),
                 hasBeenPracticed: measured.hasBeenPracticed === true || practicedQuestions > 0,
-                progressPercent: item.isMastered === true ? 100 : Math.min(100, Math.round(practicedQuestions * 20))
             };
         });
         appState.currentWorldPlan = plan;
@@ -1016,12 +1017,34 @@ async function refreshCurrentWorldProgress(world) {
 async function openWorldActivity(activity) {
     const world = mapWorldsConfig.find(item => item.id === appState.activeWorldId);
     if (!world) return;
-    if (activity === 'story') { switchView('view-story'); return; }
-    if (activity === 'speaking') { prepareOralPromptForWorld(world); switchView('view-oral'); return; }
-    if (activity === 'games') { switchView('view-games'); return; }
+
+    if (activity === 'story') {
+        switchView('view-story');
+        await generateNewAIStory();
+        return;
+    }
+    if (activity === 'speaking') {
+        prepareOralPromptForWorld(world);
+        switchView('view-oral');
+        return;
+    }
+    if (activity === 'games') {
+        switchView('view-games');
+        generateAIMiniGame();
+        return;
+    }
+
+    // Learn et Practice commencent toujours par le cours général du monde,
+    // sans réutiliser par erreur le cours d'un objectif ouvert précédemment.
+    appState.currentObjectiveId = null;
+    appState.currentLesson = null;
+    appState.currentExerciseSet = null;
+    appState.courseStarted = false;
     switchView('view-lesson');
-    if (!appState.currentLesson || appState.currentLesson.worldId !== world.key) await loadLessonForWorld(world);
-    if (activity === 'practice' && appState.currentLesson?.contentId) await loadExercisesForLesson();
+    await loadLessonForWorld(world);
+    if (activity === 'practice' && appState.currentLesson?.contentId) {
+        await loadExercisesForLesson();
+    }
 }
 function handleWorldCardClick(worldId) {
     openWorld(worldId);
@@ -1072,19 +1095,60 @@ async function loadLessonForWorld(world) {
     }
 }
 
-function renderLesson(lesson) {
+function renderLesson(lesson, showIntroduction = true) {
     const panel = document.getElementById('lesson-content');
     if (!panel) return;
+
+    const world = mapWorldsConfig.find(item => item.key === lesson.worldId) ||
+        mapWorldsConfig.find(item => item.id === appState.activeWorldId);
+    const objectives = [
+        ...(Array.isArray(appState.currentWorldPlan?.objectives) ? appState.currentWorldPlan.objectives : []),
+        ...(Array.isArray(appState.currentWorldObjectives) ? appState.currentWorldObjectives : [])
+    ];
+    const objective = objectives.find(item => item.id === appState.currentObjectiveId);
+    const title = objective?.title || lesson.title || 'Ton cours';
+    const description = objective?.description || lesson.introduction || 'Découvre une nouvelle mission avec Lumi.';
+    const level = lesson.level || appState.level || 'Starter';
+    const duration = Number.isFinite(Number(lesson.durationMinutes)) && Number(lesson.durationMinutes) > 0
+        ? Math.round(Number(lesson.durationMinutes)) : 10;
+
+    if (showIntroduction) {
+        panel.innerHTML = '<div class="course-intro-card text-center">' +
+            '<div class="course-intro-art" aria-hidden="true">' + (world?.icon || '📚') + '<span>✨</span></div>' +
+            '<p class="course-intro-kicker">TA NOUVELLE AVENTURE</p>' +
+            '<h2 class="font-game text-3xl sm:text-4xl text-slate-900">' + escapeHtml(title) + '</h2>' +
+            '<p class="text-slate-600 mt-2">' + escapeHtml(world?.title || 'CurioFun') + '</p>' +
+            '<p class="text-slate-700 mt-4 leading-relaxed">' + escapeHtml(description) + '</p>' +
+            '<div class="course-intro-meta">' +
+                '<span>🎯 Niveau ' + escapeHtml(level) + '</span>' +
+                '<span>⏱️ Environ ' + duration + ' min</span>' +
+                '<span>🐉 Avec Lumi</span>' +
+            '</div>' +
+            '<div class="course-intro-objective"><strong>🎓 Ton objectif</strong><p>' +
+                escapeHtml(objective?.description || lesson.summary || 'Comprendre la leçon et réussir les exercices associés.') +
+            '</p></div>' +
+            '<button type="button" class="cta-primary w-full p-4 rounded-2xl font-game text-xl" onclick="beginCurrentLesson()">Commencer à apprendre ✨</button>' +
+            '</div>';
+        return;
+    }
+
     const vocab = Array.isArray(lesson.vocabulary) ? lesson.vocabulary : [];
     const examples = Array.isArray(lesson.examples) ? lesson.examples : [];
-    panel.innerHTML = '<div class="text-left space-y-4"><div><span class="text-xs font-bold uppercase">Niveau ' + escapeHtml(lesson.level || appState.level) + '</span>' +
-        '<h2 class="font-game text-3xl text-slate-900">' + escapeHtml(lesson.title || 'Ton cours') + '</h2></div>' +
+    panel.innerHTML = '<div class="text-left space-y-4">' +
+        '<div class="flex flex-wrap items-center justify-between gap-2"><span class="text-xs font-bold uppercase">Niveau ' + escapeHtml(level) + '</span>' +
+        '<span class="text-xs font-bold text-sky-700">⏱️ ' + duration + ' min</span></div>' +
+        '<h2 class="font-game text-3xl text-slate-900">' + escapeHtml(lesson.title || title) + '</h2>' +
         '<p class="text-slate-800 text-lg">' + escapeHtml(lesson.introduction || '') + '</p>' +
         '<p class="text-slate-800 text-lg">' + escapeHtml(lesson.explanation || '') + '</p>' +
         '<div class="grid sm:grid-cols-2 gap-3">' + vocab.map(item => '<div class="p-3 bg-sky-50 rounded-xl"><b>' + escapeHtml(item.en) + '</b><span class="block text-sm">' + escapeHtml(item.translation) + '</span></div>').join('') + '</div>' +
         '<div><h3 class="font-bold text-xl">Exemples</h3><ul class="list-disc pl-6">' + examples.map(example => '<li>' + escapeHtml(typeof example === 'string' ? example : (example.en || '') + (example.translation ? ' — ' + example.translation : '')) + '</li>').join('') + '</ul></div>' +
         '<p class="text-slate-700">' + escapeHtml(lesson.summary || '') + '</p>' +
-        '<button class="cta-primary w-full p-4 rounded-xl font-bold" onclick="loadExercisesForLesson()">Passer aux exercices ✨</button></div>';
+        '<button type="button" class="cta-primary w-full p-4 rounded-xl font-bold" onclick="loadExercisesForLesson()">Passer aux exercices ✨</button></div>';
+}
+
+function beginCurrentLesson() {
+    if (!appState.currentLesson) return showBanner('Le cours n’est plus disponible. Recharge cette mission.', '⚠️');
+    renderLesson(appState.currentLesson, false);
 }
 
 async function loadExercisesForLesson() {
@@ -1190,7 +1254,7 @@ function reviewCurrentLesson() {
         showBanner('Cette leçon n’est plus disponible. Choisis-en une nouvelle.', '📚');
         return returnToCurrentWorldHub();
     }
-    renderLesson(appState.currentLesson);
+    renderLesson(appState.currentLesson, false);
     switchView('view-lesson');
 }
 
@@ -1545,11 +1609,95 @@ function startOralVoiceExchange() {
 }
 
 
-async function generateAIMiniGame() {
+const MINI_GAME_CONTENT = {
+    'prairie-soleil': [
+        ['🦊', 'fox'], ['🐰', 'rabbit'], ['🌳', 'tree'], ['🌸', 'flower']
+    ],
+    'cascade-cristal': [
+        ['☀️', 'sunny'], ['🌧️', 'rainy'], ['🔵', 'blue'], ['🌈', 'rainbow']
+    ],
+    'sommets-etoiles': [
+        ['😊', 'happy'], ['😢', 'sad'], ['😮', 'surprised'], ['🤗', 'kind']
+    ],
+    'chateau-nuages': [
+        ['📖', 'story'], ['⭐', 'star'], ['👑', 'crown'], ['🎒', 'adventure']
+    ]
+};
+
+function renderMiniGameBoard() {
     const grid = document.getElementById('mini-memory-grid');
-    if (grid) grid.textContent = 'Les mini-jeux adaptatifs seront proposés par le contenu du monde.';
+    if (!grid) return;
+    const matched = new Set(appState.miniGameMatched);
+    const selected = new Set(appState.miniGameSelected);
+    grid.innerHTML = appState.miniGameCards.map((card, index) => {
+        const visible = matched.has(index) || selected.has(index);
+        const content = card.kind === 'picture' ? card.value : escapeHtml(card.value);
+        return '<button type="button" class="memory-card' + (visible ? ' is-revealed' : '') +
+            (matched.has(index) ? ' is-matched' : '') + '" data-card-index="' + index +
+            '" aria-label="' + (visible ? escapeHtml(card.value) : 'Carte cachée') +
+            '" onclick="handleMiniGameCard(this)">' + (visible ? content : '✨') + '</button>';
+    }).join('');
+    const status = document.getElementById('mini-game-status');
+    if (status) status.textContent = 'Paires trouvées : ' + matched.size / 2 + '/4 · Coups : ' + appState.miniGameMoves;
+    if (matched.size === appState.miniGameCards.length) {
+        grid.innerHTML = '<div class="mini-game-win sm:col-span-4"><div class="text-5xl">🏆</div>' +
+            '<h3 class="font-game text-2xl">Mission accomplie !</h3><p>Tu as retrouvé toutes les paires en ' +
+            appState.miniGameMoves + ' coups.</p><button type="button" class="cta-primary px-5 py-3 rounded-xl mt-3" onclick="generateAIMiniGame()">Rejouer ✨</button></div>';
+        if (status) status.textContent = 'Bravo ! Toutes les paires sont retrouvées.';
+    }
 }
 
+function handleMiniGameCard(button) {
+    if (appState.miniGameLocked) return;
+    const index = Number(button?.dataset?.cardIndex);
+    const card = appState.miniGameCards[index];
+    if (!card || appState.miniGameMatched.includes(index) || appState.miniGameSelected.includes(index)) return;
+
+    appState.miniGameSelected.push(index);
+    renderMiniGameBoard();
+    if (appState.miniGameSelected.length < 2) return;
+
+    appState.miniGameMoves += 1;
+    const [firstIndex, secondIndex] = appState.miniGameSelected;
+    const first = appState.miniGameCards[firstIndex];
+    const second = appState.miniGameCards[secondIndex];
+    if (first.pairId === second.pairId) {
+        appState.miniGameMatched.push(firstIndex, secondIndex);
+        appState.miniGameSelected = [];
+        renderMiniGameBoard();
+        return;
+    }
+
+    appState.miniGameLocked = true;
+    renderMiniGameBoard();
+    setTimeout(() => {
+        appState.miniGameSelected = [];
+        appState.miniGameLocked = false;
+        renderMiniGameBoard();
+    }, 850);
+}
+
+async function generateAIMiniGame() {
+    const grid = document.getElementById('mini-memory-grid');
+    if (!grid) return;
+    const world = mapWorldsConfig.find(item => item.id === appState.activeWorldId);
+    const pairs = MINI_GAME_CONTENT[world?.key] || MINI_GAME_CONTENT['prairie-soleil'];
+    appState.miniGameCards = pairs.flatMap((pair, pairId) => [
+        { pairId, kind: 'picture', value: pair[0] },
+        { pairId, kind: 'word', value: pair[1] }
+    ]);
+    for (let i = appState.miniGameCards.length - 1; i > 0; i -= 1) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [appState.miniGameCards[i], appState.miniGameCards[j]] = [appState.miniGameCards[j], appState.miniGameCards[i]];
+    }
+    appState.miniGameMatched = [];
+    appState.miniGameSelected = [];
+    appState.miniGameMoves = 0;
+    appState.miniGameLocked = false;
+    const status = document.getElementById('mini-game-status');
+    if (status) status.textContent = 'Retrouve les quatre paires image-mot !';
+    renderMiniGameBoard();
+}
 
 function initMiniMemoryGame() {
     generateAIMiniGame();
