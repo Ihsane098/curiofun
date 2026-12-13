@@ -233,10 +233,10 @@ function renderRoleAuthFields(role) {
 }
 
 function selectUserRole(role) {
+    // Le rôle choisi dans l'écran de connexion est une intention UI.
+    // Ne jamais modifier le rôle du jeton déjà actif avant une authentification réussie :
+    // setAccessSession doit pouvoir sauvegarder l'ancienne session sous son vrai rôle.
     appState.role = role;
-    if (typeof authState !== 'undefined' && !authState.isAuthenticated) {
-        authState.role = role;
-    }
     renderRoleAuthFields(role);
     document.getElementById('btn-role-parent')?.classList.toggle('tile-selected', role === 'parent');
     document.getElementById('btn-role-child')?.classList.toggle('tile-selected', role === 'child');
@@ -245,8 +245,9 @@ function selectUserRole(role) {
 }
 
 function showParentRegistration() {
+    // Le rôle actif ne change qu'après le retour réussi de registerParent().
     appState.role = 'parent';
-    authState.role = 'parent';
+    renderRoleAuthFields('parent');
     const box = document.getElementById('auth-extra');
     if (!box) return;
 
@@ -309,10 +310,12 @@ async function submitParentRegistration() {
 }
 
 async function startAdventureFlow() {
+    const selectedRole = appState.role === 'parent' ? 'parent' : 'child';
     const nickname = document.getElementById('input-player-name')?.value.trim() || '';
     const pin = document.getElementById('input-player-pin')?.value.trim() || '';
     try {
-        if (authState.role === 'parent') {
+        // Utiliser le rôle sélectionné dans l'interface, pas celui de l'ancienne session.
+        if (selectedRole === 'parent') {
             const email = document.getElementById('input-player-email')?.value.trim() || nickname;
             const password = document.getElementById('input-player-pass')?.value || pin;
             if (!email || !password) throw new Error('Saisis ton email et ton mot de passe.');
