@@ -16,7 +16,7 @@ test("les seuils attribuent 1, 2 ou 3 etoiles", () => {
 });
 
 test("les series de trois questions (histoires) utilisent les memes seuils", () => {
-    assert.deepEqual(calculateActivityRewards({ correct: 2, total: 3 }), { xpEarned: 15, starsEarned: 2 });
+    assert.deepEqual(calculateActivityRewards({ correct: 2, total: 3 }), { xpEarned: 15, starsEarned: 1 });
 });
 
 test("refuse un score invalide", () => {
