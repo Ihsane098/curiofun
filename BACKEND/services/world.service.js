@@ -43,7 +43,9 @@ function summarizeWorlds(rows, objectives) {
         return {
             id: row.id, title: row.title, sortOrder: row.sortOrder,
             status: completed ? "completed" : open ? "unlocked" : "locked",
-            mastery: result.mastery, requiredObjectives: result.requiredObjectives,
+            mastery: result.mastery, learningProgress: result.learningProgress,
+            practicedObjectives: result.practicedObjectives,
+            requiredObjectives: result.requiredObjectives,
             masteredObjectives: result.masteredObjectives,
             canComplete: open && !completed && result.canComplete
         };
