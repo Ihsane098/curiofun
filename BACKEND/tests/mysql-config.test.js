@@ -44,6 +44,30 @@ test('les variables DB_* explicites restent prioritaires', () => {
     assert.equal(config.password, 'custom-password');
 });
 
+test('sur Railway, les variables MYSQL* liées remplacent les valeurs DB_* locales obsolètes', () => {
+    const config = createMysqlConfig({
+        RAILWAY_ENVIRONMENT_NAME: 'production',
+        DB_HOST: '127.0.0.1',
+        DB_PORT: '3306',
+        DB_NAME: 'curiofun_local',
+        DB_USER: 'local_user',
+        DB_PASSWORD: 'stale-password',
+        MYSQLHOST: 'mysql.railway.internal',
+        MYSQLPORT: '3307',
+        MYSQLDATABASE: 'railway_db',
+        MYSQLUSER: 'railway_user',
+        MYSQLPASSWORD: 'current-password'
+    });
+
+    assert.deepEqual(config, {
+        host: 'mysql.railway.internal',
+        port: 3307,
+        database: 'railway_db',
+        user: 'railway_user',
+        password: 'current-password'
+    });
+});
+
 test('utilise MYSQL_URL lorsque les variables individuelles sont absentes', () => {
     const config = createMysqlConfig({
         RAILWAY_ENVIRONMENT_NAME: 'production',
@@ -70,13 +94,14 @@ test('conserve les valeurs locales par défaut hors Railway', () => {
     assert.equal(config.user, 'curiofun_app');
 });
 
-test('refuse localhost implicite si le service tourne sur Railway sans hôte configuré', () => {
+test('refuse localhost comme hôte MySQL sur Railway', () => {
     assert.throws(
         () => createMysqlConfig({
             RAILWAY_ENVIRONMENT_NAME: 'production',
+            DB_HOST: '127.0.0.1',
             MYSQLPASSWORD: 'test-password'
         }),
-        /Hôte MySQL absent/
+        /Hôte MySQL Railway absent ou local/
     );
 });
 
