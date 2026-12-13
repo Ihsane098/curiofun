@@ -56,6 +56,26 @@
         reply.classList.toggle('hidden', !message);
     }
 
+    function ensureExplanation() {
+        let explanation = byId('lumi-explanation');
+        const reply = ensureReply();
+        if (!explanation && reply?.parentElement) {
+            explanation = document.createElement('p');
+            explanation.id = 'lumi-explanation';
+            explanation.className = 'hidden rounded-2xl bg-sky-50 border border-sky-200 p-3 mt-2 text-slate-700 text-sm';
+            explanation.setAttribute('aria-live', 'polite');
+            reply.insertAdjacentElement('afterend', explanation);
+        }
+        return explanation;
+    }
+
+    function setExplanation(message) {
+        const explanation = ensureExplanation();
+        if (!explanation) return;
+        explanation.textContent = message || '';
+        explanation.classList.toggle('hidden', !message);
+    }
+
     function renderQuestionControls(canContinue) {
         let controls = byId('lumi-question-controls');
         const reply = ensureReply();
@@ -79,6 +99,7 @@
         const prompt = byId('oral-prompt');
         if (prompt) prompt.textContent = currentContext.currentPrompt;
         setReply('');
+        setExplanation('');
         renderQuestionControls(false);
         setStatus('Nouvelle question ! Écoute Lumi et réponds en anglais.');
         if (typeof speakEnglish === 'function') speakEnglish(currentContext.currentPrompt);
@@ -127,6 +148,7 @@
         const prompt = byId('oral-prompt');
         if (prompt) prompt.textContent = 'Lumi prépare ton activité orale…';
         setReply('');
+        setExplanation('');
         if (!world) {
             setStatus('Choisis un monde pour commencer.');
             return;
@@ -253,11 +275,14 @@
 
                 const isCorrect = result.answerStatus === 'correct';
                 const canContinue = isCorrect || attempt >= 3 || result.canContinue === true;
-                const parts = [result.reply, result.correctedSentence, result.explanation];
+                // La bulle parlée et le TTS restent entièrement en anglais.
+                // L'explication dans la langue d'aide est affichée séparément.
+                const englishParts = [result.reply, result.correctedSentence];
                 if (!isCorrect && attempt >= 3 && result.correctAnswer) {
-                    parts.push('La réponse attendue : ' + result.correctAnswer);
+                    englishParts.push('The expected answer is: ' + result.correctAnswer);
                 }
-                setReply(parts.filter(Boolean).join(' '));
+                setReply(englishParts.filter(Boolean).join(' '));
+                setExplanation(result.explanation || '');
                 if (canContinue) {
                     const candidate = result.nextQuestion;
                     currentContext.pendingNextQuestion = candidate && currentContext.prompts.includes(candidate)
