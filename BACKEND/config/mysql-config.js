@@ -49,49 +49,49 @@ function parseMysqlUrl(value) {
 function createMysqlConfig(env = process.env) {
     const urlConfig = parseMysqlUrl(firstNonEmpty(env.DB_URL, env.MYSQL_URL));
 
-    const host = firstNonEmpty(
-        env.DB_HOST,
-        env.MYSQLHOST,
-        urlConfig?.host
-    );
-
     const runningOnRailway = Boolean(
         env.RAILWAY_ENVIRONMENT_NAME ||
         env.RAILWAY_PROJECT_ID ||
         env.RAILWAY_PRIVATE_DOMAIN
     );
 
-    // En production Railway, ne jamais retomber silencieusement sur localhost.
-    if (!host && runningOnRailway) {
+    // Sur Railway, les variables de la base liée sont prioritaires.
+    // En local, les variables DB_* personnalisées restent prioritaires.
+    const host = runningOnRailway
+        ? firstNonEmpty(env.MYSQLHOST, urlConfig?.host, env.DB_HOST)
+        : firstNonEmpty(env.DB_HOST, env.MYSQLHOST, urlConfig?.host);
+
+    const isLoopbackHost = ['127.0.0.1', 'localhost', '::1'].includes(
+        String(host || '').toLowerCase()
+    );
+
+    // Un backend Railway ne doit jamais tenter de joindre sa propre loopback
+    // comme si elle était le serveur MySQL distant.
+    if (runningOnRailway && (!host || isLoopbackHost)) {
         throw new Error(
-            'Hôte MySQL absent : configure DB_HOST, MYSQLHOST ou MYSQL_URL dans Railway'
+            'Hôte MySQL Railway absent ou local : relie MYSQLHOST ou MYSQL_URL au service backend'
         );
     }
 
-    const rawPort = firstNonEmpty(
-        env.DB_PORT,
-        env.MYSQLPORT,
-        urlConfig?.port
+    const rawPort = (runningOnRailway
+        ? firstNonEmpty(env.MYSQLPORT, urlConfig?.port, env.DB_PORT)
+        : firstNonEmpty(env.DB_PORT, env.MYSQLPORT, urlConfig?.port)
     ) || '3306';
 
     const config = {
         host: host || '127.0.0.1',
         port: Number(rawPort),
-        database: firstNonEmpty(
-            env.DB_NAME,
-            env.MYSQLDATABASE,
-            urlConfig?.database
+        database: (runningOnRailway
+            ? firstNonEmpty(env.MYSQLDATABASE, urlConfig?.database, env.DB_NAME)
+            : firstNonEmpty(env.DB_NAME, env.MYSQLDATABASE, urlConfig?.database)
         ) || 'curiofun',
-        user: firstNonEmpty(
-            env.DB_USER,
-            env.MYSQLUSER,
-            urlConfig?.user
+        user: (runningOnRailway
+            ? firstNonEmpty(env.MYSQLUSER, urlConfig?.user, env.DB_USER)
+            : firstNonEmpty(env.DB_USER, env.MYSQLUSER, urlConfig?.user)
         ) || 'curiofun_app',
-        password: firstNonEmpty(
-            env.DB_PASSWORD,
-            env.MYSQLPASSWORD,
-            urlConfig?.password
-        )
+        password: runningOnRailway
+            ? firstNonEmpty(env.MYSQLPASSWORD, urlConfig?.password, env.DB_PASSWORD)
+            : firstNonEmpty(env.DB_PASSWORD, env.MYSQLPASSWORD, urlConfig?.password)
     };
 
     if (!config.password) {
