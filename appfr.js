@@ -21,13 +21,14 @@ function getYesterdayDateKey() {
 
 const appState = {
     role: 'child', username: 'Explorer', avatar: '👧🏽', pet: '🐉 Sparky',
-    streak: 0, stars: 0, coins: 0, level: 'Starter', cefr: 'A1',
+    streak: 0, stars: 0, coins: 0, xp: 0, level: 'Starter', cefr: 'A1',
     recommendedStartWorldId: 1, weakTopics: [], unlockedWorldIds: [1],
     completedWorldIds: [], activeWorldId: 1, currentStoryQuestion: null,
     currentWorldQuestions: [], currentWorldQuestionIndex: 0,
     worlds: [], currentLesson: null, currentExerciseSet: null, currentObjectiveId: null,
     attemptKey: null, currentStory: null, currentPlacementResult: null,
-    parentChildren: [], selectedParentChildId: null
+    parentChildren: [], selectedParentChildId: null,
+    miniGameCards: [], miniGameMatched: [], miniGameSelected: [], miniGameMoves: 0, miniGameLocked: false
 };
 
 // Les anciens identifiants sont conservés pour les profils déjà enregistrés.
@@ -163,6 +164,7 @@ function applyServerDashboard(data = {}) {
     appState.streak = Number(stats.streak || 0);
     appState.stars = Number(stats.stars || 0);
     appState.coins = Number(stats.gems || 0);
+    appState.xp = Number(stats.xp || 0);
     const rows = Array.isArray(data.progress) ? data.progress : [];
     appState.completedWorldIds = mapWorldsConfig
         .filter(world => rows.some(row => row.worldId === world.key && row.status === 'completed'))
@@ -182,11 +184,13 @@ function updateTopBar() {
     const streakEl = document.getElementById('top-streak');
     const starsEl = document.getElementById('top-stars');
     const coinsEl = document.getElementById('top-coins');
+    const xpEl = document.getElementById('top-xp');
     if (avatarEl) avatarEl.innerHTML = avatarImage(appState.avatar, 'top');
     if (nameEl) nameEl.textContent = appState.username;
     if (streakEl) streakEl.textContent = String(appState.streak || 0);
     if (starsEl) starsEl.textContent = String(appState.stars || 0);
     if (coinsEl) coinsEl.textContent = String(appState.coins || 0);
+    if (xpEl) xpEl.textContent = String(appState.xp || 0);
 }
 
 
@@ -483,6 +487,8 @@ function renderParentDashboard(data = {}) {
     const improvements = Array.isArray(data.improvements) ? data.improvements : [];
     const daily = Array.isArray(data.dailyResults) ? data.dailyResults : [];
     const stats = data.stats || {};
+    const rewards = Array.isArray(data.rewards) ? data.rewards : [];
+    const rewardCards = rewards.map(reward => '<article class="reward-card"><span>' + (reward.kind === 'trophy' ? '🏆' : '🏅') + '</span><div><strong>' + escapeHtml(reward.title || reward.id) + '</strong><p>' + escapeHtml(reward.kind || 'badge') + '</p></div></article>').join('');
     const pct = value => value === null || value === undefined ? '—' : Math.round(Number(value)) + '%';
     const objectiveCard = (item, positive) =>
         '<div class="rounded-xl p-3 ' + (positive ? 'bg-emerald-50 border border-emerald-100' : 'bg-amber-50 border border-amber-100') + '"><div class="font-bold text-slate-800">' + escapeHtml(item.title || item.objectiveId || 'Objectif') + '</div><p class="text-xs text-slate-500 mt-1">' + escapeHtml(item.category || '') + ' · ' + escapeHtml(item.worldId || '') + '</p><div class="mt-2">' + dashboardProgressBar(item.mastery) + '</div><p class="text-xs font-bold text-slate-600 mt-1">Maîtrise : ' + pct(item.mastery) + ' · ' + Number(item.totalAnswers || 0) + ' réponses</p></div>';
@@ -518,6 +524,7 @@ function renderParentDashboard(data = {}) {
         '<div class="grid md:grid-cols-2 gap-4"><section class="rounded-2xl bg-white border-2 border-emerald-100 p-4"><h3 class="font-game text-xl text-emerald-800 mb-3">🌟 Points forts</h3><div class="space-y-2">' + (strengths.length ? strengths.map(item => objectiveCard(item, true)).join('') : '<p class="text-sm text-slate-500">Pas encore de point fort identifié.</p>') + '</div></section><section class="rounded-2xl bg-white border-2 border-amber-100 p-4"><h3 class="font-game text-xl text-amber-800 mb-3">🧭 À renforcer</h3><div class="space-y-2">' + (improvements.length ? improvements.map(item => objectiveCard(item, false)).join('') : '<p class="text-sm text-slate-500">Aucune difficulté identifiée pour le moment.</p>') + '</div></section></div>' +
         '<section><h3 class="font-game text-xl text-sky-950 mb-3">🗺️ Progression dans les mondes</h3><div class="grid md:grid-cols-2 gap-3">' + (worldCards || '<p class="text-sm text-slate-500">Les données des mondes apparaîtront après le test de niveau.</p>') + '</div></section>' +
         '<section class="rounded-2xl bg-white border-2 border-sky-100 p-4"><h3 class="font-game text-xl text-sky-950 mb-2">📅 Activité des sept derniers jours</h3><p class="text-xs text-slate-500 mb-3">Barres : nombre de réponses · pourcentage : taux de réussite quotidien</p><div class="flex gap-2 items-end">' + (dailyBars || '<p class="text-sm text-slate-500">Aucune activité sur cette période.</p>') + '</div></section>' +
+        '<section class="rounded-2xl bg-white border-2 border-amber-100 p-4"><h3 class="font-game text-xl text-amber-900 mb-3">🏅 Badges et trophées</h3><div class="grid sm:grid-cols-2 gap-3">' + (rewardCards || '<p class="text-sm text-slate-500">Les premières récompenses apparaîtront après une activité ou un monde terminé.</p>') + '</div></section>' +
         '<section class="rounded-2xl bg-sky-50 border border-sky-100 p-4"><h3 class="font-game text-lg text-sky-950 mb-2">✨ Statistiques du profil</h3><div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-sm"><div><strong>' + Number(stats.lumiLevel || 0) + '</strong><p class="text-slate-500">Niveau Lumi</p></div><div><strong>' + Number(stats.stars || 0) + '</strong><p class="text-slate-500">Étoiles</p></div><div><strong>' + Number(stats.xp || 0) + '</strong><p class="text-slate-500">XP</p></div><div><strong>' + Number(stats.gems || 0) + '</strong><p class="text-slate-500">Gemmes</p></div></div></section>' +
         '</div>';
 }
@@ -888,7 +895,6 @@ function renderObjectiveCourseCards(objectives, priorityIds, world) {
     grid.innerHTML = objectives.map((item, index) => {
         const title = item.title || item.name || ('Mission ' + (index + 1));
         const practicedQuestions = Math.max(0, Number(item.practicedQuestions || 0));
-        const progress = Math.max(0, Math.min(100, Number(item.progressPercent ?? (item.isMastered ? 100 : Math.min(100, practicedQuestions * 20)))));
         const mastered = item.isMastered === true;
         const status = mastered ? 'Maîtrisé' : (practicedQuestions > 0 ? 'En cours' : 'À découvrir');
         const description = item.description || item.reason || item.category || 'Une mission pour développer ton anglais.';
@@ -897,8 +903,7 @@ function renderObjectiveCourseCards(objectives, priorityIds, world) {
             '<span class="course-card__tag">' + (item.isRequired ? 'Mission essentielle' : 'Mission bonus') + '</span></div>' +
             '<h3>' + escapeHtml(title) + '</h3>' +
             '<p class="course-card__description">' + escapeHtml(description) + '</p>' +
-            '<div class="course-card__progress-label"><span>' + status + ' · ' + practicedQuestions + '/5 questions</span><strong>' + progress + '%</strong></div>' +
-            '<div class="course-battery" role="progressbar" aria-label="Progression de ' + escapeHtml(title) + '" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + progress + '"><span style="width:' + progress + '%"></span></div>' +
+            '<div class="course-card__progress-label"><span>' + status + '</span><strong>' + practicedQuestions + ' question(s) pratiquée(s)</strong></div>' +
             (priorityIds.has(item.id) ? '<p class="course-card__priority">✨ Conseillée par Lumi</p>' : '<p class="course-card__priority">&nbsp;</p>') +
             '<button type="button" class="course-card__button" data-world-id="' + escapeHtml(world.key) + '" data-objective-id="' + escapeHtml(item.id) + '" data-objective-category="' + escapeHtml(item.category || '') + '" data-course-title="' + escapeHtml(title) + '" onclick="openObjectiveCourseFromCard(this)">Découvrir cette mission →</button>' +
             '</article>';
@@ -913,6 +918,7 @@ async function openObjectiveCourseFromCard(button) {
     const world = mapWorldsConfig.find(item => item.key === worldId);
     if (!world || !objectiveId) return showBanner('Cette mission est momentanément indisponible.', '⚠️');
     appState.currentObjectiveId = objectiveId;
+    appState.courseStarted = false;
 
     // La mission orale utilise l'activité microphone de Lumi, pas un cours écrit.
     if (category === 'Speaking') {
@@ -986,7 +992,6 @@ async function refreshCurrentWorldProgress(world) {
                 practicedQuestions,
                 learningAnswers: Math.max(0, Number(measured.learningAnswers || 0)),
                 hasBeenPracticed: measured.hasBeenPracticed === true || practicedQuestions > 0,
-                progressPercent: item.isMastered === true ? 100 : Math.min(100, Math.round(practicedQuestions * 20))
             };
         });
         appState.currentWorldPlan = plan;
@@ -1016,12 +1021,34 @@ async function refreshCurrentWorldProgress(world) {
 async function openWorldActivity(activity) {
     const world = mapWorldsConfig.find(item => item.id === appState.activeWorldId);
     if (!world) return;
-    if (activity === 'story') { switchView('view-story'); return; }
-    if (activity === 'speaking') { prepareOralPromptForWorld(world); switchView('view-oral'); return; }
-    if (activity === 'games') { switchView('view-games'); return; }
+
+    if (activity === 'story') {
+        switchView('view-story');
+        await generateNewAIStory();
+        return;
+    }
+    if (activity === 'speaking') {
+        prepareOralPromptForWorld(world);
+        switchView('view-oral');
+        return;
+    }
+    if (activity === 'games') {
+        switchView('view-games');
+        generateAIMiniGame();
+        return;
+    }
+
+    // Learn et Practice commencent toujours par le cours général du monde,
+    // sans réutiliser par erreur le cours d'un objectif ouvert précédemment.
+    appState.currentObjectiveId = null;
+    appState.currentLesson = null;
+    appState.currentExerciseSet = null;
+    appState.courseStarted = false;
     switchView('view-lesson');
-    if (!appState.currentLesson || appState.currentLesson.worldId !== world.key) await loadLessonForWorld(world);
-    if (activity === 'practice' && appState.currentLesson?.contentId) await loadExercisesForLesson();
+    await loadLessonForWorld(world);
+    if (activity === 'practice' && appState.currentLesson?.contentId) {
+        await loadExercisesForLesson();
+    }
 }
 function handleWorldCardClick(worldId) {
     openWorld(worldId);
@@ -1072,19 +1099,60 @@ async function loadLessonForWorld(world) {
     }
 }
 
-function renderLesson(lesson) {
+function renderLesson(lesson, showIntroduction = true) {
     const panel = document.getElementById('lesson-content');
     if (!panel) return;
+
+    const world = mapWorldsConfig.find(item => item.key === lesson.worldId) ||
+        mapWorldsConfig.find(item => item.id === appState.activeWorldId);
+    const objectives = [
+        ...(Array.isArray(appState.currentWorldPlan?.objectives) ? appState.currentWorldPlan.objectives : []),
+        ...(Array.isArray(appState.currentWorldObjectives) ? appState.currentWorldObjectives : [])
+    ];
+    const objective = objectives.find(item => item.id === appState.currentObjectiveId);
+    const title = objective?.title || lesson.title || 'Ton cours';
+    const description = objective?.description || lesson.introduction || 'Découvre une nouvelle mission avec Lumi.';
+    const level = lesson.level || appState.level || 'Starter';
+    const duration = Number.isFinite(Number(lesson.durationMinutes)) && Number(lesson.durationMinutes) > 0
+        ? Math.round(Number(lesson.durationMinutes)) : 10;
+
+    if (showIntroduction) {
+        panel.innerHTML = '<div class="course-intro-card text-center">' +
+            '<div class="course-intro-art" aria-hidden="true">' + (world?.icon || '📚') + '<span>✨</span></div>' +
+            '<p class="course-intro-kicker">TA NOUVELLE AVENTURE</p>' +
+            '<h2 class="font-game text-3xl sm:text-4xl text-slate-900">' + escapeHtml(title) + '</h2>' +
+            '<p class="text-slate-600 mt-2">' + escapeHtml(world?.title || 'CurioFun') + '</p>' +
+            '<p class="text-slate-700 mt-4 leading-relaxed">' + escapeHtml(description) + '</p>' +
+            '<div class="course-intro-meta">' +
+                '<span>🎯 Niveau ' + escapeHtml(level) + '</span>' +
+                '<span>⏱️ Environ ' + duration + ' min</span>' +
+                '<span>🐉 Avec Lumi</span>' +
+            '</div>' +
+            '<div class="course-intro-objective"><strong>🎓 Ton objectif</strong><p>' +
+                escapeHtml(objective?.description || lesson.summary || 'Comprendre la leçon et réussir les exercices associés.') +
+            '</p></div>' +
+            '<button type="button" class="cta-primary w-full p-4 rounded-2xl font-game text-xl" onclick="beginCurrentLesson()">Commencer à apprendre ✨</button>' +
+            '</div>';
+        return;
+    }
+
     const vocab = Array.isArray(lesson.vocabulary) ? lesson.vocabulary : [];
     const examples = Array.isArray(lesson.examples) ? lesson.examples : [];
-    panel.innerHTML = '<div class="text-left space-y-4"><div><span class="text-xs font-bold uppercase">Niveau ' + escapeHtml(lesson.level || appState.level) + '</span>' +
-        '<h2 class="font-game text-3xl text-slate-900">' + escapeHtml(lesson.title || 'Ton cours') + '</h2></div>' +
+    panel.innerHTML = '<div class="text-left space-y-4">' +
+        '<div class="flex flex-wrap items-center justify-between gap-2"><span class="text-xs font-bold uppercase">Niveau ' + escapeHtml(level) + '</span>' +
+        '<span class="text-xs font-bold text-sky-700">⏱️ ' + duration + ' min</span></div>' +
+        '<h2 class="font-game text-3xl text-slate-900">' + escapeHtml(lesson.title || title) + '</h2>' +
         '<p class="text-slate-800 text-lg">' + escapeHtml(lesson.introduction || '') + '</p>' +
         '<p class="text-slate-800 text-lg">' + escapeHtml(lesson.explanation || '') + '</p>' +
         '<div class="grid sm:grid-cols-2 gap-3">' + vocab.map(item => '<div class="p-3 bg-sky-50 rounded-xl"><b>' + escapeHtml(item.en) + '</b><span class="block text-sm">' + escapeHtml(item.translation) + '</span></div>').join('') + '</div>' +
         '<div><h3 class="font-bold text-xl">Exemples</h3><ul class="list-disc pl-6">' + examples.map(example => '<li>' + escapeHtml(typeof example === 'string' ? example : (example.en || '') + (example.translation ? ' — ' + example.translation : '')) + '</li>').join('') + '</ul></div>' +
         '<p class="text-slate-700">' + escapeHtml(lesson.summary || '') + '</p>' +
-        '<button class="cta-primary w-full p-4 rounded-xl font-bold" onclick="loadExercisesForLesson()">Passer aux exercices ✨</button></div>';
+        '<button type="button" class="cta-primary w-full p-4 rounded-xl font-bold" onclick="loadExercisesForLesson()">Passer aux exercices ✨</button></div>';
+}
+
+function beginCurrentLesson() {
+    if (!appState.currentLesson) return showBanner('Le cours n’est plus disponible. Recharge cette mission.', '⚠️');
+    renderLesson(appState.currentLesson, false);
 }
 
 async function loadExercisesForLesson() {
@@ -1134,6 +1202,13 @@ function renderSubmissionFeedback(result, questions = [], activityType = 'exerci
     const corrections = Array.isArray(result.answers) ? result.answers : [];
     const objectiveProgress = Array.isArray(result.objectiveProgress) ? result.objectiveProgress : [];
     const helpSuggestions = Array.isArray(result.helpSuggestions) ? result.helpSuggestions : [];
+    const rewards = result.rewards || {};
+    const earnedBadges = Array.isArray(rewards.badges) ? rewards.badges : [];
+    const rewardHtml = !result.rewards ? '' : (rewards.alreadyAwarded
+        ? '<div class="reward-earned"><strong>Cette tentative a déjà été comptabilisée.</strong><p>Aucune récompense supplémentaire n’a été ajoutée.</p></div>'
+        : '<div class="reward-earned"><strong>✨ +' + Number(rewards.xpEarned || 0) + ' XP · ⭐ +' + Number(rewards.starsEarned || 0) + ' étoile(s)</strong>' +
+            (earnedBadges.length ? '<div class="mt-2">' + earnedBadges.map(badge => '<span class="reward-badge">🏅 ' + escapeHtml(badge.title || badge.id) + '</span>').join('') + '</div>' : '') +
+            '<p>Continue tes missions pour gagner d’autres récompenses !</p></div>');
     const correctionHtml = corrections.map(correction => {
         const question = questions.find(item => String(item.id) === String(correction.questionId));
         const selected = question?.options?.find(option => String(option.id) === String(correction.selectedOptionId));
@@ -1160,7 +1235,7 @@ function renderSubmissionFeedback(result, questions = [], activityType = 'exerci
         '<p class="text-sm">' + (result.assessmentEligible ? 'Cette activité peut contribuer à ta maîtrise.' : 'Cette activité est formative et ne compte pas dans la maîtrise.') + '</p>' +
         '<p class="text-sm mt-1">Progression d’apprentissage : ' + Number(world.learningProgress || 0) + '% • Maîtrise évaluée : ' + Number(world.mastery || 0) + '%.</p>' +
         '<p class="text-xs mt-1 text-slate-600">' + Number(world.practicedObjectives || 0) + '/' + Number(world.requiredObjectives || 5) + ' objectifs explorés. Le déblocage reste basé sur la maîtrise.</p></div>' +
-        '<h3 class="font-game text-xl">Corrections détaillées</h3>' + correctionHtml +
+        rewardHtml + '<h3 class="font-game text-xl">Corrections détaillées</h3>' + correctionHtml +
         (progressHtml ? '<h3 class="font-game text-xl">Progression par objectif</h3>' + progressHtml : '') +
         (helpHtml ? '<h3 class="font-game text-xl">Lumi peut t’aider</h3><p class="text-sm">Choisis si tu souhaites une explication personnalisée.</p>' + helpHtml : '') +
         (activityType === 'story'
@@ -1172,7 +1247,8 @@ function renderSubmissionFeedback(result, questions = [], activityType = 'exerci
             : '<div class="grid sm:grid-cols-2 gap-2 pt-2">' +
                 '<button type="button" class="tile-sky border-2 rounded-xl p-3 font-bold" onclick="reviewCurrentLesson()">↻ Réviser cette leçon</button>' +
                 '<button type="button" class="tile-mint border-2 rounded-xl p-3 font-bold" onclick="loadExercisesForLesson()">🧩 Nouveaux exercices</button>' +
-                '<button type="button" class="cta-primary rounded-xl p-3 font-bold" onclick="returnToCurrentWorldHub()">🗺️ Retour aux missions</button>' +
+                '<button type="button" class="tile-peach border-2 rounded-xl p-3 font-bold" onclick="restartCurrentMission()">🔄 Recommencer la mission</button>' +
+                '<button type="button" class="cta-primary rounded-xl p-3 font-bold" onclick="returnToCurrentWorldHub()">🗺️ Continuer l’aventure</button>' +
                 '<button type="button" class="tile-peach border-2 rounded-xl p-3 font-bold" onclick="switchView(&quot;view-world-hub&quot;)">🗺️ Catalogue du monde</button>' +
             '</div>') +
         '</section>';
@@ -1185,12 +1261,42 @@ function getObjectiveDisplayTitle(objectiveId) {
     return objectives.find(item => item.id === objectiveId)?.title || 'Objectif pédagogique';
 }
 
+async function restartCurrentMission() {
+    const world = mapWorldsConfig.find(item => item.id === appState.activeWorldId);
+    if (!world) return showBanner('Monde introuvable. Recharge la carte.', '⚠️');
+    const objectiveId = appState.currentObjectiveId;
+    const oldLessonId = appState.currentLesson?.contentId;
+    const lessonKey = objectiveId ? 'lesson-objective-' + objectiveId : 'lesson';
+    sessionStorage.removeItem(getSavedContentKey(lessonKey, world.key));
+    if (oldLessonId) {
+        sessionStorage.removeItem(getSavedContentKey('exercises', world.key + '_' + oldLessonId));
+    }
+    appState.currentLesson = null;
+    appState.currentExerciseSet = null;
+    const panel = document.getElementById('lesson-content');
+    if (panel) panel.innerHTML = '<div class="course-loading"><span>🐉</span><p>Lumi prépare une nouvelle tentative…</p></div>';
+    switchView('view-lesson');
+    try {
+        if (objectiveId) {
+            const lesson = await learningApi.getLesson(world.key, objectiveId);
+            appState.currentLesson = lesson;
+            if (lesson.contentId) sessionStorage.setItem(getSavedContentKey(lessonKey, world.key), String(lesson.contentId));
+            renderLesson(lesson, true);
+        } else {
+            await loadLessonForWorld(world);
+        }
+    } catch (error) {
+        if (panel) panel.textContent = error.message || 'Impossible de recommencer cette mission.';
+        showBanner(error.message || 'Mission indisponible.', '⚠️');
+    }
+}
+
 function reviewCurrentLesson() {
     if (!appState.currentLesson) {
         showBanner('Cette leçon n’est plus disponible. Choisis-en une nouvelle.', '📚');
         return returnToCurrentWorldHub();
     }
-    renderLesson(appState.currentLesson);
+    renderLesson(appState.currentLesson, false);
     switchView('view-lesson');
 }
 
@@ -1294,7 +1400,9 @@ async function completeCurrentMapWorld() {
         }
         const result = await learningApi.completeWorld(world.key);
         await refreshWorldsFromServer();
-        if (result.nextWorldId) showBanner('Nouveau monde débloqué ! 🎉', '🌟');
+        const trophy = Array.isArray(result.rewards) ? result.rewards[0] : null;
+        if (trophy) showBanner('Trophée obtenu : ' + trophy.title + ' 🏆', '🌟');
+        else if (result.nextWorldId) showBanner('Nouveau monde débloqué ! 🎉', '🌟');
         else showBanner(result.message || 'Le serveur a vérifié ta progression.', '🏆');
         await refreshCurrentWorldProgress(world);
     } catch (error) { showBanner(error.message, '⚠️'); }
@@ -1545,11 +1653,95 @@ function startOralVoiceExchange() {
 }
 
 
-async function generateAIMiniGame() {
+const MINI_GAME_CONTENT = {
+    'prairie-soleil': [
+        ['🦊', 'fox'], ['🐰', 'rabbit'], ['🌳', 'tree'], ['🌸', 'flower']
+    ],
+    'cascade-cristal': [
+        ['☀️', 'sunny'], ['🌧️', 'rainy'], ['🔵', 'blue'], ['🌈', 'rainbow']
+    ],
+    'sommets-etoiles': [
+        ['😊', 'happy'], ['😢', 'sad'], ['😮', 'surprised'], ['🤗', 'kind']
+    ],
+    'chateau-nuages': [
+        ['📖', 'story'], ['⭐', 'star'], ['👑', 'crown'], ['🎒', 'adventure']
+    ]
+};
+
+function renderMiniGameBoard() {
     const grid = document.getElementById('mini-memory-grid');
-    if (grid) grid.textContent = 'Les mini-jeux adaptatifs seront proposés par le contenu du monde.';
+    if (!grid) return;
+    const matched = new Set(appState.miniGameMatched);
+    const selected = new Set(appState.miniGameSelected);
+    grid.innerHTML = appState.miniGameCards.map((card, index) => {
+        const visible = matched.has(index) || selected.has(index);
+        const content = card.kind === 'picture' ? card.value : escapeHtml(card.value);
+        return '<button type="button" class="memory-card' + (visible ? ' is-revealed' : '') +
+            (matched.has(index) ? ' is-matched' : '') + '" data-card-index="' + index +
+            '" aria-label="' + (visible ? escapeHtml(card.value) : 'Carte cachée') +
+            '" onclick="handleMiniGameCard(this)">' + (visible ? content : '✨') + '</button>';
+    }).join('');
+    const status = document.getElementById('mini-game-status');
+    if (status) status.textContent = 'Paires trouvées : ' + matched.size / 2 + '/4 · Coups : ' + appState.miniGameMoves;
+    if (matched.size === appState.miniGameCards.length) {
+        grid.innerHTML = '<div class="mini-game-win sm:col-span-4"><div class="text-5xl">🏆</div>' +
+            '<h3 class="font-game text-2xl">Mission accomplie !</h3><p>Tu as retrouvé toutes les paires en ' +
+            appState.miniGameMoves + ' coups.</p><button type="button" class="cta-primary px-5 py-3 rounded-xl mt-3" onclick="generateAIMiniGame()">Rejouer ✨</button></div>';
+        if (status) status.textContent = 'Bravo ! Toutes les paires sont retrouvées.';
+    }
 }
 
+function handleMiniGameCard(button) {
+    if (appState.miniGameLocked) return;
+    const index = Number(button?.dataset?.cardIndex);
+    const card = appState.miniGameCards[index];
+    if (!card || appState.miniGameMatched.includes(index) || appState.miniGameSelected.includes(index)) return;
+
+    appState.miniGameSelected.push(index);
+    renderMiniGameBoard();
+    if (appState.miniGameSelected.length < 2) return;
+
+    appState.miniGameMoves += 1;
+    const [firstIndex, secondIndex] = appState.miniGameSelected;
+    const first = appState.miniGameCards[firstIndex];
+    const second = appState.miniGameCards[secondIndex];
+    if (first.pairId === second.pairId) {
+        appState.miniGameMatched.push(firstIndex, secondIndex);
+        appState.miniGameSelected = [];
+        renderMiniGameBoard();
+        return;
+    }
+
+    appState.miniGameLocked = true;
+    renderMiniGameBoard();
+    setTimeout(() => {
+        appState.miniGameSelected = [];
+        appState.miniGameLocked = false;
+        renderMiniGameBoard();
+    }, 850);
+}
+
+async function generateAIMiniGame() {
+    const grid = document.getElementById('mini-memory-grid');
+    if (!grid) return;
+    const world = mapWorldsConfig.find(item => item.id === appState.activeWorldId);
+    const pairs = MINI_GAME_CONTENT[world?.key] || MINI_GAME_CONTENT['prairie-soleil'];
+    appState.miniGameCards = pairs.flatMap((pair, pairId) => [
+        { pairId, kind: 'picture', value: pair[0] },
+        { pairId, kind: 'word', value: pair[1] }
+    ]);
+    for (let i = appState.miniGameCards.length - 1; i > 0; i -= 1) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [appState.miniGameCards[i], appState.miniGameCards[j]] = [appState.miniGameCards[j], appState.miniGameCards[i]];
+    }
+    appState.miniGameMatched = [];
+    appState.miniGameSelected = [];
+    appState.miniGameMoves = 0;
+    appState.miniGameLocked = false;
+    const status = document.getElementById('mini-game-status');
+    if (status) status.textContent = 'Retrouve les quatre paires image-mot !';
+    renderMiniGameBoard();
+}
 
 function initMiniMemoryGame() {
     generateAIMiniGame();

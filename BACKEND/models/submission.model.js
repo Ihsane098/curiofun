@@ -7,6 +7,7 @@ const {isAssessmentEvidence}=require("../services/assessment.service");
 const {readEvidence}=require("./explanation.model");
 const {CATEGORIES}=require("../services/explanation-integration.service");
 const {decode}=require("../services/content-storage.service");
+const {awardActivityRewards}=require("../services/reward.service");
 const {validateSubmission,gradeAnswers,checkReplay,summarize}=require("../services/submission.service");
 
 async function submitAnswers(childId,body){
@@ -110,8 +111,13 @@ async function submitAnswers(childId,body){
                 recentErrorCount:evidence.errorCount,recentQuestionCount:evidence.distinctQuestions});
         }
         const world=calculateWorldMastery(scoped);
+        const scoreSummary=summarize(graded);
+        // Une cle d'idempotence rejouee ne rapporte jamais de XP ou d'etoiles.
+        const rewards=replay
+            ? {xpEarned:0,starsEarned:0,badges:[],alreadyAwarded:true}
+            : {...await awardActivityRewards(conn,childId,{correct:scoreSummary.correct,total:scoreSummary.total}),alreadyAwarded:false};
         return {contentId:submission.contentId,attemptKey:submission.attemptKey,replay,
-            ...summarize(graded),assessmentEligible:meta.assessmentEligible===true,objectiveProgress:progress,helpSuggestions,
+            ...scoreSummary,assessmentEligible:meta.assessmentEligible===true,objectiveProgress:progress,helpSuggestions,rewards,
             world:{worldId:content.worldId,mastery:world.mastery,learningProgress:world.learningProgress,
                 practicedObjectives:world.practicedObjectives,
                 masteredObjectives:world.masteredObjectives,requiredObjectives:world.requiredObjectives,
