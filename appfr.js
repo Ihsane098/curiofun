@@ -748,13 +748,8 @@ async function submitPlacementTest() {
         await loadExistingPlacementResult();
         await refreshWorldsFromServer();
         showBanner('Test terminé ! Bienvenue dans la Forêt Verte 🌲', '🎯');
-        // Le monde de départ doit être renvoyé comme accessible par le serveur.
-        const firstWorld = mapWorldsConfig.find(item => item.id === 1);
-        const serverAllowsFirstWorld = firstWorld && (appState.worlds || []).some(item =>
-            item.id === firstWorld.key && ['unlocked', 'completed'].includes(item.status)
-        );
-        if (serverAllowsFirstWorld) openWorld(1);
-        else switchView('view-map');
+        // Après le test, afficher la carte illustrée : l'enfant choisit lui-même son monde.
+        switchView('view-map');
     } catch (error) {
         if (error.status === 409) {
             try {
@@ -785,9 +780,17 @@ async function submitPlacementTest() {
         }
     }
 }
-function enterAdventureAfterPlacement() {
-    const targetWorldId = 1;
-    openWorld(targetWorldId);
+async function enterAdventureAfterPlacement() {
+    if (!authState.isAuthenticated || authState.role !== 'child') {
+        showBanner('Connecte-toi avec ton profil enfant.', '🔐');
+        return;
+    }
+    if (!authState.hasTakenTest) {
+        showBanner('Termine d’abord ton test de niveau avec Lumi.', '🎯');
+        return;
+    }
+    await refreshWorldsFromServer();
+    switchView('view-map');
 }
 
 function worldIllustration(worldId) {
@@ -851,6 +854,8 @@ async function openWorld(worldId) {
 }
 
 function renderWorldHub(world) {
+    const visual = document.getElementById('hub-world-visual');
+    if (visual) visual.innerHTML = worldIllustration(world.id);
     const title = document.getElementById('hub-world-title');
     const description = document.getElementById('hub-world-description');
     const kicker = document.getElementById('hub-world-kicker');
@@ -1218,7 +1223,15 @@ async function submitCurrentExercises() {
         const result = await learningApi.submit({ contentId: exercise.contentId, attemptKey: appState.attemptKey, answers });
         const attemptStorageKey = getSavedAttemptKey('exercise', exercise.contentId).storageKey;
         sessionStorage.removeItem(attemptStorageKey);
-        sessionStorage.removeItem(getSavedContentKey('exercises', exercise.worldId || mapWorldsConfig.find(item => item.id === appState.activeWorldId)?.key));
+        const worldKey = exercise.worldId || mapWorldsConfig.find(item => item.id === appState.activeWorldId)?.key;
+        const parentLessonId = exercise.parentContentId || appState.currentLesson?.contentId;
+        if (parentLessonId) sessionStorage.removeItem(getSavedContentKey('exercises', worldKey + '_' + parentLessonId));
+        if (appState.currentObjectiveId) {
+            sessionStorage.removeItem(getSavedContentKey('lesson-objective-' + appState.currentObjectiveId, worldKey));
+        } else {
+            sessionStorage.removeItem(getSavedContentKey('lesson', worldKey));
+        }
+        appState.currentLessonCompleted = true;
         const panel = document.getElementById('lesson-content');
         if (panel) panel.innerHTML = renderSubmissionFeedback(result, exercise.questions);
         await syncProgress();
@@ -1432,7 +1445,7 @@ async function submitStoryComprehension() {
         sessionStorage.removeItem(attemptStorageKey);
         sessionStorage.removeItem(getSavedContentKey('story', story.worldId || mapWorldsConfig.find(item => item.id === appState.activeWorldId)?.key));
         const box = document.getElementById('story-comprehension-box');
-        if (box) box.insertAdjacentHTML('beforeend', renderSubmissionFeedback(result, questions));
+        if (box) box.insertAdjacentHTML('beforeend', renderSubmissionFeedback(result, questions, 'story'));
         await syncProgress();
         await refreshWorldsFromServer();
         await refreshCurrentWorldProgress(mapWorldsConfig.find(item => item.id === appState.activeWorldId));
