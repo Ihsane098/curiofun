@@ -353,7 +353,11 @@ async function continueChildJourney(sessionData = {}) {
     const nextStep = preferences?.nextStep || sessionData.nextStep;
     const profileCompleted = preferences?.profile_completed === true;
 
-    if (nextStep === 'personalization' || (!profileCompleted && authState.hasTakenTest)) {
+    // Le choix de l'avatar doit toujours précéder le premier test de niveau.
+    // Le backend peut renvoyer nextStep="placement" même si le profil est incomplet :
+    // on vérifie donc profile_completed avant de lancer le test.
+    if (!profileCompleted || nextStep === 'personalization') {
+        renderCharacterAvatars();
         switchView('view-avatar');
         return;
     }
