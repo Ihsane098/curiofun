@@ -989,6 +989,8 @@ async function refreshCurrentWorldProgress(world) {
                 progressPercent: item.isMastered === true ? 100 : Math.min(100, Math.round(practicedQuestions * 20))
             };
         });
+        appState.currentWorldPlan = plan;
+        appState.currentWorldObjectives = Array.isArray(data.objectives) ? data.objectives : [];
         const priorityIds = new Set(plan?.priorityObjectiveIds || []);
         const required = objectives.filter(item => item.isRequired);
         const masteredRequired = required.filter(item => item.isMastered).length;
