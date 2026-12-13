@@ -1,0 +1,49 @@
+name: Railway production API regression checks
+
+on:
+  push:
+    branches:
+      - fix/railway-production-api-errors
+  pull_request:
+    branches:
+      - feature/curiofun-final-integration
+    paths:
+      - "BACKEND/config/mysql-config.js"
+      - "BACKEND/config/db.js"
+      - "BACKEND/server.js"
+      - "BACKEND/controllers/auth.controller.js"
+      - "BACKEND/controllers/children.controller.js"
+      - "BACKEND/tests/mysql-config.test.js"
+      - "BACKEND/package.json"
+      - ".github/workflows/railway-production-checks.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  backend-regression:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: BACKEND
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: BACKEND/package-lock.json
+      - name: Install dependencies
+        run: npm ci
+      - name: Run backend regression suite
+        run: npm test
+      - name: Check modified JavaScript syntax
+        run: |
+          node --check server.js
+          node --check config/db.js
+          node --check config/mysql-config.js
+          node --check controllers/auth.controller.js
+          node --check controllers/children.controller.js
+          node --check tests/mysql-config.test.js
