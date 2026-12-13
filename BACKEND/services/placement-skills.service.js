@@ -48,12 +48,15 @@ function validateSkillResults(skills, score, maxScore) {
     if (!currentFormat && !legacyFormat) fail();
 
     const clean = {};
+    const expectedQuotas = legacyFormat
+        ? { Vocabulary: 4, Grammar: 4 }
+        : QUESTION_QUOTAS;
     for (const category of CATEGORIES) {
         const s = skills[category];
         if (!s || typeof s !== "object" || Array.isArray(s) ||
             Object.keys(s).length !== 2 || !Object.hasOwn(s, "correct") ||
             !Object.hasOwn(s, "total") || !Number.isInteger(s.correct) ||
-            s.correct < 0 || s.total !== QUESTION_QUOTAS[category] ||
+            s.correct < 0 || s.total !== expectedQuotas[category] ||
             s.correct > s.total) fail();
         clean[category] = { correct: s.correct, total: s.total };
     }
