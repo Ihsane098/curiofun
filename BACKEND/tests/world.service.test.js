@@ -12,6 +12,15 @@ test("80% exact et objectifs facultatifs exclus", () => {
     assert.equal(calculateWorldMastery(objectives(3)).canComplete,false);
     assert.equal(calculateWorldMastery([...objectives(4),{isRequired:false,isMastered:false}]).mastery,80);
 });
+test("le resume du monde expose apprentissage et maitrise separement", () => {
+    const worked = objectives(0).map((o, i) => ({
+        ...o, hasBeenPracticed: i < 2, practicedQuestions: i < 2 ? 3 : 0
+    }));
+    const world = summarizeWorlds(rows(), worked).worlds[0];
+    assert.equal(world.learningProgress, 40);
+    assert.equal(world.mastery, 0);
+    assert.equal(world.practicedObjectives, 2);
+});
 test("un monde vide ne peut pas etre termine", () => {
     assert.equal(calculateWorldMastery([]).canComplete,false);
     assert.equal(calculateWorldMastery([{isRequired:false,isMastered:true}]).canComplete,false);
