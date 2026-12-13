@@ -4,17 +4,26 @@ const fs = require("node:fs");
 const path = require("node:path");
 const vm = require("node:vm");
 const questions = require("../data/level-test.questions");
+const questionSetService = require("../services/placement-question.service");
+const placementSkills = require("../services/placement-skills.service");
+const { TEST_QUESTION_COUNT, selectPlacementQuestions } = questionSetService;
 const source = fs.readFileSync(path.join(__dirname, "../controllers/level-test.controller.js"), "utf8");
 
 function fixture({ completed = false, aiFailure = false, hold = null } = {}) {
     let calls = 0, saved = null;
-    const evaluation = { level: "Explorer", cefr: "A1+", strengths: ["Vocabulary"], weaknesses: ["Grammar"], feedback: "Continue !" };
+    const selectedQuestions = selectPlacementQuestions(() => 0);
+    const evaluation = {
+        level: "Explorer", cefr: "A1+",
+        strengths: ["Vocabulary"], weaknesses: ["Grammar"], feedback: "Continue !"
+    };
     const deps = {
-        "../services/placement-skills.service": require("../services/placement-skills.service"),
         "../data/level-test.questions": questions,
+        "../services/placement-question.service": questionSetService,
+        "../services/placement-skills.service": placementSkills,
         "../services/level-test.service": {
-            async evaluateLevel() {
+            async evaluateLevel(results) {
                 calls++;
+                assert.equal(results.length, TEST_QUESTION_COUNT);
                 if (hold) await hold;
                 if (aiFailure) throw new Error("AI offline");
                 return evaluation;
@@ -27,22 +36,47 @@ function fixture({ completed = false, aiFailure = false, hold = null } = {}) {
         }
     };
     const mod = { exports: {} };
-    vm.runInNewContext(source, { module: mod, require: name => deps[name], console: { error() {} } });
-    const req = { user: { id: "1", role: "child" }, body: { answers: questions.map(q => ({ questionId: q.id, studentAnswer: q.correctAnswer })) } };
+    vm.runInNewContext(source, {
+        module: mod,
+        require: name => deps[name],
+        console: { error() {} }
+    });
+    const req = {
+        user: { id: "1", role: "child" },
+        body: {
+            answers: selectedQuestions.map(q => ({
+                questionId: q.id,
+                studentAnswer: q.correctAnswer
+            }))
+        }
+    };
     function response() {
-        return { code: 0, body: null, status(code) { this.code = code; return this; }, json(body) { this.body = body; return this; } };
+        return {
+            code: 0,
+            body: null,
+            status(code) { this.code = code; return this; },
+            json(body) { this.body = body; return this; }
+        };
     }
-    return { controller: mod.exports, req, response, calls: () => calls, saved: () => saved };
+    return {
+        controller: mod.exports, req, response, calls: () => calls,
+        saved: () => saved, selectedQuestions
+    };
 }
 
-test("correction serveur et refus du second test", async () => {
+test("correction serveur, scores 4/4/3 et refus du second test", async () => {
     const f = fixture();
     const res = f.response();
     await f.controller.evaluateLevelTest(f.req, res);
     assert.equal(res.code, 200);
-    assert.equal(res.body.score, questions.length);
+    assert.equal(res.body.score, TEST_QUESTION_COUNT);
+    assert.equal(res.body.maxScore, TEST_QUESTION_COUNT);
     assert.equal(f.saved().parentId, 7);
-    assert.deepEqual(res.body.skillResults, { Vocabulary:{correct:4,total:4}, Grammar:{correct:4,total:4}, Reading:{correct:3,total:3} });
+    assert.deepEqual(res.body.skillResults, {
+        Vocabulary: { correct: 4, total: 4 },
+        Grammar: { correct: 4, total: 4 },
+        Reading: { correct: 3, total: 3 }
+    });
     assert.deepEqual(f.saved().skillResults, res.body.skillResults);
     const retry = f.response();
     await f.controller.evaluateLevelTest(f.req, retry);
@@ -58,18 +92,37 @@ test("un niveau historique bloque une nouvelle evaluation", async () => {
     assert.equal(f.calls(), 0);
 });
 
-test("les questions publiques ne contiennent pas les corrections", async () => {
+test("les questions publiques varient et ne contiennent pas les corrections", async () => {
     const f = fixture();
-    const res = f.response();
-    await f.controller.getQuestions(f.req, res);
-    assert.equal(res.code, 200);
-    assert.equal(res.body.questions.length, questions.length);
-    assert.ok(res.body.questions.every(q => !Object.hasOwn(q, "correctAnswer")));
+    const first = f.response();
+    const second = f.response();
+    await f.controller.getQuestions(f.req, first);
+    await f.controller.getQuestions(f.req, second);
+
+    for (const res of [first, second]) {
+        assert.equal(res.code, 200);
+        assert.equal(res.body.questions.length, TEST_QUESTION_COUNT);
+        assert.ok(res.body.questions.every(q => !Object.hasOwn(q, "correctAnswer")));
+        assert.equal(new Set(res.body.questions.map(q => q.id)).size, TEST_QUESTION_COUNT);
+    }
+    // La banque est assez large pour produire plusieurs versions du test.
+    const setA = first.body.questions.map(q => q.id).sort().join(",");
+    const setB = second.body.questions.map(q => q.id).sort().join(",");
+    assert.notEqual(setA, setB);
 });
 
 test("une soumission incomplete ne consomme pas l'IA", async () => {
     const f = fixture();
     f.req.body.answers.pop();
+    const res = f.response();
+    await f.controller.evaluateLevelTest(f.req, res);
+    assert.equal(res.code, 400);
+    assert.equal(f.calls(), 0);
+});
+
+test("une evaluation refuse les questions dupliquees ou hors banque", async () => {
+    const f = fixture();
+    f.req.body.answers[1] = f.req.body.answers[0];
     const res = f.response();
     await f.controller.evaluateLevelTest(f.req, res);
     assert.equal(res.code, 400);
@@ -106,17 +159,18 @@ test("une evaluation concurrente est refusee", async () => {
     assert.equal(f.calls(), 1);
 });
 
- test("les scores fournis par le client ne changent pas la correction", async () => {
-    const f=fixture();
-    f.req.body.answers[0].studentAnswer = "Cat";
+test("les scores fournis par le client ne changent pas la correction", async () => {
+    const f = fixture();
+    const wrongOption = f.selectedQuestions[0].options.find(option => option !== f.selectedQuestions[0].correctAnswer);
+    f.req.body.answers[0].studentAnswer = wrongOption;
     f.req.body.answers[0].isCorrect = true;
-    f.req.body.skillResults = {Vocabulary:{correct:4,total:4}};
-    f.req.body.score = 11;
-    const res=f.response();
-    await f.controller.evaluateLevelTest(f.req,res);
-    assert.equal(res.code,200);
-    assert.equal(res.body.score,10);
-    assert.equal(res.body.skillResults.Vocabulary.correct,3);
-    assert.equal(f.saved().skillResults.Vocabulary.correct,3);
-    assert.equal(f.calls(),1);
+    f.req.body.skillResults = { Vocabulary: { correct: 4, total: 4 } };
+    f.req.body.score = TEST_QUESTION_COUNT;
+    const res = f.response();
+    await f.controller.evaluateLevelTest(f.req, res);
+    assert.equal(res.code, 200);
+    assert.equal(res.body.score, TEST_QUESTION_COUNT - 1);
+    assert.equal(res.body.skillResults.Vocabulary.correct, 3);
+    assert.equal(f.saved().skillResults.Vocabulary.correct, 3);
+    assert.equal(f.calls(), 1);
 });
