@@ -21,7 +21,7 @@ function getYesterdayDateKey() {
 
 const appState = {
     role: 'child', username: 'Explorer', avatar: '👧🏽', pet: '🐉 Sparky',
-    streak: 0, stars: 0, coins: 0, level: 'Starter', cefr: 'A1',
+    streak: 0, stars: 0, coins: 0, xp: 0, level: 'Starter', cefr: 'A1',
     recommendedStartWorldId: 1, weakTopics: [], unlockedWorldIds: [1],
     completedWorldIds: [], activeWorldId: 1, currentStoryQuestion: null,
     currentWorldQuestions: [], currentWorldQuestionIndex: 0,
@@ -164,6 +164,7 @@ function applyServerDashboard(data = {}) {
     appState.streak = Number(stats.streak || 0);
     appState.stars = Number(stats.stars || 0);
     appState.coins = Number(stats.gems || 0);
+    appState.xp = Number(stats.xp || 0);
     const rows = Array.isArray(data.progress) ? data.progress : [];
     appState.completedWorldIds = mapWorldsConfig
         .filter(world => rows.some(row => row.worldId === world.key && row.status === 'completed'))
@@ -183,11 +184,13 @@ function updateTopBar() {
     const streakEl = document.getElementById('top-streak');
     const starsEl = document.getElementById('top-stars');
     const coinsEl = document.getElementById('top-coins');
+    const xpEl = document.getElementById('top-xp');
     if (avatarEl) avatarEl.innerHTML = avatarImage(appState.avatar, 'top');
     if (nameEl) nameEl.textContent = appState.username;
     if (streakEl) streakEl.textContent = String(appState.streak || 0);
     if (starsEl) starsEl.textContent = String(appState.stars || 0);
     if (coinsEl) coinsEl.textContent = String(appState.coins || 0);
+    if (xpEl) xpEl.textContent = String(appState.xp || 0);
 }
 
 
@@ -484,6 +487,8 @@ function renderParentDashboard(data = {}) {
     const improvements = Array.isArray(data.improvements) ? data.improvements : [];
     const daily = Array.isArray(data.dailyResults) ? data.dailyResults : [];
     const stats = data.stats || {};
+    const rewards = Array.isArray(data.rewards) ? data.rewards : [];
+    const rewardCards = rewards.map(reward => '<article class="reward-card"><span>' + (reward.kind === 'trophy' ? '🏆' : '🏅') + '</span><div><strong>' + escapeHtml(reward.title || reward.id) + '</strong><p>' + escapeHtml(reward.kind || 'badge') + '</p></div></article>').join('');
     const pct = value => value === null || value === undefined ? '—' : Math.round(Number(value)) + '%';
     const objectiveCard = (item, positive) =>
         '<div class="rounded-xl p-3 ' + (positive ? 'bg-emerald-50 border border-emerald-100' : 'bg-amber-50 border border-amber-100') + '"><div class="font-bold text-slate-800">' + escapeHtml(item.title || item.objectiveId || 'Objectif') + '</div><p class="text-xs text-slate-500 mt-1">' + escapeHtml(item.category || '') + ' · ' + escapeHtml(item.worldId || '') + '</p><div class="mt-2">' + dashboardProgressBar(item.mastery) + '</div><p class="text-xs font-bold text-slate-600 mt-1">Maîtrise : ' + pct(item.mastery) + ' · ' + Number(item.totalAnswers || 0) + ' réponses</p></div>';
@@ -519,6 +524,7 @@ function renderParentDashboard(data = {}) {
         '<div class="grid md:grid-cols-2 gap-4"><section class="rounded-2xl bg-white border-2 border-emerald-100 p-4"><h3 class="font-game text-xl text-emerald-800 mb-3">🌟 Points forts</h3><div class="space-y-2">' + (strengths.length ? strengths.map(item => objectiveCard(item, true)).join('') : '<p class="text-sm text-slate-500">Pas encore de point fort identifié.</p>') + '</div></section><section class="rounded-2xl bg-white border-2 border-amber-100 p-4"><h3 class="font-game text-xl text-amber-800 mb-3">🧭 À renforcer</h3><div class="space-y-2">' + (improvements.length ? improvements.map(item => objectiveCard(item, false)).join('') : '<p class="text-sm text-slate-500">Aucune difficulté identifiée pour le moment.</p>') + '</div></section></div>' +
         '<section><h3 class="font-game text-xl text-sky-950 mb-3">🗺️ Progression dans les mondes</h3><div class="grid md:grid-cols-2 gap-3">' + (worldCards || '<p class="text-sm text-slate-500">Les données des mondes apparaîtront après le test de niveau.</p>') + '</div></section>' +
         '<section class="rounded-2xl bg-white border-2 border-sky-100 p-4"><h3 class="font-game text-xl text-sky-950 mb-2">📅 Activité des sept derniers jours</h3><p class="text-xs text-slate-500 mb-3">Barres : nombre de réponses · pourcentage : taux de réussite quotidien</p><div class="flex gap-2 items-end">' + (dailyBars || '<p class="text-sm text-slate-500">Aucune activité sur cette période.</p>') + '</div></section>' +
+        '<section class="rounded-2xl bg-white border-2 border-amber-100 p-4"><h3 class="font-game text-xl text-amber-900 mb-3">🏅 Badges et trophées</h3><div class="grid sm:grid-cols-2 gap-3">' + (rewardCards || '<p class="text-sm text-slate-500">Les premières récompenses apparaîtront après une activité ou un monde terminé.</p>') + '</div></section>' +
         '<section class="rounded-2xl bg-sky-50 border border-sky-100 p-4"><h3 class="font-game text-lg text-sky-950 mb-2">✨ Statistiques du profil</h3><div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-sm"><div><strong>' + Number(stats.lumiLevel || 0) + '</strong><p class="text-slate-500">Niveau Lumi</p></div><div><strong>' + Number(stats.stars || 0) + '</strong><p class="text-slate-500">Étoiles</p></div><div><strong>' + Number(stats.xp || 0) + '</strong><p class="text-slate-500">XP</p></div><div><strong>' + Number(stats.gems || 0) + '</strong><p class="text-slate-500">Gemmes</p></div></div></section>' +
         '</div>';
 }
@@ -1196,6 +1202,13 @@ function renderSubmissionFeedback(result, questions = [], activityType = 'exerci
     const corrections = Array.isArray(result.answers) ? result.answers : [];
     const objectiveProgress = Array.isArray(result.objectiveProgress) ? result.objectiveProgress : [];
     const helpSuggestions = Array.isArray(result.helpSuggestions) ? result.helpSuggestions : [];
+    const rewards = result.rewards || {};
+    const earnedBadges = Array.isArray(rewards.badges) ? rewards.badges : [];
+    const rewardHtml = rewards.alreadyAwarded
+        ? '<div class="reward-earned"><strong>Cette tentative a déjà été comptabilisée.</strong><p>Aucune récompense supplémentaire n’a été ajoutée.</p></div>'
+        : '<div class="reward-earned"><strong>✨ +' + Number(rewards.xpEarned || 0) + ' XP · ⭐ +' + Number(rewards.starsEarned || 0) + ' étoile(s)</strong>' +
+            (earnedBadges.length ? '<div class="mt-2">' + earnedBadges.map(badge => '<span class="reward-badge">🏅 ' + escapeHtml(badge.title || badge.id) + '</span>').join('') + '</div>' : '') +
+            '<p>Continue tes missions pour gagner d’autres récompenses !</p></div>';
     const correctionHtml = corrections.map(correction => {
         const question = questions.find(item => String(item.id) === String(correction.questionId));
         const selected = question?.options?.find(option => String(option.id) === String(correction.selectedOptionId));
@@ -1222,7 +1235,7 @@ function renderSubmissionFeedback(result, questions = [], activityType = 'exerci
         '<p class="text-sm">' + (result.assessmentEligible ? 'Cette activité peut contribuer à ta maîtrise.' : 'Cette activité est formative et ne compte pas dans la maîtrise.') + '</p>' +
         '<p class="text-sm mt-1">Progression d’apprentissage : ' + Number(world.learningProgress || 0) + '% • Maîtrise évaluée : ' + Number(world.mastery || 0) + '%.</p>' +
         '<p class="text-xs mt-1 text-slate-600">' + Number(world.practicedObjectives || 0) + '/' + Number(world.requiredObjectives || 5) + ' objectifs explorés. Le déblocage reste basé sur la maîtrise.</p></div>' +
-        '<h3 class="font-game text-xl">Corrections détaillées</h3>' + correctionHtml +
+        rewardHtml + '<h3 class="font-game text-xl">Corrections détaillées</h3>' + correctionHtml +
         (progressHtml ? '<h3 class="font-game text-xl">Progression par objectif</h3>' + progressHtml : '') +
         (helpHtml ? '<h3 class="font-game text-xl">Lumi peut t’aider</h3><p class="text-sm">Choisis si tu souhaites une explication personnalisée.</p>' + helpHtml : '') +
         (activityType === 'story'
@@ -1356,7 +1369,9 @@ async function completeCurrentMapWorld() {
         }
         const result = await learningApi.completeWorld(world.key);
         await refreshWorldsFromServer();
-        if (result.nextWorldId) showBanner('Nouveau monde débloqué ! 🎉', '🌟');
+        const trophy = Array.isArray(result.rewards) ? result.rewards[0] : null;
+        if (trophy) showBanner('Trophée obtenu : ' + trophy.title + ' 🏆', '🌟');
+        else if (result.nextWorldId) showBanner('Nouveau monde débloqué ! 🎉', '🌟');
         else showBanner(result.message || 'Le serveur a vérifié ta progression.', '🏆');
         await refreshCurrentWorldProgress(world);
     } catch (error) { showBanner(error.message, '⚠️'); }
