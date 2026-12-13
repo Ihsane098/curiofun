@@ -1,8 +1,8 @@
 "use strict";
 
 const BADGES = Object.freeze({
-    firstQuest: Object.freeze({ id: "first-quest", title: "Premiers pas", kind: "badge" }),
-    perfectScore: Object.freeze({ id: "perfect-score", title: "Sans faute", kind: "badge" })
+    firstQuest: Object.freeze({ id: "curiofun-first-quest", title: "Premiers pas", kind: "badge" }),
+    perfectScore: Object.freeze({ id: "curiofun-perfect-score", title: "Sans faute", kind: "badge" })
 });
 
 function calculateActivityRewards({ correct, total } = {}) {
@@ -51,7 +51,7 @@ async function awardActivityRewards(conn, childId, result) {
 
 async function awardWorldCompletionReward(conn, childId, worldId, worldTitle) {
     const badge = {
-        id: "world-complete-" + worldId,
+        id: "curiofun-world-complete-" + worldId,
         title: "Gardien de " + worldTitle,
         kind: "trophy"
     };
