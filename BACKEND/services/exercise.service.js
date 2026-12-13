@@ -305,7 +305,10 @@ async function generateExercises(context, lesson, difficultyPlan) {
         }
       }
     }
-  } catch {
+  } catch (error) {
+    // Keep the log useful without exposing prompts, generated text, or child data.
+    console.error("[Exercises] Generation failed:",
+      error?.status || error?.code || error?.name || "unknown_error");
     const fallback=fallbackExercises(ctx,checked);
     if(fallback) return {...validateExercises(fallback,ctx,checked),source:'fallback'};
     return unavailable();
