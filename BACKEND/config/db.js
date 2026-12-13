@@ -65,3 +65,29 @@ module.exports.testConnection = async () => {
 
     return row.ok === 1;
 };
+
+// Read-only check of the tables required by the parent/child login flow.
+const AUTH_REQUIRED_TABLES = Object.freeze([
+    'parents',
+    'children',
+    'child_stats'
+]);
+
+module.exports.testAuthSchema = async () => {
+    const placeholders = AUTH_REQUIRED_TABLES.map(() => '?').join(', ');
+    const [rows] = await pool.execute(
+        `SELECT table_name AS tableName
+         FROM information_schema.tables
+         WHERE table_schema = DATABASE()
+           AND table_name IN (${placeholders})`,
+        AUTH_REQUIRED_TABLES
+    );
+
+    const found = new Set(rows.map(row => row.tableName));
+    const missing = AUTH_REQUIRED_TABLES.filter(name => !found.has(name));
+
+    return {
+        ok: missing.length === 0,
+        missing
+    };
+};
