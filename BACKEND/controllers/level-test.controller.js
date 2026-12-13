@@ -3,6 +3,7 @@ const { evaluateLevel } = require("../services/level-test.service");
 const childModel = require("../models/child.model");
 const levelModel = require("../models/level-test.model");
 const { calculateSkillResults } = require("../services/placement-skills.service");
+const { selectPlacementQuestions, TEST_QUESTION_COUNT } = require("../services/placement-question.service");
 
 const evaluationsInProgress = new Set();
 
@@ -36,7 +37,7 @@ async function getQuestions(req, res) {
         const state = await levelModel.getPlacementState(childId, Number(child.parentId));
         if (state.has_taken_test) return alreadyCompleted(res);
         return res.status(200).json({
-            questions: questions.map(({ id, category, question, options }) =>
+            questions: selectPlacementQuestions().map(({ id, category, question, options }) =>
                 ({ id, category, question, options }))
         });
     } catch (error) {
@@ -59,7 +60,7 @@ async function evaluateLevelTest(req, res) {
         if (state.has_taken_test) return alreadyCompleted(res);
 
         const { answers } = req.body || {};
-        if (!Array.isArray(answers) || answers.length !== questions.length) {
+        if (!Array.isArray(answers) || answers.length !== TEST_QUESTION_COUNT) {
             return res.status(400).json({ message: "Toutes les questions doivent etre completees" });
         }
         const results = [];
@@ -97,11 +98,11 @@ async function evaluateLevelTest(req, res) {
         }
 
         await levelModel.savePlacementResult({
-            childId, parentId, evaluation, score, maxScore: questions.length, skillResults
+            childId, parentId, evaluation, score, maxScore: TEST_QUESTION_COUNT, skillResults
         });
         return res.status(200).json({
             level: evaluation.level, cefr: evaluation.cefr,
-            score, maxScore: questions.length, skillResults,
+            score, maxScore: TEST_QUESTION_COUNT, skillResults,
             strengths: evaluation.strengths, weaknesses: evaluation.weaknesses,
             feedback: evaluation.feedback, has_taken_test: true
         });
