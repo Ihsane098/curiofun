@@ -1,6 +1,7 @@
 "use strict";
 const { id, fail, transaction } = require("./helpers");
 const { WORLD_IDS, summarizeWorlds, requireWorld, completionDecision } = require("../services/world.service");
+const {awardWorldCompletionReward}=require("../services/reward.service");
 const LEVELS = new Set(["Starter", "Explorer", "Adventurer"]);
 
 // Le verrou enfant est commun aux autres ecritures pedagogiques.
@@ -102,7 +103,9 @@ async function completeWorld(childId, worldId) {
                 [childId, decision.nextWorldId]);
             if (next.affectedRows !== 1) fail("CONFLICT", "Progression modifiee");
         }
-        return { ...(await loadState(conn, childId)).state, ...decision };
+        const badge=await awardWorldCompletionReward(conn,childId,worldId,world.title);
+        return { ...(await loadState(conn, childId)).state, ...decision,
+            rewards:badge?[badge]:[] };
     });
 }
 // Interne : a appeler dans une transaction avec le meme verrou enfant.
