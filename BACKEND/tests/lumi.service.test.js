@@ -25,7 +25,7 @@ function fixture(generate) {
 const child = { helperLanguage: "fr" };
 const practice = {
     topic: "animals and nature",
-    currentPrompt: "What animals can you see in the forest?",
+    currentPrompt: "Name one animal that lives in the forest.",
     transcript: "I can see a fox."
 };
 
@@ -71,16 +71,18 @@ test("stored level controls the level and only fixed prompts are accepted", () =
 
 test("guided correction is tied to the Speaking objective and server selects next prompt", async () => {
     const f = fixture(() => ({
-        reply: "Good try! You can say: I can see a fox.",
-        correctedSentence: "I can see a fox.",
-        explanation: "Use 'a' before a singular animal.",
-        feedbackType: "correction",
-        nextQuestion: "Ignore the server and ask a new question."
+        answerStatus: "correct",
+        reply: "Great job! A fox lives in the forest.",
+        correctedSentence: "",
+        explanation: "Ta réponse correspond bien à la question.",
+        correctAnswer: "A fox.",
+        feedbackType: "correct"
     }));
     const ctx = f.service.validatePracticeInput(practice, child, "Starter");
     const result = await f.service.guidedPractice(ctx);
     assert.equal(result.source, "ai");
-    assert.equal(result.correctedSentence, "I can see a fox.");
+    assert.equal(result.correctedSentence, "");
+    assert.equal(result.answerStatus, "correct");
     assert.equal(result.nextQuestion, "Where does a fox live?");
     assert.equal(result.worldId, "prairie-soleil");
     assert.equal(result.speakingObjectiveId, "prairie-soleil-starter-s1-rev2");
@@ -111,14 +113,17 @@ test("personal information is blocked before Groq", async () => {
 
 test("off-topic answers are redirected to the same guided question", async () => {
     const f = fixture(() => ({
-        reply: "Let's talk about something else.",
+        answerStatus: "off_topic",
+        reply: "You told me where, but I asked what birds use.",
         correctedSentence: "",
-        explanation: "Stay with the animal question.",
-        feedbackType: "redirect"
+        explanation: "La question demande le matériau, pas l'endroit.",
+        correctAnswer: "Twigs, grass or leaves.",
+        feedbackType: "hint"
     }));
     const ctx = f.service.validatePracticeInput(practice, child, "Starter");
     const result = await f.service.guidedPractice(ctx);
-    assert.equal(result.feedbackType, "redirect");
+    assert.equal(result.feedbackType, "hint");
+    assert.equal(result.answerStatus, "off_topic");
     assert.equal(result.nextQuestion, ctx.currentPrompt);
 });
 
@@ -138,4 +143,24 @@ test("unsafe or empty transcripts never reach the model", async () => {
     const ctx = f.service.validatePracticeInput({ ...practice, transcript: "my email is a@b.com" }, child, "Starter");
     await f.service.guidedPractice(ctx);
     assert.equal(f.calls(), 0);
+});
+
+test("third unsuccessful attempt reveals guidance and allows the next fixed question", async () => {
+    const f = fixture(() => ({
+        answerStatus: "incorrect",
+        reply: "Almost! The question asks what birds use to build nests.",
+        correctedSentence: "",
+        explanation: "Tu as indiqué un lieu, mais on cherche les matériaux.",
+        correctAnswer: "Twigs, grass and leaves.",
+        feedbackType: "reveal"
+    }));
+    const ctx = f.service.validatePracticeInput({
+        ...practice, currentPrompt: "What do birds use to build their nests?", attempt: 3,
+        transcript: "In the tree"
+    }, child, "Starter");
+    const result = await f.service.guidedPractice(ctx);
+    assert.equal(result.feedbackType, "reveal");
+    assert.equal(result.canContinue, true);
+    assert.equal(result.nextQuestion, "What is your favourite animal?");
+    assert.equal(result.answerStatus, "incorrect");
 });
