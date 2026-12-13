@@ -3,53 +3,62 @@ require("dotenv").config();
 const API_URL =
     "https://api.groq.com/openai/v1/chat/completions";
 
+function safeProviderCode(payload) {
+    const code = payload?.error?.code || payload?.error?.type;
+    return typeof code === "string" && /^[a-zA-Z0-9_.-]{1,80}$/.test(code)
+        ? code
+        : "provider_error";
+}
+
 async function generateAIResponse(systemPrompt, userPrompt) {
     if (!process.env.API_KEY) {
+        console.error("[Groq] API key is missing");
         throw new Error("Cle API manquante");
     }
 
     if (!process.env.AI_MODEL) {
+        console.error("[Groq] Model is missing");
         throw new Error("Modele IA manquant");
     }
 
-    const response = await fetch(API_URL, {
-        method: "POST",
-
-        headers: {
-            "Authorization": `Bearer ${process.env.API_KEY}`,
-            "Content-Type": "application/json"
-        },
-
-        body: JSON.stringify({
-            model: process.env.AI_MODEL,
-
-            messages: [
-                {
-                    role: "system",
-                    content: systemPrompt
-                },
-                {
-                    role: "user",
-                    content: userPrompt
-                }
-            ],
-
-            temperature: 0.2,
-            reasoning_effort: "low",
-            include_reasoning: false,
-            max_completion_tokens: 1500,
-
-            response_format: {
-                type: "json_object"
-            }
-        }),
-
-        signal: AbortSignal.timeout(30000)
-    });
+    let response;
+    try {
+        response = await fetch(API_URL, {
+            method: "POST",
+            headers: {
+                "Authorization": `Bearer ${process.env.API_KEY}`,
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+                model: process.env.AI_MODEL,
+                messages: [
+                    { role: "system", content: systemPrompt },
+                    { role: "user", content: userPrompt }
+                ],
+                temperature: 0.2,
+                max_completion_tokens: 1500,
+                response_format: { type: "json_object" }
+            }),
+            signal: AbortSignal.timeout(30000)
+        });
+    } catch (error) {
+        // Do not log prompts, credentials, or provider request headers.
+        console.error("[Groq] Request failed:", error?.name || "NetworkError");
+        throw error;
+    }
 
     if (!response.ok) {
+        let providerCode = "provider_error";
+        try {
+            providerCode = safeProviderCode(await response.json());
+        } catch {
+            // The status remains useful even when the provider body is not JSON.
+        }
+
+        console.error(`[Groq] HTTP ${response.status} (${providerCode})`);
         const error = new Error(`Erreur API Groq : ${response.status}`);
         error.status = response.status;
+        error.providerCode = providerCode;
         throw error;
     }
 
@@ -57,10 +66,16 @@ async function generateAIResponse(systemPrompt, userPrompt) {
     const content = data.choices?.[0]?.message?.content;
 
     if (!content) {
+        console.error("[Groq] Provider returned empty content");
         throw new Error("Reponse IA vide");
     }
 
-    return JSON.parse(content);
+    try {
+        return JSON.parse(content);
+    } catch (error) {
+        console.error("[Groq] Provider returned invalid JSON");
+        throw error;
+    }
 }
 
 module.exports = {
