@@ -4,9 +4,11 @@ on:
   push:
     branches:
       - feature/curiofun-final-integration
+      - fix/placement-question-rotation
   pull_request:
     branches:
       - feature/adaptive-core
+      - feature/curiofun-final-integration
       - main
     paths:
       - "BACKEND/**"
