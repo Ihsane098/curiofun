@@ -8,7 +8,7 @@ const {
     selectPlacementQuestions
 } = require("../services/placement-question.service");
 
-test("selection aleatoire : 11 questions uniques avec une repartition stable 4/4/3", () => {
+test("selection aleatoire : 11 questions courtes uniques avec une repartition stable 5/6", () => {
     const set = selectPlacementQuestions(() => 0);
     assert.equal(set.length, 11);
     assert.equal(set.length, TEST_QUESTION_COUNT);
