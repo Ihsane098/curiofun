@@ -939,7 +939,10 @@ async function openWorldActivity(activity) {
     if (activity === 'speaking') { prepareOralPromptForWorld(world); switchView('view-oral'); return; }
     if (activity === 'games') { switchView('view-games'); return; }
     switchView('view-lesson');
-    if (!appState.currentLesson || appState.currentLesson.worldId !== world.key) await loadLessonForWorld(world);
+    if (!appState.currentLesson || appState.currentLesson.worldId !== world.key || appState.currentLessonCompleted) {
+        await loadLessonForWorld(world, Boolean(appState.currentLessonCompleted));
+        appState.currentLessonCompleted = false;
+    }
     if (activity === 'practice' && appState.currentLesson?.contentId) await loadExercisesForLesson();
 }
 function handleWorldCardClick(worldId) {
@@ -1115,6 +1118,7 @@ async function loadNextLesson() {
     sessionStorage.removeItem(getSavedContentKey('exercises', world.key));
     appState.currentLesson = null;
     appState.currentExerciseSet = null;
+    appState.currentLessonCompleted = false;
     await loadLessonForWorld(world, true);
     switchView('view-lesson');
 }
@@ -1184,6 +1188,7 @@ async function submitCurrentExercises() {
         // Une fois les exercices validés, le cours est terminé : la prochaine
         // ouverture du catalogue générera un nouveau cours. La révision reste possible.
         sessionStorage.removeItem(getSavedContentKey('lesson', worldKey));
+        appState.currentLessonCompleted = true;
         const panel = document.getElementById('lesson-content');
         if (panel) panel.innerHTML = renderSubmissionFeedback(result, exercise.questions);
         await syncProgress();
