@@ -3,6 +3,7 @@
 const mysql = require('mysql2/promise');
 const path = require('node:path');
 const fs = require('node:fs');
+const { createMysqlConfig } = require('./mysql-config');
 
 // Charger les variables du fichier .env
 try {
@@ -13,14 +14,10 @@ try {
     if (e.code !== 'ENOENT') throw e;
 }
 
-// Configuration de la connexion MySQL
+// Configuration de la connexion MySQL.
+// DB_* est prioritaire ; les variables natives MYSQL* de Railway sont aussi reconnues.
 const config = {
-    host: process.env.DB_HOST || '127.0.0.1',
-    port: Number(process.env.DB_PORT || 3306),
-    database: process.env.DB_NAME || 'curiofun',
-    user: process.env.DB_USER || 'curiofun_app',
-    password: process.env.DB_PASSWORD,
-
+    ...createMysqlConfig(process.env),
     waitForConnections: true,
     connectionLimit: 10,
     charset: 'utf8mb4',
@@ -43,7 +40,7 @@ if (process.env.DB_SERVER_PUBLIC_KEY_PATH) {
 // Verifier le mot de passe
 if (!config.password) {
     throw new Error(
-        'DB_PASSWORD manquant dans BACKEND/.env'
+        'Mot de passe MySQL manquant dans DB_PASSWORD ou MYSQLPASSWORD'
     );
 }
 
