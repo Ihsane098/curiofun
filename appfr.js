@@ -882,16 +882,17 @@ function renderObjectiveCourseCards(objectives, priorityIds, world) {
     }
     grid.innerHTML = objectives.map((item, index) => {
         const title = item.title || item.name || ('Mission ' + (index + 1));
-        const progress = Math.max(0, Math.min(100, Number(item.progressPercent ?? item.mastery ?? (item.isMastered ? 100 : 0))));
-        const mastered = item.isMastered === true || progress >= 100;
-        const status = mastered ? 'Maîtrisé' : (progress > 0 ? 'En cours' : 'À découvrir');
+        const practicedQuestions = Math.max(0, Number(item.practicedQuestions || 0));
+        const progress = Math.max(0, Math.min(100, Number(item.progressPercent ?? (item.isMastered ? 100 : Math.min(100, practicedQuestions * 20)))));
+        const mastered = item.isMastered === true;
+        const status = mastered ? 'Maîtrisé' : (practicedQuestions > 0 ? 'En cours' : 'À découvrir');
         const description = item.description || item.reason || item.category || 'Une mission pour développer ton anglais.';
         return '<article class="course-card">' +
             '<div class="course-card__top"><span class="course-card__icon">' + objectiveCourseIcon(item) + '</span>' +
             '<span class="course-card__tag">' + (item.isRequired ? 'Mission essentielle' : 'Mission bonus') + '</span></div>' +
             '<h3>' + escapeHtml(title) + '</h3>' +
             '<p class="course-card__description">' + escapeHtml(description) + '</p>' +
-            '<div class="course-card__progress-label"><span>' + status + '</span><strong>' + progress + '%</strong></div>' +
+            '<div class="course-card__progress-label"><span>' + status + ' · ' + practicedQuestions + '/5 questions</span><strong>' + progress + '%</strong></div>' +
             '<div class="course-battery" role="progressbar" aria-label="Progression de ' + escapeHtml(title) + '" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + progress + '"><span style="width:' + progress + '%"></span></div>' +
             (priorityIds.has(item.id) ? '<p class="course-card__priority">✨ Conseillée par Lumi</p>' : '<p class="course-card__priority">&nbsp;</p>') +
             '<button type="button" class="course-card__button" data-world-id="' + escapeHtml(world.key) + '" data-objective-id="' + escapeHtml(item.id) + '" data-objective-category="' + escapeHtml(item.category || '') + '" data-course-title="' + escapeHtml(title) + '" onclick="openObjectiveCourseFromCard(this)">Découvrir cette mission →</button>' +
@@ -968,14 +969,29 @@ async function refreshCurrentWorldProgress(world) {
         let plan = null;
         try { plan = await learningApi.getWorldPlan(world.key); } catch (_) {}
         const mastery = Math.max(0, Math.min(100, Number(data.world?.mastery || 0)));
+        const learningProgress = Math.max(0, Math.min(100, Number(data.world?.learningProgress || 0)));
         const canComplete = data.world?.canComplete === true;
-        const objectives = Array.isArray(plan?.objectives) ? plan.objectives : (Array.isArray(data.objectives) ? data.objectives : []);
+        const sourceObjectives = Array.isArray(plan?.objectives) ? plan.objectives : (Array.isArray(data.objectives) ? data.objectives : []);
+        const progressById = new Map((Array.isArray(data.objectives) ? data.objectives : []).map(item => [item.id, item]));
+        const objectives = sourceObjectives.map(item => {
+            const measured = progressById.get(item.id) || {};
+            const practicedQuestions = Math.max(0, Number(measured.practicedQuestions || 0));
+            return {
+                ...item,
+                practicedQuestions,
+                learningAnswers: Math.max(0, Number(measured.learningAnswers || 0)),
+                hasBeenPracticed: measured.hasBeenPracticed === true || practicedQuestions > 0,
+                progressPercent: item.isMastered === true ? 100 : Math.min(100, Math.round(practicedQuestions * 20))
+            };
+        });
         const priorityIds = new Set(plan?.priorityObjectiveIds || []);
         const required = objectives.filter(item => item.isRequired);
         const masteredRequired = required.filter(item => item.isMastered).length;
         if (progress) {
             progress.innerHTML = '<div class="world-progress-panel">' +
-                '<div class="flex justify-between items-center gap-3"><strong>🌟 Progression de ton monde</strong><strong>' + mastery + '%</strong></div>' +
+                '<div class="flex justify-between items-center gap-3"><strong>📚 Progression d’apprentissage</strong><strong>' + learningProgress + '%</strong></div>' +
+                '<div class="mastery-track mt-2"><div class="mastery-fill" style="width:' + learningProgress + '%"></div></div>' +
+                '<div class="flex justify-between items-center gap-3 mt-4"><strong>🏆 Maîtrise du monde</strong><strong>' + mastery + '%</strong></div>' +
                 '<div class="mastery-track mt-2"><div class="mastery-fill" style="width:' + mastery + '%"></div></div>' +
                 '<p class="text-sm mt-2">' + masteredRequired + ' mission(s) essentielle(s) maîtrisée(s) sur ' + required.length + '.</p>' +
                 (plan ? '<p class="text-xs mt-1">Niveau ' + escapeHtml(plan.level || appState.level) + ' • ' + escapeHtml(plan.cefr || appState.cefr) + '</p>' : '') +
