@@ -591,21 +591,32 @@ async function saveAvatarAndContinue() {
         showBanner('Connecte-toi avec ton profil enfant.', '🔐');
         return;
     }
-    if (authState.hasTakenTest) {
-        try {
-            const avatarRecord = resolveAvatar(appState.avatar);
-            await learningApi.updatePreferences({
-                avatar: avatarRecord.image,
-                pet: appState.pet === 'Pip' ? 'Pip' : 'Sparky'
-            });
+    const button = document.querySelector('#view-avatar button[onclick="saveAvatarAndContinue()"]');
+    if (button) { button.disabled = true; button.textContent = 'Enregistrement de ton personnage…'; }
+    try {
+        const avatarRecord = resolveAvatar(appState.avatar);
+        // Le profil (avatar + compagnon) est enregistré AVANT le test de niveau.
+        await learningApi.updatePreferences({
+            avatar: avatarRecord.image,
+            pet: appState.pet === 'Pip' ? 'Pip' : 'Sparky'
+        });
+        authState.child = {
+            ...(authState.child || {}),
+            avatar: avatarRecord.image,
+            pet: appState.pet === 'Pip' ? 'Pip' : 'Sparky'
+        };
+        saveAuthSession();
+        if (authState.hasTakenTest) {
             await continueChildJourney({ child: authState.child });
-        } catch (error) {
-            showBanner(error.message, '⚠️');
+            return;
         }
-        return;
+        await loadPlacementQuestions();
+        switchView('view-placement');
+    } catch (error) {
+        showBanner(error.message || 'Impossible d’enregistrer ton avatar. Réessaie.', '⚠️');
+    } finally {
+        if (button) { button.disabled = false; button.textContent = 'Passer le Test de Niveau IA 🎯 ➡️'; }
     }
-    await loadPlacementQuestions();
-    switchView('view-placement');
 }
 
 
@@ -735,13 +746,8 @@ async function submitPlacementTest() {
         await loadExistingPlacementResult();
         await refreshWorldsFromServer();
         showBanner('Test terminé ! Bienvenue dans la Forêt Verte 🌲', '🎯');
-        // Le monde de départ doit être renvoyé comme accessible par le serveur.
-        const firstWorld = mapWorldsConfig.find(item => item.id === 1);
-        const serverAllowsFirstWorld = firstWorld && (appState.worlds || []).some(item =>
-            item.id === firstWorld.key && ['unlocked', 'completed'].includes(item.status)
-        );
-        if (serverAllowsFirstWorld) openWorld(1);
-        else switchView('view-map');
+        // Après le test, afficher la carte illustrée : l'enfant choisit lui-même son monde.
+        switchView('view-map');
     } catch (error) {
         if (error.status === 409) {
             try {
@@ -772,9 +778,17 @@ async function submitPlacementTest() {
         }
     }
 }
-function enterAdventureAfterPlacement() {
-    const targetWorldId = 1;
-    openWorld(targetWorldId);
+async function enterAdventureAfterPlacement() {
+    if (!authState.isAuthenticated || authState.role !== 'child') {
+        showBanner('Connecte-toi avec ton profil enfant.', '🔐');
+        return;
+    }
+    if (!authState.hasTakenTest) {
+        showBanner('Termine d’abord ton test de niveau avec Lumi.', '🎯');
+        return;
+    }
+    await refreshWorldsFromServer();
+    switchView('view-map');
 }
 
 function worldIllustration(worldId) {
