@@ -889,7 +889,6 @@ function renderObjectiveCourseCards(objectives, priorityIds, world) {
     grid.innerHTML = objectives.map((item, index) => {
         const title = item.title || item.name || ('Mission ' + (index + 1));
         const practicedQuestions = Math.max(0, Number(item.practicedQuestions || 0));
-        const progress = Math.max(0, Math.min(100, Number(item.progressPercent ?? (item.isMastered ? 100 : Math.min(100, practicedQuestions * 20)))));
         const mastered = item.isMastered === true;
         const status = mastered ? 'Maîtrisé' : (practicedQuestions > 0 ? 'En cours' : 'À découvrir');
         const description = item.description || item.reason || item.category || 'Une mission pour développer ton anglais.';
@@ -898,8 +897,7 @@ function renderObjectiveCourseCards(objectives, priorityIds, world) {
             '<span class="course-card__tag">' + (item.isRequired ? 'Mission essentielle' : 'Mission bonus') + '</span></div>' +
             '<h3>' + escapeHtml(title) + '</h3>' +
             '<p class="course-card__description">' + escapeHtml(description) + '</p>' +
-            '<div class="course-card__progress-label"><span>' + status + ' · ' + practicedQuestions + '/5 questions</span><strong>' + progress + '%</strong></div>' +
-            '<div class="course-battery" role="progressbar" aria-label="Progression de ' + escapeHtml(title) + '" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + progress + '"><span style="width:' + progress + '%"></span></div>' +
+            '<div class="course-card__progress-label"><span>' + status + '</span><strong>' + practicedQuestions + ' question(s) pratiquée(s)</strong></div>' +
             (priorityIds.has(item.id) ? '<p class="course-card__priority">✨ Conseillée par Lumi</p>' : '<p class="course-card__priority">&nbsp;</p>') +
             '<button type="button" class="course-card__button" data-world-id="' + escapeHtml(world.key) + '" data-objective-id="' + escapeHtml(item.id) + '" data-objective-category="' + escapeHtml(item.category || '') + '" data-course-title="' + escapeHtml(title) + '" onclick="openObjectiveCourseFromCard(this)">Découvrir cette mission →</button>' +
             '</article>';
