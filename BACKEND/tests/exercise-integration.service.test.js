@@ -62,6 +62,10 @@ test("prompt transmet le plan, rejet de la difficulte non conforme",async t=>{
     const out=await generateExercises(input.context,input.lesson,input.difficultyPlan);
     assert.equal(out.questions.length,5);assert.equal(out.questions[0].difficulty,"Easy");
     mismatch=true;await assert.rejects(generateExercises(input.context,input.lesson,input.difficultyPlan),{code:"AI_CONTENT_UNAVAILABLE"});
+    // Une generation valide + deux tentatives invalides.
+    assert.equal(mock.mock.callCount(),3);
+
+    // Un plan invalide ne doit declencher aucun appel IA.
     await assert.rejects(generateExercises(input.context,input.lesson,{}),{code:"VALIDATION"});
-    assert.equal(mock.mock.callCount(),2);
+    assert.equal(mock.mock.callCount(),3);
 });

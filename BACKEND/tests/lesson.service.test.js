@@ -66,3 +66,40 @@ test('Secours : refus des identifiants generiques, anciens ou du titre incoheren
     {id:'prairie-soleil-explorer-g1-rev2',title:'Structures : les routines',category:'Grammar'}
   ]) await assert.rejects(generateLesson(context('Explorer',{objectives:[objective],weakTopics:[objective.id],masteredTopics:[]})),{code:'AI_CONTENT_UNAVAILABLE'});
 });
+
+
+test('Retry : cours invalide puis valide', async t => {
+  const ctx = context('Starter');
+  let calls = 0;
+
+  t.mock.method(ai, 'generateAIResponse', async system => {
+    calls++;
+
+    if (calls === 1) {
+      return result(ctx, {explanation: 'x'.repeat(651)});
+    }
+
+    assert.match(system, /failed validation/);
+    return result(ctx);
+  });
+
+  const out = await generateLesson(ctx);
+  assert.equal(out.source, 'ai');
+  assert.equal(calls, 2);
+});
+
+test('Retry : deux cours invalides maximum', async t => {
+  const ctx = context('Starter');
+
+  const mock = t.mock.method(
+    ai, 'generateAIResponse',
+    async () => '{invalid'
+  );
+
+  await assert.rejects(
+    generateLesson(ctx),
+    {code:'AI_CONTENT_UNAVAILABLE'}
+  );
+
+  assert.equal(mock.mock.callCount(), 2);
+});

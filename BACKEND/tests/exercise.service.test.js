@@ -55,3 +55,276 @@ test('Groq indisponible : cours et exercices de secours coherents',async t=>{
   const generated=await generateLesson(ctx);const exercises=await generateExercises(ctx,generated);assert.equal(generated.source,'fallback');assert.equal(exercises.source,'fallback');assert.equal(exercises.questions.length,5);
   for(const q of exercises.questions) assert.equal(q.objectiveId,'prairie-soleil-explorer-g1-rev2');
 });
+
+
+test('Retry : options dupliquees puis corrigees', async t => {
+  let calls = 0;
+
+  t.mock.method(ai, 'generateAIResponse', async (system, user) => {
+    calls++;
+
+    const data = structuredClone(raw());
+
+    if (calls === 1) {
+      data.questions[0].options[1].label =
+        data.questions[0].options[0].label;
+
+      return data;
+    }
+
+    assert.match(system, /Duplicate option labels/);
+
+    const targets = JSON.parse(user).targets;
+
+    assert.equal(targets.length, 1);
+    assert.equal(targets[0].id, data.questions[0].id);
+
+    return {
+      questions: [data.questions[0]]
+    };
+  });
+
+  const out = await generateExercises(ctx, lesson);
+
+  assert.equal(out.source, 'ai');
+  assert.equal(out.questions.length, 5);
+  assert.equal(calls, 2);
+});
+
+test('Retry : panne API sans deuxieme appel', async t => {
+  const mock = t.mock.method(
+    ai, 'generateAIResponse',
+    async () => { throw new Error('offline'); }
+  );
+
+  const out = await generateExercises(ctx, lesson);
+
+  assert.equal(out.source, 'fallback');
+  assert.equal(mock.mock.callCount(), 1);
+});
+
+
+test('Retry cible : deux questions corrigees et trois conservees', async t => {
+  const expected = structuredClone(raw());
+  let calls = 0;
+
+  t.mock.method(ai, 'generateAIResponse', async (system, user) => {
+    calls++;
+
+    const data = structuredClone(expected);
+
+    if (calls === 1) {
+      for (const i of [0, 3]) {
+        data.questions[i].options[1].label =
+          data.questions[i].options[0].label;
+      }
+
+      return data;
+    }
+
+    const targets = JSON.parse(user).targets;
+
+    assert.equal(targets.length, 2);
+
+    return {
+      questions: [
+        data.questions[0],
+        data.questions[3]
+      ]
+    };
+  });
+
+  const out = await generateExercises(ctx, lesson);
+
+  assert.equal(out.source, 'ai');
+  assert.equal(calls, 2);
+  assert.deepEqual(out.questions, expected.questions);
+});
+
+
+test('Retry cible : enonces dupliques', async t => {
+  const expected = structuredClone(raw());
+  let calls = 0;
+
+  t.mock.method(ai, 'generateAIResponse', async (system, user) => {
+    calls++;
+
+    const data = structuredClone(expected);
+
+    if (calls === 1) {
+      data.questions[1].question =
+        data.questions[0].question;
+
+      return data;
+    }
+
+    const payload = JSON.parse(user);
+
+    assert.equal(payload.targets.length, 1);
+
+    assert.equal(
+      payload.targets[0].id,
+      expected.questions[1].id
+    );
+
+    assert.equal(payload.reservedQuestions.length, 4);
+
+    assert.ok(
+      payload.reservedQuestions.includes(
+        expected.questions[0].question
+      )
+    );
+
+    assert.match(system, /reservedQuestions/);
+
+    return {
+      questions: [expected.questions[1]]
+    };
+  });
+
+  const out = await generateExercises(ctx, lesson);
+
+  assert.equal(out.source, 'ai');
+  assert.equal(calls, 2);
+  assert.deepEqual(out.questions, expected.questions);
+});
+
+test('Retry cible : doublon persistant refuse', async t => {
+  const expected = structuredClone(raw());
+  let calls = 0;
+
+  t.mock.method(ai, 'generateAIResponse', async () => {
+    calls++;
+
+    const data = structuredClone(expected);
+
+    data.questions[1].question =
+      data.questions[0].question;
+
+    if (calls === 1) {
+      return data;
+    }
+
+    return {
+      questions: [data.questions[1]]
+    };
+  });
+
+  await assert.rejects(
+    generateExercises(ctx, differentLesson),
+    {code:'AI_CONTENT_UNAVAILABLE'}
+  );
+
+  assert.equal(calls, 2);
+});
+
+
+test('DifficultyPlan : transmission et respect du plan', async t => {
+  const plan = Object.fromEntries(
+    lesson.objectiveIds.map(id => [id, 'medium'])
+  );
+
+  const mock = t.mock.method(
+    ai, 'generateAIResponse',
+    async (system, user) => {
+      assert.deepEqual(JSON.parse(user).difficultyPlan, plan);
+
+      const data = structuredClone(raw());
+
+      for (const q of data.questions) {
+        q.difficulty = 'Medium';
+      }
+
+      return data;
+    }
+  );
+
+  const out = await generateExercises(ctx, lesson, plan);
+
+  assert.equal(out.source, 'ai');
+  assert.ok(out.questions.every(q => q.difficulty === 'Medium'));
+  assert.equal(mock.mock.callCount(), 1);
+});
+
+test('DifficultyPlan : plan invalide sans appel IA', async t => {
+  const mock = t.mock.method(
+    ai, 'generateAIResponse',
+    async () => raw()
+  );
+
+  for (const plan of [null, [], {}, {unknown:'hard'}]) {
+    await assert.rejects(
+      generateExercises(ctx, lesson, plan),
+      {code:'VALIDATION'}
+    );
+  }
+
+  assert.equal(mock.mock.callCount(), 0);
+});
+
+test('DifficultyPlan : difficulte incorrecte puis corrigee', async t => {
+  const plan = Object.fromEntries(
+    lesson.objectiveIds.map(id => [id, 'hard'])
+  );
+
+  let calls = 0;
+
+  t.mock.method(ai, 'generateAIResponse', async (system, user) => {
+    calls++;
+
+    assert.deepEqual(JSON.parse(user).difficultyPlan, plan);
+
+    const data = structuredClone(raw());
+
+    for (const q of data.questions) {
+      q.difficulty = calls === 1 ? 'Easy' : 'Hard';
+    }
+
+    return data;
+  });
+
+  const out = await generateExercises(ctx, lesson, plan);
+
+  assert.equal(out.source, 'ai');
+  assert.equal(calls, 2);
+  assert.ok(out.questions.every(q => q.difficulty === 'Hard'));
+});
+
+test('DifficultyPlan : conservation pendant la correction ciblee', async t => {
+  const plan = Object.fromEntries(
+    lesson.objectiveIds.map(id => [id, 'medium'])
+  );
+
+  let calls = 0;
+
+  t.mock.method(ai, 'generateAIResponse', async (system, user) => {
+    calls++;
+
+    const payload = JSON.parse(user);
+
+    assert.deepEqual(payload.difficultyPlan, plan);
+
+    const data = structuredClone(raw());
+
+    for (const q of data.questions) {
+      q.difficulty = 'Medium';
+    }
+
+    if (calls === 1) {
+      data.questions[0].options[1].label =
+        data.questions[0].options[0].label;
+
+      return data;
+    }
+
+    assert.equal(payload.targets.length, 1);
+
+    return {questions:[data.questions[0]]};
+  });
+
+  const out = await generateExercises(ctx, lesson, plan);
+
+  assert.equal(out.source, 'ai');
+  assert.equal(calls, 2);
+  assert.ok(out.questions.every(q => q.difficulty === 'Medium'));
+});
