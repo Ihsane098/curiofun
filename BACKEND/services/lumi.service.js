@@ -190,6 +190,9 @@ async function guidedPractice(ctx) {
             ? ""
             : safeOutput(raw.correctedSentence, 180, "correctedSentence");
         const correctAnswer = raw.correctAnswer ? safeOutput(raw.correctAnswer, 180, "correctAnswer") : "";
+        if (ctx.attempt >= 3 && raw.answerStatus !== "correct" && !correctAnswer) {
+            throw new Error("Réponse modèle manquante après le troisième essai");
+        }
         let feedbackType = raw.feedbackType;
         if (raw.answerStatus === "correct") {
             feedbackType = correctedSentence ? "grammar" : "correct";
