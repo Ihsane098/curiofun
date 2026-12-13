@@ -591,21 +591,46 @@ async function saveAvatarAndContinue() {
         showBanner('Connecte-toi avec ton profil enfant.', '🔐');
         return;
     }
-    if (authState.hasTakenTest) {
-        try {
-            const avatarRecord = resolveAvatar(appState.avatar);
-            await learningApi.updatePreferences({
-                avatar: avatarRecord.image,
-                pet: appState.pet === 'Pip' ? 'Pip' : 'Sparky'
-            });
-            await continueChildJourney({ child: authState.child });
-        } catch (error) {
-            showBanner(error.message, '⚠️');
-        }
-        return;
+
+    const button = document.querySelector('#view-avatar button[onclick="saveAvatarAndContinue()"]');
+    if (button) {
+        button.disabled = true;
+        button.textContent = 'Enregistrement de ton personnage…';
     }
-    await loadPlacementQuestions();
-    switchView('view-placement');
+
+    try {
+        const avatarRecord = resolveAvatar(appState.avatar);
+        const pet = appState.pet === 'Pip' ? 'Pip' : 'Sparky';
+
+        // Enregistrer le profil avant de lancer le test de niveau.
+        await learningApi.updatePreferences({
+            avatar: avatarRecord.image,
+            pet
+        });
+
+        // Garder la session locale cohérente avec la préférence confirmée par l'API.
+        authState.child = {
+            ...(authState.child || {}),
+            avatar: avatarRecord.image,
+            pet
+        };
+        saveAuthSession();
+
+        if (authState.hasTakenTest) {
+            await continueChildJourney({ child: authState.child });
+            return;
+        }
+
+        await loadPlacementQuestions();
+        switchView('view-placement');
+    } catch (error) {
+        showBanner(error.message || 'Impossible d’enregistrer ton avatar. Réessaie.', '⚠️');
+    } finally {
+        if (button) {
+            button.disabled = false;
+            button.textContent = 'Passer le Test de Niveau IA 🎯 ➡️';
+        }
+    }
 }
 
 
