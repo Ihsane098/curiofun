@@ -11,6 +11,9 @@
     <link rel="stylesheet" href="./styles.css">
 
     <style>
+        .world-hub-visual svg { display:block; width:100%; height:auto; min-height:180px; max-height:300px; }
+        #hub-world-courses article { min-height:190px; }
+
         body.sky-theme {
             font-family: 'Nunito', sans-serif;
             min-height: 100vh;
@@ -345,7 +348,9 @@ body[data-world="chateau-nuages"] #view-story .story-scene{background:linear-gra
         <section id="view-world-hub" class="hidden w-full max-w-5xl mx-auto">
 <div class="surface-card p-6 sm:p-8">
 <div class="flex flex-wrap items-center justify-between gap-3 mb-5"><div><p id="hub-world-kicker" class="text-sm font-extrabold uppercase tracking-wide text-sky-700">Ton aventure continue</p><h2 id="hub-world-title" class="font-game text-3xl sm:text-4xl text-slate-900">Bienvenue dans ton monde !</h2><p id="hub-world-description" class="text-slate-600 mt-1">Choisis ton activité.</p></div><button type="button" onclick="switchView('view-map')" class="tile-sky px-4 py-2 rounded-xl font-bold">← Carte des mondes</button></div>
+<div id="hub-world-visual" class="world-hub-visual mb-5 overflow-hidden rounded-3xl border-4 border-white shadow-xl" aria-label="Illustration du monde sélectionné"></div>
 <div id="hub-world-progress" class="mb-5"></div>
+<section class="mb-6"><div class="flex items-center gap-2 mb-3"><span class="text-2xl">🗺️</span><h3 class="font-game text-2xl text-slate-900">Les cours de ce monde</h3></div><div id="hub-world-courses"><p class="text-sm text-slate-600">Lumi prépare ton parcours…</p></div></section>
 <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
 <button type="button" onclick="openWorldActivity('learn')" class="tile-choice tile-sky"><span class="text-4xl">📚</span><strong class="font-game text-2xl mt-2">Learn</strong><span class="text-sm">Cours personnalisé</span></button>
 <button type="button" onclick="openWorldActivity('practice')" class="tile-choice tile-mint"><span class="text-4xl">✏️</span><strong class="font-game text-2xl mt-2">Practice</strong><span class="text-sm">Exercices adaptés</span></button>
