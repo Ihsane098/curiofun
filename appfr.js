@@ -591,21 +591,31 @@ async function saveAvatarAndContinue() {
         showBanner('Connecte-toi avec ton profil enfant.', '🔐');
         return;
     }
-    if (authState.hasTakenTest) {
-        try {
-            const avatarRecord = resolveAvatar(appState.avatar);
-            await learningApi.updatePreferences({
-                avatar: avatarRecord.image,
-                pet: appState.pet === 'Pip' ? 'Pip' : 'Sparky'
-            });
+    const button = document.querySelector('#view-avatar button[onclick="saveAvatarAndContinue()"]');
+    if (button) { button.disabled = true; button.textContent = 'Enregistrement de ton personnage…'; }
+    try {
+        const avatarRecord = resolveAvatar(appState.avatar);
+        await learningApi.updatePreferences({
+            avatar: avatarRecord.image,
+            pet: appState.pet === 'Pip' ? 'Pip' : 'Sparky'
+        });
+        authState.child = {
+            ...(authState.child || {}),
+            avatar: avatarRecord.image,
+            pet: appState.pet === 'Pip' ? 'Pip' : 'Sparky'
+        };
+        saveAuthSession();
+        if (authState.hasTakenTest) {
             await continueChildJourney({ child: authState.child });
-        } catch (error) {
-            showBanner(error.message, '⚠️');
+            return;
         }
-        return;
+        await loadPlacementQuestions();
+        switchView('view-placement');
+    } catch (error) {
+        showBanner(error.message || 'Impossible d’enregistrer ton avatar. Réessaie.', '⚠️');
+    } finally {
+        if (button) { button.disabled = false; button.textContent = 'Passer le Test de Niveau IA 🎯 ➡️'; }
     }
-    await loadPlacementQuestions();
-    switchView('view-placement');
 }
 
 
