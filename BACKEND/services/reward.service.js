@@ -33,7 +33,7 @@ async function grantBadge(conn, childId, badge) {
 async function awardActivityRewards(conn, childId, result) {
     const reward = calculateActivityRewards(result);
     const [updated] = await conn.execute(
-        "UPDATE child_stats SET xp=xp+?, stars=stars+? WHERE child_id=?",
+        "UPDATE child_stats SET xp=xp+?, stars=stars+?, version=version+1 WHERE child_id=?",
         [reward.xpEarned, reward.starsEarned, childId]
     );
     if (updated.affectedRows !== 1) {
