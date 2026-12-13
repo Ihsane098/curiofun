@@ -11,8 +11,19 @@ try {
     if (error.code !== "ENOENT") throw error;
 }
 
+const runningOnRailway = Boolean(
+    process.env.RAILWAY_ENVIRONMENT_NAME ||
+    process.env.RAILWAY_PROJECT_ID ||
+    process.env.RAILWAY_PRIVATE_DOMAIN
+);
+
 const config = {
     ...createMysqlConfig(process.env),
+    // Railway private networking is already encrypted with WireGuard. The
+    // managed MySQL image uses a self-signed TLS certificate, so encrypt the
+    // MySQL session without rejecting that private-network certificate.
+    // Local development keeps the driver's default TLS behaviour.
+    ...(runningOnRailway ? { ssl: { rejectUnauthorized: false } } : {}),
     waitForConnections: true,
     connectionLimit: 10,
     charset: "utf8mb4",
