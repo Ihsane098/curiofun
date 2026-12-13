@@ -4,8 +4,10 @@ on:
   push:
     branches:
       - feature/curiofun-final-integration
+      - fix/railway-mysql-connection
   pull_request:
     branches:
+      - feature/curiofun-final-integration
       - feature/adaptive-core
       - main
     paths:
