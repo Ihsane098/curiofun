@@ -21,7 +21,7 @@ function parseMysqlUrl(value) {
         throw new Error("MYSQL_URL invalide : protocole MySQL attendu");
     }
 
-    let database = parsed.pathname.replace(/^\//, "");
+    let database = parsed.pathname.replace(/^\\//, "");
     try {
         database = decodeURIComponent(database);
     } catch {
@@ -47,12 +47,18 @@ function parseMysqlUrl(value) {
 }
 
 function createMysqlConfig(env = process.env) {
-    const urlConfig = parseMysqlUrl(firstNonEmpty(env.DB_URL, env.MYSQL_URL));
     const runningOnRailway = Boolean(
         env.RAILWAY_ENVIRONMENT_NAME ||
         env.RAILWAY_PROJECT_ID ||
         env.RAILWAY_PRIVATE_DOMAIN
     );
+
+    // Sur Railway, préférer MYSQL_URL à DB_URL pour éviter une ancienne URL locale.
+    // En local, conserver DB_URL comme priorité.
+    const connectionUrl = runningOnRailway
+        ? firstNonEmpty(env.MYSQL_URL, env.DB_URL)
+        : firstNonEmpty(env.DB_URL, env.MYSQL_URL);
+    const urlConfig = parseMysqlUrl(connectionUrl);
 
     const host = runningOnRailway
         ? firstNonEmpty(env.MYSQLHOST, urlConfig?.host, env.DB_HOST)
