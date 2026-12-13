@@ -54,6 +54,23 @@ test("accepte MYSQL_URL et décode les identifiants URL", () => {
     });
 });
 
+
+test("préfère MYSQL_URL à une ancienne DB_URL sur Railway", () => {
+    const config = createMysqlConfig({
+        RAILWAY_ENVIRONMENT_NAME: "production",
+        DB_URL: "mysql://old_user:old-pass@127.0.0.1:3306/old_db",
+        MYSQL_URL: "mysql://railway_user:current-pass@mysql.internal:3307/curiofun"
+    });
+
+    assert.deepEqual(config, {
+        host: "mysql.internal",
+        port: 3307,
+        database: "curiofun",
+        user: "railway_user",
+        password: "current-pass"
+    });
+});
+
 test("conserve la configuration locale DB_* hors Railway", () => {
     const config = createMysqlConfig({ DB_PASSWORD: "local-password" });
     assert.equal(config.host, "127.0.0.1");
