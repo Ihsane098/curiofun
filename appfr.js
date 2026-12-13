@@ -1053,7 +1053,7 @@ function renderExercises(exercises) {
         '<button class="cta-primary w-full p-4 rounded-xl" onclick="submitCurrentExercises()">Valider mes réponses</button></div>';
 }
 
-function renderSubmissionFeedback(result, questions = []) {
+function renderSubmissionFeedback(result, questions = [], activityType = 'exercise') {
     const corrections = Array.isArray(result.answers) ? result.answers : [];
     const objectiveProgress = Array.isArray(result.objectiveProgress) ? result.objectiveProgress : [];
     const helpSuggestions = Array.isArray(result.helpSuggestions) ? result.helpSuggestions : [];
@@ -1086,12 +1086,19 @@ function renderSubmissionFeedback(result, questions = []) {
         '<h3 class="font-game text-xl">Corrections détaillées</h3>' + correctionHtml +
         (progressHtml ? '<h3 class="font-game text-xl">Progression par objectif</h3>' + progressHtml : '') +
         (helpHtml ? '<h3 class="font-game text-xl">Lumi peut t’aider</h3><p class="text-sm">Choisis si tu souhaites une explication personnalisée.</p>' + helpHtml : '') +
-        '<div class="grid sm:grid-cols-2 gap-2 pt-2">' +
-            '<button type="button" class="tile-sky border-2 rounded-xl p-3 font-bold" onclick="reviewCurrentLesson()">↻ Réviser cette leçon</button>' +
-            '<button type="button" class="tile-mint border-2 rounded-xl p-3 font-bold" onclick="loadExercisesForLesson()">🧩 Nouveaux exercices</button>' +
-            '<button type="button" class="cta-primary rounded-xl p-3 font-bold" onclick="loadNextLesson()">➡️ Prochaine leçon</button>' +
-            '<button type="button" class="tile-peach border-2 rounded-xl p-3 font-bold" onclick="switchView(&quot;view-world-hub&quot;)">🗺️ Catalogue du monde</button>' +
-        '</div></section>';
+        (activityType === 'story'
+            ? '<div class="grid sm:grid-cols-2 gap-2 pt-2">' +
+                '<button type="button" class="tile-mint border-2 rounded-xl p-3 font-bold" onclick="generateNewAIStory()">📖 Nouvelle histoire</button>' +
+                '<button type="button" class="tile-sky border-2 rounded-xl p-3 font-bold" onclick="openWorldActivity(\'speaking\')">🎤 Parler avec Lumi</button>' +
+                '<button type="button" class="cta-primary rounded-xl p-3 font-bold sm:col-span-2" onclick="switchView(&quot;view-world-hub&quot;)">🗺️ Retour au catalogue du monde</button>' +
+            '</div>'
+            : '<div class="grid sm:grid-cols-2 gap-2 pt-2">' +
+                '<button type="button" class="tile-sky border-2 rounded-xl p-3 font-bold" onclick="reviewCurrentLesson()">↻ Réviser cette leçon</button>' +
+                '<button type="button" class="tile-mint border-2 rounded-xl p-3 font-bold" onclick="loadExercisesForLesson()">🧩 Nouveaux exercices</button>' +
+                '<button type="button" class="cta-primary rounded-xl p-3 font-bold" onclick="loadNextLesson()">➡️ Prochaine leçon</button>' +
+                '<button type="button" class="tile-peach border-2 rounded-xl p-3 font-bold" onclick="switchView(&quot;view-world-hub&quot;)">🗺️ Catalogue du monde</button>' +
+            '</div>') +
+        '</section>';
 }
 
 function getObjectiveDisplayTitle(objectiveId) {
@@ -1402,7 +1409,7 @@ async function submitStoryComprehension() {
         sessionStorage.removeItem(attemptStorageKey);
         sessionStorage.removeItem(getSavedContentKey('story', story.worldId || mapWorldsConfig.find(item => item.id === appState.activeWorldId)?.key));
         const box = document.getElementById('story-comprehension-box');
-        if (box) box.insertAdjacentHTML('beforeend', renderSubmissionFeedback(result, questions));
+        if (box) box.insertAdjacentHTML('beforeend', renderSubmissionFeedback(result, questions, 'story'));
         await syncProgress();
         await refreshWorldsFromServer();
         await refreshCurrentWorldProgress(mapWorldsConfig.find(item => item.id === appState.activeWorldId));
