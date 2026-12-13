@@ -12,7 +12,7 @@ Le backend accepte les deux conventions suivantes :
 | Utilisateur | `DB_USER` | `MYSQLUSER` |
 | Mot de passe | `DB_PASSWORD` | `MYSQLPASSWORD` |
 
-Le backend donne priorité aux variables `DB_*` lorsqu'elles sont renseignées. Sinon, il utilise les variables natives `MYSQL*`. Il accepte également `MYSQL_URL` ou `DB_URL` comme solution de repli.
+Sur Railway, les variables natives `MYSQL*` et `MYSQL_URL` de la base liée sont prioritaires, même si d'anciennes variables locales `DB_*` subsistent. En développement local, les variables personnalisées `DB_*` restent prioritaires. Le backend accepte aussi `DB_URL` comme solution de repli.
 
 Sur Railway, le service backend et le service MySQL doivent appartenir au même projet et au même environnement si l'on utilise les variables privées natives. Il faut vérifier que les références de variables du service backend pointent bien vers le service MySQL attendu.
 
