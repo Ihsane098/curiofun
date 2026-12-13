@@ -159,7 +159,10 @@ function redirectPractice(ctx, retry = false) {
         reply: retry ? "Let's try again." : "Let's practise English!",
         correctedSentence: "",
         explanation: messages[ctx.helperLanguage],
-        nextQuestion: ctx.currentPrompt,
+        nextQuestion: ctx.attempt >= 3 ? nextPrompt(ctx) : ctx.currentPrompt,
+        canContinue: ctx.attempt >= 3,
+        answerStatus: "unclear",
+        correctAnswer: ctx.attempt >= 3 ? answerGuide(ctx) : "",
         feedbackType: retry ? "retry" : "redirect",
         source: "fallback"
     };
