@@ -98,7 +98,9 @@ const mapWorldsConfig = [
         targetView: 'view-world-hub',
         theme: 'forest',
         topic: 'animaux et nature',
-        summary: 'Explore les arbres magiques, rencontre les animaux et découvre leurs noms en anglais.'
+        summary: 'Animaux & nature',
+        imageUrl: 'https://images.unsplash.com/photo-1448375240586-882707db888b?auto=format&fit=crop&w=1400&q=85',
+        imagePosition: 'center 52%'
     },
     {
         id: 2,
@@ -110,7 +112,9 @@ const mapWorldsConfig = [
         targetView: 'view-world-hub',
         theme: 'waterfall',
         topic: 'couleurs et météo',
-        summary: 'Traverse la rivière scintillante en répondant aux défis de couleurs et d’eau.'
+        summary: 'Couleurs & météo',
+        imageUrl: 'https://images.unsplash.com/photo-1761420723548-63998866767c?auto=format&fit=crop&w=1400&q=85',
+        imagePosition: 'center 55%'
     },
     {
         id: 3,
@@ -122,7 +126,9 @@ const mapWorldsConfig = [
         targetView: 'view-world-hub',
         theme: 'mountains',
         topic: 'expressions orales et émotions',
-        summary: 'Grimpe sous les étoiles et discute à voix haute avec Lumi.'
+        summary: 'Émotions & oral',
+        imageUrl: 'https://images.unsplash.com/photo-1719165104360-f7e637a1785a?auto=format&fit=crop&w=1400&q=85',
+        imagePosition: 'center 48%'
     },
     {
         id: 4,
@@ -134,7 +140,9 @@ const mapWorldsConfig = [
         targetView: 'view-world-hub',
         theme: 'castle',
         topic: 'vocabulaire complet et mini-jeux',
-        summary: 'Affronte les épreuves finales et les jeux magiques au sommet des nuages.'
+        summary: 'Révisions & jeux',
+        imageUrl: 'https://images.unsplash.com/photo-1763572302728-076ff726a568?auto=format&fit=crop&w=1400&q=85',
+        imagePosition: 'center 54%'
     }
 ];
 
@@ -644,6 +652,8 @@ function renderInteractiveAdventureMap() {
 
 
 let PLACEMENT_TEST_QUESTIONS = [];
+let PLACEMENT_CURRENT_INDEX = 0;
+let PLACEMENT_ANSWERS = new Map();
 
 async function loadPlacementQuestions() {
     const container = document.getElementById('placement-test-box');
@@ -655,8 +665,11 @@ async function loadPlacementQuestions() {
             id: q.id ?? q.questionId ?? String(index + 1),
             prompt: q.prompt || q.question || q.text || '',
             choices: (q.options || q.choices || []).map(option => typeof option === 'string' ? option : (option.label || option.text || option.value || option.id)),
-            topic: q.topic || ''
+            topic: q.topic || '',
+            category: q.category || q.topic || ''
         }));
+        PLACEMENT_CURRENT_INDEX = 0;
+        PLACEMENT_ANSWERS = new Map();
         if (!PLACEMENT_TEST_QUESTIONS.length) throw new Error('Le serveur n’a renvoyé aucune question.');
         renderPlacementTest();
     } catch (error) {
@@ -682,35 +695,65 @@ async function loadExistingPlacementResult() {
 
 function renderPlacementTest() {
     const container = document.getElementById('placement-test-box');
-    if (!container) return;
+    if (!container || !PLACEMENT_TEST_QUESTIONS.length) return;
 
-    container.innerHTML = `
-        <div class="bg-emerald-950/75 border-2 border-amber-400 rounded-3xl p-5 mb-5 text-left space-y-4">
-            <div class="flex items-center justify-between gap-2 flex-wrap">
-                <h3 class="font-game text-xl text-amber-300">🎯 Test de Placement IA</h3>
-                <span class="text-xs font-bold px-3 py-1 rounded-full bg-amber-400 text-amber-950">
-                    Niveau détecté : ${appState.level}
-                </span>
-            </div>
-            ${PLACEMENT_TEST_QUESTIONS.map((item, index) => `
-                <div class="p-3 rounded-2xl bg-emerald-900/60">
-                    <p class="font-bold text-white mb-2">${index + 1}. ${item.prompt}</p>
-                    <div class="flex flex-wrap gap-2">
-                        ${item.choices.map(choice => `
-                            <label class="inline-flex items-center gap-1.5 bg-emerald-950 px-3 py-1.5 rounded-xl cursor-pointer text-sm text-amber-100">
-                                <input type="radio" name="placement_${item.id}" value="${escapeHtml(choice)}">
-                                <span>${choice}</span>
-                            </label>
-                        `).join('')}
-                    </div>
-                </div>
-            `).join('')}
-            <button type="button" onclick="submitPlacementTest()" class="w-full btn-3d btn-gold py-3 text-lg">
-                ✨ Analyser mon Niveau avec l'IA
-            </button>
-            <div id="placement-feedback" class="text-sm font-bold text-amber-200"></div>
-        </div>
-    `;
+    const index = Math.max(0, Math.min(PLACEMENT_CURRENT_INDEX, PLACEMENT_TEST_QUESTIONS.length - 1));
+    PLACEMENT_CURRENT_INDEX = index;
+    const item = PLACEMENT_TEST_QUESTIONS[index];
+    const selected = PLACEMENT_ANSWERS.get(String(item.id)) || '';
+    const total = PLACEMENT_TEST_QUESTIONS.length;
+    const progress = Math.round(((index + 1) / total) * 100);
+    const isLast = index === total - 1;
+    const category = String(item.category || '').toLowerCase();
+    const categoryLabel = category.includes('gram') ? 'Verbes' : 'Mots';
+    const categoryIcon = category.includes('gram') ? '✏️' : '🧩';
+
+    container.innerHTML =
+        '<div class="placement-game-card">' +
+            '<div class="placement-game-top">' +
+                '<span class="placement-counter">Question ' + (index + 1) + ' / ' + total + '</span>' +
+                '<span class="placement-category">' + categoryIcon + ' ' + categoryLabel + '</span>' +
+            '</div>' +
+            '<div class="placement-progress-track" aria-label="Progression du test"><span style="width:' + progress + '%"></span></div>' +
+            '<h3 class="placement-question">' + escapeHtml(item.prompt) + '</h3>' +
+            '<div class="placement-choices">' +
+                item.choices.map((choice, choiceIndex) =>
+                    '<button type="button" class="placement-choice ' + (selected === choice ? 'is-selected' : '') +
+                    '" data-placement-choice="' + escapeHtml(choice) + '" aria-pressed="' + (selected === choice) + '">' +
+                    '<span class="placement-choice-letter">' + String.fromCharCode(65 + choiceIndex) + '</span>' +
+                    '<span>' + escapeHtml(choice) + '</span>' +
+                    (selected === choice ? '<span class="placement-choice-check">✓</span>' : '') +
+                    '</button>'
+                ).join('') +
+            '</div>' +
+            '<div class="placement-navigation">' +
+                (index > 0 ? '<button type="button" class="placement-back" onclick="movePlacementQuestion(-1)">← Retour</button>' : '<span></span>') +
+                (isLast
+                    ? '<button type="button" class="placement-next placement-submit" onclick="submitPlacementTest()" ' + (selected ? '' : 'disabled') + '>Voir mon niveau ⭐</button>'
+                    : '<button type="button" class="placement-next" onclick="movePlacementQuestion(1)" ' + (selected ? '' : 'disabled') + '>Continuer →</button>') +
+            '</div>' +
+            '<p id="placement-feedback" class="placement-feedback" aria-live="polite"></p>' +
+        '</div>';
+
+    container.querySelectorAll('[data-placement-choice]').forEach(button => {
+        button.addEventListener('click', () => selectPlacementAnswer(button.dataset.placementChoice));
+    });
+}
+
+function selectPlacementAnswer(answer) {
+    const question = PLACEMENT_TEST_QUESTIONS[PLACEMENT_CURRENT_INDEX];
+    if (!question || !question.choices.includes(answer)) return;
+    PLACEMENT_ANSWERS.set(String(question.id), answer);
+    renderPlacementTest();
+}
+
+function movePlacementQuestion(step) {
+    const next = PLACEMENT_CURRENT_INDEX + step;
+    if (next < 0 || next >= PLACEMENT_TEST_QUESTIONS.length) return;
+    const current = PLACEMENT_TEST_QUESTIONS[PLACEMENT_CURRENT_INDEX];
+    if (step > 0 && !PLACEMENT_ANSWERS.has(String(current.id))) return;
+    PLACEMENT_CURRENT_INDEX = next;
+    renderPlacementTest();
 }
 
 // Choisit le niveau et le monde de départ / déblocage à partir de l'analyse IA
@@ -720,7 +763,7 @@ async function submitPlacementTest() {
     try {
         const answers = PLACEMENT_TEST_QUESTIONS.map(q => ({
             questionId: q.id,
-            studentAnswer: document.querySelector('input[name="placement_' + CSS.escape(String(q.id)) + '"]:checked')?.value || ''
+            studentAnswer: PLACEMENT_ANSWERS.get(String(q.id)) || ''
         }));
         if (answers.length !== PLACEMENT_TEST_QUESTIONS.length || answers.some(answer => !answer.studentAnswer)) {
             throw new Error('Réponds à toutes les questions avant de valider.');
@@ -794,35 +837,37 @@ async function enterAdventureAfterPlacement() {
 }
 
 function worldIllustration(worldId) {
-    const scenes = {
-        1: '<svg viewBox="0 0 320 150" role="img" aria-label="Forêt enchantée"><rect width="320" height="150" rx="20" fill="#d9f99d"/><circle cx="260" cy="32" r="18" fill="#fde047"/><path d="M0 112Q70 78 145 112T320 100V150H0Z" fill="#86efac"/><path d="M32 112 66 35 100 112M82 116 124 20 166 116M220 112 252 42 286 112" fill="#15803d"/><path d="M66 35v88M124 20v105M252 42v84" stroke="#854d0e" stroke-width="9"/><circle cx="188" cy="82" r="13" fill="#fda4af"/><circle cx="183" cy="78" r="3" fill="#334155"/><circle cx="193" cy="78" r="3" fill="#334155"/></svg>',
-        2: '<svg viewBox="0 0 320 150" role="img" aria-label="Cascade cristalline"><rect width="320" height="150" rx="20" fill="#bae6fd"/><circle cx="260" cy="30" r="17" fill="#fef08a"/><path d="M0 112 62 40 122 112 188 30 250 112 320 55V150H0Z" fill="#7dd3fc"/><path d="M140 42q-22 32 0 53t0 42M162 42q-22 32 0 53t0 42M184 42q-22 32 0 53t0 42" fill="none" stroke="#0284c7" stroke-width="8" stroke-linecap="round"/><path d="M0 126q60-20 120 0t120 0 80 0v24H0Z" fill="#0ea5e9"/></svg>',
-        3: '<svg viewBox="0 0 320 150" role="img" aria-label="Sommets étoilés"><rect width="320" height="150" rx="20" fill="#c4b5fd"/><circle cx="252" cy="34" r="18" fill="#fef3c7"/><path d="M0 128 82 35 146 128 208 48 280 128 320 83V150H0Z" fill="#6d28d9"/><path d="m82 35 22 32-22-8-20 8zM208 48l18 28-18-7-18 7z" fill="#f8fafc"/><path d="M40 28l4 9 9 4-9 4-4 9-4-9-9-4 9-4zM160 18l3 7 7 3-7 3-3 7-3-7-7-3 7-3zM292 72l3 7 7 3-7 3-3 7-3-7-7-3 7-3z" fill="#fff"/></svg>',
-        4: '<svg viewBox="0 0 320 150" role="img" aria-label="Château dans les nuages"><rect width="320" height="150" rx="20" fill="#fde68a"/><circle cx="265" cy="31" r="19" fill="#fb923c"/><path d="M0 110q28-30 58 0t58 0 58 0 58 0 58 0 58 0v40H0Z" fill="#fef3c7"/><path d="M92 115V62h136v53M112 62V35h28v27M180 62V35h28v27M146 115V84h28v31" fill="#f97316" stroke="#9a3412" stroke-width="5"/><path d="M88 35h36l-18-22zM176 35h36l-18-22z" fill="#dc2626"/><rect x="150" y="94" width="20" height="21" rx="10" fill="#7c2d12"/></svg>'
-    };
-    return scenes[worldId] || scenes[1];
+    const world = mapWorldsConfig.find(item => item.id === worldId);
+    if (!world || !world.imageUrl) return '<div class="world-photo world-photo--fallback">✨</div>';
+    return '<div class="world-photo" role="img" aria-label="' + escapeHtml(world.title) +
+        '" style="background-image:linear-gradient(180deg,rgba(4,18,38,.02),rgba(4,18,38,.18)),url(&quot;' +
+        escapeHtml(world.imageUrl) + '&quot;);background-position:' + escapeHtml(world.imagePosition || 'center') + ';">' +
+        '<span class="world-photo-emoji" aria-hidden="true">' + world.icon + '</span></div>';
 }
 
 function renderWorldCards() {
     const grid = document.getElementById('world-cards-grid');
     if (!grid) return;
     const levelBanner = document.getElementById('map-level-banner');
-    if (levelBanner) levelBanner.textContent = 'Niveau : ' + (appState.level || 'Starter') + ' (' + (appState.cefr || 'A1') + ') • progression synchronisée';
-    grid.innerHTML = mapWorldsConfig.map((world, index) => {
+    if (levelBanner) levelBanner.textContent = 'Niveau ' + (appState.level || 'Starter') + ' · ' + (appState.cefr || 'A1');
+    grid.innerHTML = mapWorldsConfig.map(world => {
         const serverWorld = (appState.worlds || []).find(item => item.id === world.key);
         const status = serverWorld?.status || 'locked';
         const unlocked = ['unlocked', 'in_progress', 'completed'].includes(status);
         const completed = status === 'completed';
         const mastery = Math.max(0, Math.min(100, Number(serverWorld?.mastery || 0)));
-        return '<article class="world-card rounded-3xl border-4 p-4 shadow-xl text-center ' + (unlocked ? 'is-unlocked' : 'is-locked') + '">' +
-            '<div class="flex justify-between items-center mb-2"><span class="bg-amber-400 text-amber-950 font-bold px-3 py-1 rounded-full">Monde ' + world.badge + '</span><span>' + (completed ? '⭐' : unlocked ? '🔓' : '🔒') + '</span></div>' +
-            '<div class="world-illustration ' + (unlocked ? '' : 'world-illustration--locked') + '">' + worldIllustration(world.id) + (!unlocked ? '<span class="world-lock-overlay">🔒</span>' : '') + '</div>' +
-            '<h3 class="font-game font-bold text-2xl mt-3">' + world.title + '</h3>' +
-            '<p class="text-sm mt-2">' + world.summary + '</p>' +
-            '<div class="mt-3"><div class="flex justify-between text-xs font-bold mb-1"><span>Maîtrise</span><span>' + mastery + '%</span></div><div class="mastery-track"><div class="mastery-fill" style="width:' + mastery + '%"></div></div></div>' +
-            '<p class="text-xs mt-3 font-bold">' + (completed ? 'Terminé' : unlocked ? 'Accessible' : 'Verrouillé') + '</p>' +
-            (unlocked ? '<button class="w-full btn-3d ' + world.btnClass + ' py-3 mt-4" onclick="openWorld(' + world.id + ')">Explorer 🚀</button>' : '<button class="w-full mt-4 py-3 rounded-xl bg-slate-500/20 font-bold" disabled>À débloquer 🔒</button>') +
-            '</article>';
+        return '<article class="world-card world-card--photo ' + (unlocked ? 'is-unlocked' : 'is-locked') + '">' +
+            '<div class="world-card__image">' + worldIllustration(world.id) +
+                '<span class="world-card__number">Monde ' + world.badge + '</span>' +
+                '<span class="world-card__state">' + (completed ? '⭐' : unlocked ? '✓' : '🔒') + '</span>' +
+            '</div>' +
+            '<div class="world-card__body">' +
+                '<h3 class="font-game">' + escapeHtml(world.title) + '</h3>' +
+                '<div class="world-card__progress"><span>' + mastery + '%</span><div class="mastery-track"><div class="mastery-fill" style="width:' + mastery + '%"></div></div></div>' +
+                (unlocked
+                    ? '<button class="w-full btn-3d ' + world.btnClass + ' py-3 mt-3" onclick="openWorld(' + world.id + ')">Explorer 🚀</button>'
+                    : '<button class="w-full mt-3 py-3 rounded-xl bg-slate-500/20 font-bold" disabled>🔒 Verrouillé</button>') +
+            '</div></article>';
     }).join('');
 }
 
@@ -855,17 +900,21 @@ async function openWorld(worldId) {
 
 function renderWorldHub(world) {
     const visual = document.getElementById('hub-world-visual');
-    if (visual) visual.innerHTML = worldIllustration(world.id);
+    if (visual) {
+        visual.style.backgroundImage = 'linear-gradient(180deg,rgba(4,18,38,.02),rgba(4,18,38,.16)),url("' + world.imageUrl + '")';
+        visual.style.backgroundPosition = world.imagePosition || 'center';
+        visual.innerHTML = '<span class="world-hub-badge">' + world.icon + ' ' + escapeHtml(world.title) + '</span>';
+    }
     const title = document.getElementById('hub-world-title');
     const description = document.getElementById('hub-world-description');
     const kicker = document.getElementById('hub-world-kicker');
     const progress = document.getElementById('hub-world-progress');
     if (title) title.textContent = world.icon + ' ' + world.title;
-    if (description) description.textContent = world.summary + ' Choisis ton activité !';
-    if (kicker) kicker.textContent = 'Monde ' + world.badge + ' • ' + world.topic;
-    if (progress) progress.textContent = 'Chargement de ta progression…';
+    if (description) description.textContent = 'Choisis ta mission !';
+    if (kicker) kicker.textContent = 'Monde ' + world.badge;
+    if (progress) progress.textContent = 'Ta progression';
     const lumi = document.getElementById('hub-lumi-card');
-    if (lumi) lumi.innerHTML = '<div class="rounded-2xl bg-amber-50 border-2 border-amber-200 p-4 flex items-center gap-3"><span class="text-4xl">🐉</span><p class="text-slate-800"><strong>Lumi :</strong> Prêt(e) à explorer ' + escapeHtml(world.title) + ' ? Tu peux apprendre, lire, parler et jouer !</p></div>';
+    if (lumi) lumi.innerHTML = '<div class="lumi-cheer"><span aria-hidden="true">🐉</span><strong>Lumi est prêt !</strong></div>';
 }
 
 function objectiveCourseIcon(objective) {
@@ -882,7 +931,7 @@ function renderObjectiveCourseCards(objectives, priorityIds, world) {
     const grid = document.getElementById('hub-courses-grid');
     if (!grid) return;
     if (!objectives.length) {
-        grid.innerHTML = '<div class="course-empty-state">Lumi prépare les missions de ce monde. Réessaie dans quelques instants.</div>';
+        grid.innerHTML = '<div class="course-empty-state">Lumi prépare les missions…</div>';
         return;
     }
     grid.innerHTML = objectives.map((item, index) => {
@@ -890,17 +939,14 @@ function renderObjectiveCourseCards(objectives, priorityIds, world) {
         const practicedQuestions = Math.max(0, Number(item.practicedQuestions || 0));
         const progress = Math.max(0, Math.min(100, Number(item.progressPercent ?? (item.isMastered ? 100 : Math.min(100, practicedQuestions * 20)))));
         const mastered = item.isMastered === true;
-        const status = mastered ? 'Maîtrisé' : (practicedQuestions > 0 ? 'En cours' : 'À découvrir');
-        const description = item.description || item.reason || item.category || 'Une mission pour développer ton anglais.';
-        return '<article class="course-card">' +
+        return '<article class="course-card course-card--compact">' +
             '<div class="course-card__top"><span class="course-card__icon">' + objectiveCourseIcon(item) + '</span>' +
-            '<span class="course-card__tag">' + (item.isRequired ? 'Mission essentielle' : 'Mission bonus') + '</span></div>' +
+            '<span class="course-card__tag">' + escapeHtml(item.category || (item.isRequired ? 'Mission' : 'Bonus')) + '</span></div>' +
             '<h3>' + escapeHtml(title) + '</h3>' +
-            '<p class="course-card__description">' + escapeHtml(description) + '</p>' +
-            '<div class="course-card__progress-label"><span>' + status + ' · ' + practicedQuestions + '/5 questions</span><strong>' + progress + '%</strong></div>' +
+            '<div class="course-card__progress-label"><span>' + (mastered ? '⭐ Maîtrisé' : practicedQuestions + '/5') + '</span><strong>' + progress + '%</strong></div>' +
             '<div class="course-battery" role="progressbar" aria-label="Progression de ' + escapeHtml(title) + '" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + progress + '"><span style="width:' + progress + '%"></span></div>' +
-            (priorityIds.has(item.id) ? '<p class="course-card__priority">✨ Conseillée par Lumi</p>' : '<p class="course-card__priority">&nbsp;</p>') +
-            '<button type="button" class="course-card__button" data-world-id="' + escapeHtml(world.key) + '" data-objective-id="' + escapeHtml(item.id) + '" data-objective-category="' + escapeHtml(item.category || '') + '" data-course-title="' + escapeHtml(title) + '" onclick="openObjectiveCourseFromCard(this)">Découvrir cette mission →</button>' +
+            (priorityIds.has(item.id) ? '<p class="course-card__priority">✨ Conseillée</p>' : '') +
+            '<button type="button" class="course-card__button" data-world-id="' + escapeHtml(world.key) + '" data-objective-id="' + escapeHtml(item.id) + '" data-objective-category="' + escapeHtml(item.category || '') + '" data-course-title="' + escapeHtml(title) + '" onclick="openObjectiveCourseFromCard(this)">Jouer →</button>' +
             '</article>';
     }).join('');
 }
@@ -1075,16 +1121,24 @@ async function loadLessonForWorld(world) {
 function renderLesson(lesson) {
     const panel = document.getElementById('lesson-content');
     if (!panel) return;
-    const vocab = Array.isArray(lesson.vocabulary) ? lesson.vocabulary : [];
-    const examples = Array.isArray(lesson.examples) ? lesson.examples : [];
-    panel.innerHTML = '<div class="text-left space-y-4"><div><span class="text-xs font-bold uppercase">Niveau ' + escapeHtml(lesson.level || appState.level) + '</span>' +
-        '<h2 class="font-game text-3xl text-slate-900">' + escapeHtml(lesson.title || 'Ton cours') + '</h2></div>' +
-        '<p class="text-slate-800 text-lg">' + escapeHtml(lesson.introduction || '') + '</p>' +
-        '<p class="text-slate-800 text-lg">' + escapeHtml(lesson.explanation || '') + '</p>' +
-        '<div class="grid sm:grid-cols-2 gap-3">' + vocab.map(item => '<div class="p-3 bg-sky-50 rounded-xl"><b>' + escapeHtml(item.en) + '</b><span class="block text-sm">' + escapeHtml(item.translation) + '</span></div>').join('') + '</div>' +
-        '<div><h3 class="font-bold text-xl">Exemples</h3><ul class="list-disc pl-6">' + examples.map(example => '<li>' + escapeHtml(typeof example === 'string' ? example : (example.en || '') + (example.translation ? ' — ' + example.translation : '')) + '</li>').join('') + '</ul></div>' +
-        '<p class="text-slate-700">' + escapeHtml(lesson.summary || '') + '</p>' +
-        '<button class="cta-primary w-full p-4 rounded-xl font-bold" onclick="loadExercisesForLesson()">Passer aux exercices ✨</button></div>';
+    const vocab = Array.isArray(lesson.vocabulary) ? lesson.vocabulary.slice(0, 6) : [];
+    const examples = Array.isArray(lesson.examples) ? lesson.examples.slice(0, 2) : [];
+    const short = (value, limit) => {
+        const text = String(value || '').trim();
+        return escapeHtml(text.length > limit ? text.slice(0, limit - 1).trim() + '…' : text);
+    };
+    panel.innerHTML = '<div class="lesson-lite">' +
+        '<div class="lesson-lite__heading"><span>🌟 ' + escapeHtml(lesson.level || appState.level) + '</span><h2>' + escapeHtml(lesson.title || 'Ta mission') + '</h2></div>' +
+        (lesson.introduction ? '<p class="lesson-lite__intro">' + short(lesson.introduction, 120) + '</p>' : '') +
+        (lesson.explanation ? '<div class="lesson-lite__rule"><span>💡 À retenir</span><p>' + short(lesson.explanation, 260) + '</p></div>' : '') +
+        (vocab.length ? '<div class="lesson-lite__words">' + vocab.map(item =>
+            '<div class="lesson-word"><strong>' + escapeHtml(item.en) + '</strong><span>' + escapeHtml(item.translation) + '</span></div>'
+        ).join('') + '</div>' : '') +
+        (examples.length ? '<div class="lesson-lite__examples">' + examples.map(example =>
+            '<div><strong>' + escapeHtml(typeof example === 'string' ? example : example.en || '') + '</strong>' +
+            (example.translation ? '<span>' + escapeHtml(example.translation) + '</span>' : '') + '</div>'
+        ).join('') + '</div>' : '') +
+        '<button class="cta-primary w-full p-4 rounded-xl font-bold" onclick="loadExercisesForLesson()">Faire le défi ✨</button></div>';
 }
 
 async function loadExercisesForLesson() {
@@ -1092,8 +1146,11 @@ async function loadExercisesForLesson() {
     if (!lesson?.contentId) return showBanner('Cours invalide. Recharge le monde.', '⚠️');
     const worldId = lesson.worldId || mapWorldsConfig.find(w => w.id === appState.activeWorldId)?.key;
     if (!worldId) return showBanner('Monde introuvable. Recharge la carte.', '⚠️');
+
     const panel = document.getElementById('lesson-content');
-    if (panel) panel.textContent = 'Lumi prépare les exercices…';
+    const lessonMarkup = panel?.innerHTML || '';
+    if (panel) panel.insertAdjacentHTML('beforeend', '<p class="exercise-loading-note">🐉 Lumi prépare ton défi…</p>');
+
     const contentStorageKey = getSavedContentKey('exercises', worldId + '_' + lesson.contentId);
     try {
         let exercises = null;
@@ -1117,17 +1174,73 @@ async function loadExercisesForLesson() {
         const savedAttempt = getSavedAttemptKey('exercise', exercises.contentId);
         appState.attemptKey = savedAttempt.attemptKey;
         renderExercises(exercises);
-    } catch (error) { if (panel) panel.textContent = error.message; }
+    } catch (error) {
+        if (panel) {
+            panel.innerHTML = lessonMarkup +
+                '<div class="exercise-retry-card"><span>🐉</span><strong>Lumi fait une petite pause.</strong>' +
+                '<button type="button" onclick="loadExercisesForLesson()">Réessayer</button></div>';
+        }
+    }
 }
 
+let EXERCISE_CURRENT_INDEX = 0;
+let EXERCISE_ANSWERS = new Map();
+
 function renderExercises(exercises) {
+    EXERCISE_CURRENT_INDEX = 0;
+    EXERCISE_ANSWERS = new Map();
+    renderCurrentExerciseQuestion(exercises);
+}
+
+function renderCurrentExerciseQuestion(exercises = appState.currentExerciseSet) {
     const panel = document.getElementById('lesson-content');
-    if (!panel) return;
-    panel.innerHTML = '<div class="space-y-4 text-left"><h2 class="font-game text-2xl">🧩 À toi de jouer !</h2>' +
-        (exercises.questions || []).map((q,index) => '<fieldset class="p-4 rounded-xl bg-sky-50"><legend class="font-bold">' + (index+1) + '. ' + escapeHtml(q.question) + '</legend>' +
-            (q.options || []).map(opt => '<label class="block p-2 bg-white rounded-lg my-2"><input type="radio" name="exercise_' + escapeHtml(q.id) + '" value="' + escapeHtml(opt.id) + '"> ' + escapeHtml(opt.label) + '</label>').join('') +
-        '</fieldset>').join('') +
-        '<button class="cta-primary w-full p-4 rounded-xl" onclick="submitCurrentExercises()">Valider mes réponses</button></div>';
+    const questions = Array.isArray(exercises?.questions) ? exercises.questions : [];
+    if (!panel || !questions.length) return;
+
+    const index = Math.max(0, Math.min(EXERCISE_CURRENT_INDEX, questions.length - 1));
+    EXERCISE_CURRENT_INDEX = index;
+    const question = questions[index];
+    const selected = EXERCISE_ANSWERS.get(String(question.id)) || '';
+    const progress = Math.round(((index + 1) / questions.length) * 100);
+    const isLast = index === questions.length - 1;
+
+    panel.innerHTML = '<div class="exercise-one-card">' +
+        '<div class="exercise-one-top"><span>🧩 Défi</span><strong>' + (index + 1) + ' / ' + questions.length + '</strong></div>' +
+        '<div class="placement-progress-track"><span style="width:' + progress + '%"></span></div>' +
+        '<h2 class="exercise-one-question">' + escapeHtml(question.question) + '</h2>' +
+        '<div class="exercise-one-choices">' + (question.options || []).map((option, optionIndex) =>
+            '<button type="button" class="exercise-one-choice ' + (selected === option.id ? 'is-selected' : '') +
+            '" data-exercise-option="' + escapeHtml(option.id) + '" aria-pressed="' + (selected === option.id) + '">' +
+            '<span>' + String.fromCharCode(65 + optionIndex) + '</span><strong>' + escapeHtml(option.label) + '</strong>' +
+            (selected === option.id ? '<b>✓</b>' : '') + '</button>'
+        ).join('') + '</div>' +
+        '<div class="placement-navigation">' +
+            (index > 0 ? '<button type="button" class="placement-back" onclick="moveExerciseQuestion(-1)">← Retour</button>' : '<span></span>') +
+            (isLast
+                ? '<button type="button" class="placement-next placement-submit" onclick="submitCurrentExercises()" ' + (selected ? '' : 'disabled') + '>Vérifier ⭐</button>'
+                : '<button type="button" class="placement-next" onclick="moveExerciseQuestion(1)" ' + (selected ? '' : 'disabled') + '>Continuer →</button>') +
+        '</div></div>';
+
+    panel.querySelectorAll('[data-exercise-option]').forEach(button => {
+        button.addEventListener('click', () => selectExerciseOption(button.dataset.exerciseOption));
+    });
+}
+
+function selectExerciseOption(optionId) {
+    const question = appState.currentExerciseSet?.questions?.[EXERCISE_CURRENT_INDEX];
+    if (!question?.options?.some(option => String(option.id) === String(optionId))) return;
+    EXERCISE_ANSWERS.set(String(question.id), String(optionId));
+    renderCurrentExerciseQuestion();
+}
+
+function moveExerciseQuestion(step) {
+    const questions = appState.currentExerciseSet?.questions || [];
+    const next = EXERCISE_CURRENT_INDEX + step;
+    if (next < 0 || next >= questions.length) return;
+    const current = questions[EXERCISE_CURRENT_INDEX];
+    if (step > 0 && !EXERCISE_ANSWERS.has(String(current.id))) return;
+    EXERCISE_CURRENT_INDEX = next;
+    renderCurrentExerciseQuestion();
 }
 
 function renderSubmissionFeedback(result, questions = [], activityType = 'exercise') {
@@ -1243,13 +1356,13 @@ async function submitCurrentExercises() {
     if (!exercise?.contentId) return;
     const exerciseQuestions = Array.isArray(exercise.questions) ? exercise.questions : [];
     if (exerciseQuestions.length !== 5) {
-        return showBanner('Le serveur doit fournir exactement cinq questions pour cet exercice.', '⚠️');
+        return showBanner('Lumi doit préparer cinq questions.', '⚠️');
     }
     const answers = exerciseQuestions.map(q => ({
         questionId: q.id,
-        selectedOptionId: document.querySelector('input[name="exercise_' + CSS.escape(q.id) + '"]:checked')?.value || ''
+        selectedOptionId: EXERCISE_ANSWERS.get(String(q.id)) || ''
     }));
-    if (answers.some(answer => !answer.selectedOptionId)) return showBanner('Réponds à toutes les questions.', '📝');
+    if (answers.some(answer => !answer.selectedOptionId)) return showBanner('Choisis une réponse à chaque question.', '📝');
     try {
         const result = await learningApi.submit({ contentId: exercise.contentId, attemptKey: appState.attemptKey, answers });
         const attemptStorageKey = getSavedAttemptKey('exercise', exercise.contentId).storageKey;
@@ -1265,10 +1378,15 @@ async function submitCurrentExercises() {
         appState.currentLessonCompleted = true;
         const panel = document.getElementById('lesson-content');
         if (panel) panel.innerHTML = renderSubmissionFeedback(result, exercise.questions);
+        EXERCISE_ANSWERS = new Map();
         await syncProgress();
         await refreshWorldsFromServer();
         await refreshCurrentWorldProgress(mapWorldsConfig.find(item => item.id === appState.activeWorldId));
-    } catch (error) { showBanner(error.message, '⚠️'); }
+    } catch (error) {
+        showBanner(error.status === 503 || error.status === 502
+            ? 'Lumi fait une pause. Tes réponses sont gardées : réessaie.'
+            : error.message, '🐉');
+    }
 }
 
 
@@ -1314,18 +1432,14 @@ function showSavedLevel() {
 function renderSavedPlacementResult(result) {
     const container = document.getElementById('placement-test-box');
     if (!container || !result) return;
-    const weaknesses = Array.isArray(result.weaknesses) ? result.weaknesses : [];
-    container.innerHTML = `
-        <div class="bg-emerald-950/75 border-2 border-amber-400 rounded-3xl p-5 mb-5 text-left">
-            <h3 class="font-game text-2xl text-amber-300 mb-3">🌟 Ton résultat de niveau</h3>
-            <p class="text-white text-lg font-bold">Niveau : ${escapeHtml(result.level || appState.level || 'Starter')}</p>
-            <p class="text-amber-100 font-bold mt-1">CECRL : ${escapeHtml(result.cefr || appState.cefr || 'A1')}</p>
-            ${result.score !== undefined ? '<p class="text-white mt-2">Score : ' + escapeHtml(result.score) + '</p>' : ''}
-            ${weaknesses.length ? '<p class="text-amber-200 font-bold mt-4">À renforcer :</p><ul class="list-disc pl-5 text-white">' + weaknesses.map(topic => '<li>' + escapeHtml(topic) + '</li>').join('') + '</ul>' : '<p class="text-emerald-200 mt-3">Bravo ! Ton évaluation est enregistrée.</p>'}
-        </div>
-    `;
+    const weaknesses = Array.isArray(result.weaknesses) ? result.weaknesses.slice(0, 2) : [];
+    container.innerHTML = '<div class="placement-saved-card">' +
+        '<span>🌟 Ton niveau</span><strong>' + escapeHtml(result.level || appState.level || 'Starter') + '</strong>' +
+        '<small>' + escapeHtml(result.cefr || appState.cefr || 'A1') + '</small>' +
+        (result.score !== undefined ? '<p>' + escapeHtml(result.score) + ' / 11</p>' : '') +
+        (weaknesses.length ? '<p>À renforcer : ' + weaknesses.map(escapeHtml).join(' · ') + '</p>' : '<p>Bravo !</p>') +
+        '</div>';
 }
-
 
 function switchView(id) {
     if (id === 'view-parent-dashboard' && (!authState.isAuthenticated || authState.role !== 'parent')) { showBanner('Espace réservé au parent.', '🔐'); return; }

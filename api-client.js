@@ -81,7 +81,7 @@ async function apiRequest(path, options = {}) {
                     ? 'Trop de demandes en peu de temps. Réessaie dans environ ' + waitSeconds + ' seconde(s).'
                     : 'Trop de demandes en peu de temps. Patiente un instant avant de réessayer.';
             } else if (response.status === 502 || response.status === 503) {
-                message = 'Le service est temporairement indisponible. Tes réponses restent à l’écran : réessaie manuellement dans un instant.';
+                message = 'Lumi fait une petite pause. Réessaie dans un instant.';
             }
 
             throw new ApiError(message, response.status, { ...data, retryAfterMs });
