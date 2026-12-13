@@ -1,0 +1,28 @@
+const express=require("express");
+const {rateLimit}=require("express-rate-limit");
+const authenticate=require("../middleware/auth.middleware");
+const authorizeRoles=require("../middleware/role.middleware");
+const {practice,topics}=require("../controllers/lumi.controller");
+const {story}=require("../controllers/story.controller");
+const {lesson}=require("../controllers/lesson.controller");
+const {exercises}=require("../controllers/exercise.controller");
+const {explanation,checkExplanation}=require("../controllers/explanation.controller");
+const router=express.Router();
+
+const common={windowMs:60*60*1000,standardHeaders:"draft-8",legacyHeaders:false,message:{message:"Limite pedagogique atteinte. Reessaie plus tard."}};
+const lessonLimit=rateLimit({...common,limit:6,keyGenerator:req=>"lesson-"+req.user.id});
+const exerciseLimit=rateLimit({...common,limit:8,keyGenerator:req=>"exercise-"+req.user.id});
+const explanationLimit=rateLimit({...common,limit:5,keyGenerator:req=>"explanation-"+req.user.id});
+const explanationCheckLimit=rateLimit({...common,limit:30,keyGenerator:req=>"explanation-check-"+req.user.id});
+const storyLimit=rateLimit({...common,limit:4,keyGenerator:req=>"story-"+req.user.id});
+const practiceLimit=rateLimit({...common,limit:15,keyGenerator:req=>"practice-"+req.user.id});
+const globalLimit=rateLimit({...common,limit:60,keyGenerator:()=>"lumi-global"});
+router.use(authenticate,authorizeRoles("child"));
+router.get("/topics",topics);
+router.post("/lesson",lessonLimit,globalLimit,lesson);
+router.post("/exercises",exerciseLimit,globalLimit,exercises);
+router.post("/story",storyLimit,globalLimit,story);
+router.post("/explanation",explanationLimit,globalLimit,explanation);
+router.post("/explanation/check",explanationCheckLimit,checkExplanation);
+router.post("/practice",practiceLimit,globalLimit,practice);
+module.exports=router;

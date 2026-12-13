@@ -1,6 +1,6 @@
 const pool = require('../config/db');
 const { id, str, fail, bcryptHash, transaction, requireOwner } = require('./helpers');
-const fields = 'id,parent_id AS parentId,nickname,school_year AS schoolYear,avatar,helper_language AS helperLanguage,created_at AS createdAt';
+const fields = 'id,parent_id AS parentId,nickname,school_year AS schoolYear,avatar,pet,profile_completed,helper_language AS helperLanguage,created_at AS createdAt';
 function profile({ nickname, schoolYear, avatar='lumi', helperLanguage='fr' }) {
   nickname = str(nickname,'nickname',60); avatar = str(avatar,'avatar',80);
   if (![4,5,6].includes(schoolYear)) fail('VALIDATION','Année scolaire invalide');
@@ -53,11 +53,43 @@ async function findChildById(childId) {
 
     return rows[0] || null;
 }
+
+// Reinitialisation du PIN enfant
+async function resetChildPin({
+    childId,
+    parentId,
+    pinHash
+}) {
+    pinHash = bcryptHash(pinHash, "pinHash");
+
+    return transaction(async conn => {
+
+        // Verification de la propriete du profil
+        await requireOwner(
+            conn,
+            childId,
+            parentId,
+            true
+        );
+
+        // Enregistrement du nouveau PIN hache
+        await conn.execute(
+            `UPDATE children
+             SET pin_hash = ?
+             WHERE id = ? AND parent_id = ?`,
+            [pinHash, childId, parentId]
+        );
+
+        return true;
+    });
+}
+
 module.exports = {
     createChild,
     findChildByNickname,
     findChildByIdAndParent,
     listChildrenByParent,
     updateChild,
-    findChildById
+    findChildById,
+    resetChildPin
 };

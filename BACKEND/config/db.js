@@ -1,70 +1,68 @@
+// Configuration MySQL compatible avec DB_* et les variables natives Railway MYSQL*.
+const mysql = require("mysql2/promise");
+const path = require("node:path");
+const fs = require("node:fs");
+const { createMysqlConfig } = require("./mysql-config");
 
-// Importation des bibliotheques
-const mysql = require('mysql2/promise');
-const path = require('node:path');
-const fs = require('node:fs');
-
-// Charger les variables du fichier .env
+// Charger le .env local sans écraser les variables déjà injectées par Railway.
 try {
-    process.loadEnvFile(
-        path.join(__dirname, '..', '.env')
-    );
-} catch (e) {
-    if (e.code !== 'ENOENT') throw e;
+    process.loadEnvFile(path.join(__dirname, "..", ".env"));
+} catch (error) {
+    if (error.code !== "ENOENT") throw error;
 }
 
-// Configuration de la connexion MySQL
-const config = {
-    host: process.env.DB_HOST || '127.0.0.1',
-    port: Number(process.env.DB_PORT || 3306),
-    database: process.env.DB_NAME || 'curiofun',
-    user: process.env.DB_USER || 'curiofun_app',
-    password: process.env.DB_PASSWORD,
+const runningOnRailway = Boolean(
+    process.env.RAILWAY_ENVIRONMENT_NAME ||
+    process.env.RAILWAY_PROJECT_ID ||
+    process.env.RAILWAY_PRIVATE_DOMAIN
+);
 
+const config = {
+    ...createMysqlConfig(process.env),
+    // Railway private networking is already encrypted with WireGuard. The
+    // managed MySQL image uses a self-signed TLS certificate, so encrypt the
+    // MySQL session without rejecting that private-network certificate.
+    // Local development keeps the driver's default TLS behaviour.
+    ...(runningOnRailway ? { ssl: { rejectUnauthorized: false } } : {}),
     waitForConnections: true,
     connectionLimit: 10,
-    charset: 'utf8mb4',
+    charset: "utf8mb4",
     decimalNumbers: true,
     dateStrings: true
 };
 
-// NOUVEAU : charger la cle publique RSA locale
 if (process.env.DB_SERVER_PUBLIC_KEY_PATH) {
     config.serverPublicKey = fs.readFileSync(
-        path.resolve(
-            __dirname,
-            '..',
-            process.env.DB_SERVER_PUBLIC_KEY_PATH
-        ),
-        'utf8'
+        path.resolve(__dirname, "..", process.env.DB_SERVER_PUBLIC_KEY_PATH),
+        "utf8"
     );
 }
 
-// Verifier le mot de passe
-if (!config.password) {
-    throw new Error(
-        'DB_PASSWORD manquant dans BACKEND/.env'
-    );
-}
-
-// Verifier le port
-if (!Number.isInteger(config.port) ||
-    config.port < 1 ||
-    config.port > 65535) {
-    throw new Error('DB_PORT invalide');
-}
-
-// Creer le pool de connexions
 const pool = mysql.createPool(config);
-
-// Exporter le pool pour les modeles
 module.exports = pool;
 
-// Fonction de test de connexion
 module.exports.testConnection = async () => {
-    const [[row]] = await pool.query(
-        'SELECT 1 AS ok'
+    const [[row]] = await pool.query("SELECT 1 AS ok");
+    return row.ok === 1;
+};
+
+const AUTH_REQUIRED_TABLES = Object.freeze([
+    "parents",
+    "children",
+    "child_stats"
+]);
+
+module.exports.testAuthSchema = async () => {
+    const placeholders = AUTH_REQUIRED_TABLES.map(() => "?").join(", ");
+    const [rows] = await pool.execute(
+        `SELECT table_name AS tableName
+         FROM information_schema.tables
+         WHERE table_schema = DATABASE()
+           AND table_name IN (${placeholders})`,
+        AUTH_REQUIRED_TABLES
     );
 
-    return row.ok === 1;
+    const found = new Set(rows.map(row => row.tableName));
+    const missing = AUTH_REQUIRED_TABLES.filter(name => !found.has(name));
+    return { ok: missing.length === 0, missing };
 };

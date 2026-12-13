@@ -1,60 +1,74 @@
-const APP_CONFIG = {
-    backendBaseUrl: '',
-    endpoints: {
-        authLogin: '/api/auth/login',
-        progressSync: '/api/progress/sync',
-        aiGenerate: '/api/ai/generate',
-        voiceSave: '/api/voice/save',
-        voiceQuery: '/api/voice/query'
-    },
-    voiceDb: {
-        enabled: true,
-        storageKey: 'curiofun_voice_db_v1'
-    },
-    aiModel: {
-        provider: 'backend-or-gemini',
-        geminiModel: 'gemini-3-flash-preview',
-        apiKey: ''
-    }
+/* CurioFun — services métier. Les requêtes HTTP sont centralisées dans api-client.js. */
+
+const learningApi = {
+    getPlacementQuestions: () => apiRequest(APP_CONFIG.endpoints.placementQuestions),
+    evaluatePlacement: answers => apiRequest(APP_CONFIG.endpoints.placementEvaluate, {
+        method: 'POST',
+        body: { answers },
+        timeoutMs: APP_CONFIG.aiRequestTimeoutMs
+    }),
+    getPlacementResult: () => apiRequest(APP_CONFIG.endpoints.placementResult),
+
+    getPreferences: () => apiRequest(APP_CONFIG.endpoints.learningPreferences),
+    updatePreferences: preferences => apiRequest(APP_CONFIG.endpoints.learningPreferences, {
+        method: 'PATCH',
+        body: preferences
+    }),
+
+    getWorlds: () => apiRequest(APP_CONFIG.endpoints.worlds),
+    getWorldProgress: id => apiRequest(APP_CONFIG.endpoints.worldProgress(id)),
+    getWorldPlan: id => apiRequest(APP_CONFIG.endpoints.learningPlan(id)),
+    completeWorld: worldId => apiRequest(APP_CONFIG.endpoints.worldComplete(worldId), {
+        method: 'POST',
+        body: {}
+    }),
+
+    getContent: contentId => apiRequest(APP_CONFIG.endpoints.learningContent(contentId)),
+    getLesson: worldId => apiRequest(APP_CONFIG.endpoints.lesson, {
+        method: 'POST',
+        body: { worldId },
+        timeoutMs: APP_CONFIG.aiRequestTimeoutMs
+    }),
+    getExercises: (worldId, lessonId) => apiRequest(APP_CONFIG.endpoints.exercises, {
+        method: 'POST',
+        body: { worldId, lessonId },
+        timeoutMs: APP_CONFIG.aiRequestTimeoutMs
+    }),
+    getStory: worldId => apiRequest(APP_CONFIG.endpoints.story, {
+        method: 'POST',
+        body: { worldId },
+        timeoutMs: APP_CONFIG.aiRequestTimeoutMs
+    }),
+    submit: payload => apiRequest(APP_CONFIG.endpoints.learningSubmit, {
+        method: 'POST',
+        body: payload
+    }),
+
+    getExplanation: (worldId, objectiveId) => apiRequest(APP_CONFIG.endpoints.explanation, {
+        method: 'POST',
+        body: { worldId, objectiveId },
+        timeoutMs: APP_CONFIG.aiRequestTimeoutMs
+    }),
+    checkExplanation: (explanationId, selectedOptionId) => apiRequest(APP_CONFIG.endpoints.explanationCheck, {
+        method: 'POST',
+        body: { explanationId, selectedOptionId }
+    }),
+
+    getTopics: () => apiRequest(APP_CONFIG.endpoints.lumiTopics),
+    getProgress: () => apiRequest(APP_CONFIG.endpoints.learningProgress),
+    getParentDashboard: childId => apiRequest(APP_CONFIG.endpoints.parentDashboard(childId)),
+    getChildProgress: childId => apiRequest(APP_CONFIG.endpoints.learningChildProgress(childId)),
+    markPresence: () => apiRequest(APP_CONFIG.endpoints.learningPresence, { method: 'POST', body: {} }),
+
+    practice: (payload, options = {}) => apiRequest(APP_CONFIG.endpoints.practice, {
+        method: 'POST',
+        body: payload,
+        timeoutMs: APP_CONFIG.aiRequestTimeoutMs,
+        signal: options.signal
+    })
 };
 
-async function callAIModelJSON(prompt, responseSchema, fallbackValue) {
-    try {
-        if (APP_CONFIG.backendBaseUrl && APP_CONFIG.endpoints.aiGenerate) {
-            const backendRes = await fetch(`${APP_CONFIG.backendBaseUrl}${APP_CONFIG.endpoints.aiGenerate}`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ prompt, responseSchema })
-            });
-            if (backendRes.ok) {
-                const backendData = await backendRes.json();
-                if (backendData && backendData.data) return backendData.data;
-            }
-        }
-
-        if (!APP_CONFIG.aiModel.apiKey) {
-            return fallbackValue;
-        }
-
-        const modelName = APP_CONFIG.aiModel.geminiModel || 'gemini-3-flash-preview';
-        const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${APP_CONFIG.aiModel.apiKey}`;
-
-        const response = await fetch(apiUrl, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-                contents: [{ parts: [{ text: prompt }] }],
-                generationConfig: {
-                    responseMimeType: 'application/json',
-                    responseSchema
-                }
-            })
-        });
-
-        const result = await response.json();
-        const rawJson = result?.candidates?.[0]?.content?.parts?.[0]?.text;
-        return rawJson ? JSON.parse(rawJson) : fallbackValue;
-    } catch (err) {
-        return fallbackValue;
-    }
+/* Les clés IA et les prompts restent exclusivement côté serveur. */
+async function callAIModelJSON() {
+    throw new ApiError('Les contenus pédagogiques doivent être générés par les routes dédiées de Lumi.');
 }

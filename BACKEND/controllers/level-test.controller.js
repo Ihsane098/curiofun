@@ -1,170 +1,129 @@
-
-// Importation des questions
 const questions = require("../data/level-test.questions");
-
-// Importation du service IA
-const {
-    evaluateLevel
-} = require("../services/level-test.service");
-
-// Importation des modeles MySQL
+const { evaluateLevel } = require("../services/level-test.service");
 const childModel = require("../models/child.model");
-const progressModel = require("../models/progress.model");
+const levelModel = require("../models/level-test.model");
+const { calculateSkillResults } = require("../services/placement-skills.service");
 
-// Recuperation des questions sans les corrections
-function getQuestions(req, res) {
+const evaluationsInProgress = new Set();
 
-    const publicQuestions = questions.map(question => ({
-        id: question.id,
-        category: question.category,
-        question: question.question,
-        options: question.options
-    }));
+function childIdFrom(req) {
+    const id = Number(req.user?.id);
+    return Number.isSafeInteger(id) && id > 0 && id <= 4294967295 ? id : null;
+}
 
-    return res.status(200).json({
-        questions: publicQuestions
+function alreadyCompleted(res) {
+    return res.status(409).json({
+        message: "Le test de niveau a deja ete valide",
+        has_taken_test: true
     });
 }
 
-// Evaluation du test de niveau
-async function evaluateLevelTest(req, res) {
+function handleError(res, error) {
+    if (error.code === "ALREADY_COMPLETED") return alreadyCompleted(res);
+    if (error.code === "NOT_FOUND") {
+        return res.status(404).json({ message: "Profil enfant introuvable" });
+    }
+    console.error("Erreur test de niveau :", error.code || error.name);
+    return res.status(500).json({ message: "Impossible de traiter le test de niveau" });
+}
 
+async function getQuestions(req, res) {
+    const childId = childIdFrom(req);
+    if (!childId) return res.status(401).json({ message: "Session enfant invalide" });
     try {
+        const child = await childModel.findChildById(childId);
+        if (!child) return res.status(404).json({ message: "Profil enfant introuvable" });
+        const state = await levelModel.getPlacementState(childId, Number(child.parentId));
+        if (state.has_taken_test) return alreadyCompleted(res);
+        return res.status(200).json({
+            questions: questions.map(({ id, category, question, options }) =>
+                ({ id, category, question, options }))
+        });
+    } catch (error) {
+        return handleError(res, error);
+    }
+}
 
-        // Identification de l'enfant authentifie
-        const childId = Number(req.user?.id);
-
-        if (
-            !Number.isSafeInteger(childId) ||
-            childId <= 0 ||
-            childId > 4294967295
-        ) {
-            return res.status(401).json({
-                message: "Session enfant invalide"
-            });
-        }
-
-        const child =
-            await childModel.findChildById(childId);
-
-        if (!child) {
-            return res.status(404).json({
-                message: "Profil enfant introuvable"
-            });
-        }
-
-        // Identification du parent depuis MySQL
+async function evaluateLevelTest(req, res) {
+    const childId = childIdFrom(req);
+    if (!childId) return res.status(401).json({ message: "Session enfant invalide" });
+    if (evaluationsInProgress.has(childId)) {
+        return res.status(409).json({ message: "Une evaluation est deja en cours" });
+    }
+    evaluationsInProgress.add(childId);
+    try {
+        const child = await childModel.findChildById(childId);
+        if (!child) return res.status(404).json({ message: "Profil enfant introuvable" });
         const parentId = Number(child.parentId);
+        const state = await levelModel.getPlacementState(childId, parentId);
+        if (state.has_taken_test) return alreadyCompleted(res);
 
-        // Recuperation des reponses
         const { answers } = req.body || {};
-
-        if (
-            !Array.isArray(answers) ||
-            answers.length !== questions.length
-        ) {
-            return res.status(400).json({
-                message: "Toutes les questions doivent etre completees"
-            });
+        if (!Array.isArray(answers) || answers.length !== questions.length) {
+            return res.status(400).json({ message: "Toutes les questions doivent etre completees" });
         }
-
         const results = [];
         const usedIds = new Set();
-
-        // Verification et correction des reponses
         for (const answer of answers) {
-
-            if (!answer || typeof answer !== "object") {
-                return res.status(400).json({
-                    message: "Reponse invalide"
-                });
+            if (!answer || typeof answer !== "object" || Array.isArray(answer)) {
+                return res.status(400).json({ message: "Reponse invalide" });
             }
-
-            const question = questions.find(
-                q => q.id === answer.questionId
-            );
-
-            if (
-                !question ||
-                usedIds.has(answer.questionId) ||
-                !question.options.includes(answer.studentAnswer)
-            ) {
-                return res.status(400).json({
-                    message: "Question ou reponse invalide"
-                });
+            const q = questions.find(item => item.id === answer.questionId);
+            if (!q || usedIds.has(q.id) || !q.options.includes(answer.studentAnswer)) {
+                return res.status(400).json({ message: "Question ou reponse invalide" });
             }
-
-            usedIds.add(answer.questionId);
-
+            usedIds.add(q.id);
             results.push({
-                questionId: question.id,
-                category: question.category,
-                difficulty: question.difficulty,
-                question: question.question,
+                questionId: q.id,
+                category: q.category,
+                difficulty: q.difficulty,
+                question: q.question,
                 studentAnswer: answer.studentAnswer,
-                correctAnswer: question.correctAnswer,
-                isCorrect:
-                    answer.studentAnswer === question.correctAnswer
+                correctAnswer: q.correctAnswer,
+                isCorrect: answer.studentAnswer === q.correctAnswer
             });
         }
 
-        // Calcul du score par le backend
-        const score = results.filter(
-            result => result.isCorrect
-        ).length;
-
-        // Evaluation pedagogique par l'IA
+        const skillResults = calculateSkillResults(results);
+        const score = Object.values(skillResults).reduce((n, skill) => n + skill.correct, 0);
         let evaluation;
-
         try {
-
             evaluation = await evaluateLevel(results);
-
         } catch (error) {
-
-            console.error(
-                "Erreur evaluation IA :",
-                error.name
-            );
-
+            console.error("Erreur evaluation IA :", error.name);
             return res.status(502).json({
                 message: "Evaluation IA temporairement indisponible"
             });
         }
 
-        // Sauvegarde du niveau dans MySQL
-        await progressModel.updateEnglishLevel({
-            childId,
-            parentId,
-            englishLevel: evaluation.level
+        await levelModel.savePlacementResult({
+            childId, parentId, evaluation, score, maxScore: questions.length, skillResults
         });
-
-        // Retour du resultat final
         return res.status(200).json({
-            level: evaluation.level,
-            cefr: evaluation.cefr,
-            score,
-            maxScore: questions.length,
-            strengths: evaluation.strengths,
-            weaknesses: evaluation.weaknesses,
-            feedback: evaluation.feedback,
-            has_taken_test: true
+            level: evaluation.level, cefr: evaluation.cefr,
+            score, maxScore: questions.length, skillResults,
+            strengths: evaluation.strengths, weaknesses: evaluation.weaknesses,
+            feedback: evaluation.feedback, has_taken_test: true
         });
-
     } catch (error) {
-
-        console.error(
-            "Erreur test de niveau :",
-            error.code || error.name
-        );
-
-        return res.status(500).json({
-            message: "Impossible de traiter ou sauvegarder le resultat"
-        });
+        return handleError(res, error);
+    } finally {
+        evaluationsInProgress.delete(childId);
     }
 }
 
-module.exports = {
-    getQuestions,
-    evaluateLevelTest
-};
+async function getResult(req, res) {
+    const childId = childIdFrom(req);
+    if (!childId) return res.status(401).json({ message: "Session enfant invalide" });
+    try {
+        const child = await childModel.findChildById(childId);
+        if (!child) return res.status(404).json({ message: "Profil enfant introuvable" });
+        return res.status(200).json(
+            await levelModel.getPlacementState(childId, Number(child.parentId))
+        );
+    } catch (error) {
+        return handleError(res, error);
+    }
+}
+
+module.exports = { getQuestions, evaluateLevelTest, getResult };

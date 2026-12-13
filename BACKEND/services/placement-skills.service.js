@@ -1,0 +1,46 @@
+"use strict";
+
+const questions = require("../data/level-test.questions");
+const CATEGORIES = Object.freeze(["Vocabulary", "Grammar", "Reading"]);
+function fail() { throw Object.assign(new Error("Resultats par competence invalides"), { code:"VALIDATION" }); }
+
+function emptySkills() {
+    return Object.fromEntries(CATEGORIES.map(category => [category, { correct:0, total:0 }]));
+}
+function calculateSkillResults(results) {
+    if (!Array.isArray(results) || results.length !== questions.length) fail();
+    const skills = emptySkills(), seen = new Set();
+    for (const result of results) {
+        const q = questions.find(item => item.id === result?.questionId);
+        if (!q || seen.has(q.id) || result.category !== q.category ||
+            !q.options.includes(result.studentAnswer)) fail();
+        seen.add(q.id);
+        skills[q.category].total++;
+        // Recalcul depuis le corrigé serveur, pas depuis isCorrect ou le score du client.
+        if (result.studentAnswer === q.correctAnswer) skills[q.category].correct++;
+    }
+    return skills;
+}
+
+function validateSkillResults(skills, score, maxScore) {
+    if (!skills || typeof skills !== "object" || Array.isArray(skills) ||
+        Object.keys(skills).length !== CATEGORIES.length) fail();
+    const expected = emptySkills();
+    for (const q of questions) expected[q.category].total++;
+    const clean = emptySkills();
+    for (const category of CATEGORIES) {
+        if (!Object.hasOwn(skills,category)) fail();
+        const s = skills[category];
+        if (!s || typeof s !== "object" || Array.isArray(s) ||
+            Object.keys(s).length !== 2 || !Object.hasOwn(s,"correct") ||
+            !Object.hasOwn(s,"total") || !Number.isInteger(s.correct) ||
+            s.correct < 0 || s.total !== expected[category].total ||
+            s.correct > s.total) fail();
+        clean[category] = { correct:s.correct, total:s.total };
+    }
+    const values = Object.values(clean);
+    if (values.reduce((n,s)=>n+s.correct,0) !== score ||
+        values.reduce((n,s)=>n+s.total,0) !== maxScore) fail();
+    return clean;
+}
+module.exports = { calculateSkillResults, validateSkillResults };

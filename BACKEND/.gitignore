@@ -17,3 +17,14 @@ __pycache__/
 .DS_Store
 test-setup.local.sql
 mysql-public-key.local.pem
+
+# Sauvegardes et secrets locaux
+*.pem
+*.key
+*.pfx
+*.p12
+*.dump
+*.bak
+*backup*.sql
+*sauvegarde*.sql
+*.local.sql

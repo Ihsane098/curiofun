@@ -1,4 +1,3 @@
-
 const express = require("express");
 
 // Importation des controleurs
@@ -6,7 +5,9 @@ const {
     createChild,
     getChildren,
     loginChild,
-    createChildSession
+    createChildSession,
+    updateChild,
+    resetChildPin
 } = require("../controllers/children.controller");
 
 // Importation des middlewares
@@ -17,7 +18,7 @@ const authorizeRoles =
     require("../middleware/role.middleware");
 
 const {
-    childLoginLimiter
+    childLoginLimiter,readLimiter,parentWriteLimiter,pinResetLimiter,sessionLimiter
 } = require("../middleware/rate-limit.middleware");
 
 const router = express.Router();
@@ -27,14 +28,16 @@ router.post(
     "/",
     authenticate,
     authorizeRoles("parent"),
+    parentWriteLimiter,
     createChild
 );
 
-// Recuperation des enfants du parent
+// Recuperation des profils enfants
 router.get(
     "/",
     authenticate,
     authorizeRoles("parent"),
+    readLimiter,
     getChildren
 );
 
@@ -45,12 +48,31 @@ router.post(
     loginChild
 );
 
-// Ouverture d'une session enfant par le parent
+// Ouverture d'une session enfant
 router.post(
     "/:id/session",
     authenticate,
     authorizeRoles("parent"),
+    sessionLimiter,
     createChildSession
+);
+
+// Modification du profil enfant
+router.patch(
+    "/:id",
+    authenticate,
+    authorizeRoles("parent"),
+    parentWriteLimiter,
+    updateChild
+);
+
+// Reinitialisation du PIN enfant
+router.patch(
+    "/:id/pin",
+    authenticate,
+    authorizeRoles("parent"),
+    pinResetLimiter,
+    resetChildPin
 );
 
 module.exports = router;

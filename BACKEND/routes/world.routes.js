@@ -1,0 +1,12 @@
+"use strict";
+const express = require("express");
+const authenticate = require("../middleware/auth.middleware");
+const authorizeRoles = require("../middleware/role.middleware");
+const controller = require("../controllers/world.controller");
+const {readLimiter,submitLimiter}=require("../middleware/rate-limit.middleware");
+const router = express.Router();
+router.use(authenticate, authorizeRoles("child"));
+router.get("/", readLimiter, controller.list);
+router.get("/:id/progress", readLimiter, controller.progress);
+router.post("/:id/complete", submitLimiter, controller.complete);
+module.exports = router;

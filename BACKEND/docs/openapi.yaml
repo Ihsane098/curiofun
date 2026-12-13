@@ -1,0 +1,6272 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "CurioFun Backend API",
+    "version": "1.0.0-prototype",
+    "description": "Contrats statiques du backend feature/adaptive-core au commit 21de05a3c1e087574282b7bec1233a5d3b6cb6dd. Schémas descriptifs, non validation runtime. Gamification et STT/TTS non intégrés. Aucun secret."
+  },
+  "servers": [
+    {
+      "url": "http://localhost:3000"
+    }
+  ],
+  "tags": [
+    {
+      "name": "00 - Serveur"
+    },
+    {
+      "name": "01 - Parent"
+    },
+    {
+      "name": "02 - Enfant"
+    },
+    {
+      "name": "03 - Placement"
+    },
+    {
+      "name": "04 - Préférences"
+    },
+    {
+      "name": "05 - Mondes"
+    },
+    {
+      "name": "06 - Contenus"
+    },
+    {
+      "name": "07 - Correction"
+    },
+    {
+      "name": "08 - Lumi"
+    },
+    {
+      "name": "09 - Parent dashboard"
+    },
+    {
+      "name": "10 - Compatibilité"
+    },
+    {
+      "name": "11 - Oral existant (à coordonner)"
+    },
+    {
+      "name": "12 - Route retirée"
+    }
+  ],
+  "paths": {
+    "/api/test": {
+      "get": {
+        "tags": [
+          "00 - Serveur"
+        ],
+        "summary": "Vérifier le serveur",
+        "description": "Aucun JWT.\nRôle : Public",
+        "operationId": "get_api_test",
+        "security": [],
+        "x-role": "Public",
+        "responses": {
+          "200": {
+            "description": "Réponse attendue",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Message"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Limite atteinte",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Erreur interne",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/register": {
+      "post": {
+        "tags": [
+          "01 - Parent"
+        ],
+        "summary": "Inscription parent",
+        "description": "Nom 1–80 caractères, email unique, mot de passe 8 caractères minimum, 72 octets maximum.\nRôle : Public",
+        "operationId": "post_auth_register",
+        "security": [],
+        "x-role": "Public",
+        "responses": {
+          "201": {
+            "description": "Réponse attendue",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ParentSession"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Données invalides",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflit",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Corps trop volumineux",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Format non pris en charge",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Limite atteinte",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Erreur interne",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "email": {
+                    "type": "string",
+                    "format": "email"
+                  },
+                  "password": {
+                    "type": "string",
+                    "minLength": 8,
+                    "writeOnly": true
+                  }
+                },
+                "required": [
+                  "name",
+                  "email",
+                  "password"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/login": {
+      "post": {
+        "tags": [
+          "01 - Parent"
+        ],
+        "summary": "Connexion parent",
+        "description": "Retourne accessToken, parent public.\nRôle : Public",
+        "operationId": "post_auth_login",
+        "security": [],
+        "x-role": "Public",
+        "responses": {
+          "200": {
+            "description": "Réponse attendue",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ParentSession"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Données invalides",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Session ou identifiants invalides",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Corps trop volumineux",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Format non pris en charge",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Limite atteinte",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Erreur interne",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "email": {
+                    "type": "string"
+                  },
+                  "password": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "email",
+                  "password"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/profile": {
+      "get": {
+        "tags": [
+          "01 - Parent"
+        ],
+        "summary": "Profil parent",
+        "description": "JWT parent.\nRôle : Parent",
+        "operationId": "get_auth_profile",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-role": "Parent",
+        "responses": {
+          "200": {
+            "description": "Réponse attendue",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "parent": {
+                      "$ref": "#/components/schemas/Parent"
+                    }
+                  },
+                  "required": [
+                    "parent"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Session ou identifiants invalides",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Accès interdit",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Introuvable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Limite atteinte",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Erreur interne",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "01 - Parent"
+        ],
+        "summary": "Modifier le nom",
+        "description": "Seul name est accepté.\nRôle : Parent",
+        "operationId": "patch_auth_profile",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-role": "Parent",
+        "responses": {
+          "200": {
+            "description": "Réponse attendue",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    },
+                    "parent": {
+                      "$ref": "#/components/schemas/Parent"
+                    }
+                  },
+                  "required": [
+                    "message",
+                    "parent"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Données invalides",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Session ou identifiants invalides",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Accès interdit",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Introuvable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Corps trop volumineux",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Format non pris en charge",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Limite atteinte",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Erreur interne",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "name"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/password": {
+      "patch": {
+        "tags": [
+          "01 - Parent"
+        ],
+        "summary": "Changer le mot de passe",
+        "description": "Ancien mot de passe requis; les JWT déjà émis expirent normalement.\nRôle : Parent",
+        "operationId": "patch_auth_password",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-role": "Parent",
+        "responses": {
+          "200": {
+            "description": "Réponse attendue",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Message"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Données invalides",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Session ou identifiants invalides",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Accès interdit",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Introuvable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflit",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Corps trop volumineux",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Format non pris en charge",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Limite atteinte",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Erreur interne",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "currentPassword": {
+                    "type": "string"
+                  },
+                  "newPassword": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "currentPassword",
+                  "newPassword"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/children": {
+      "post": {
+        "tags": [
+          "02 - Enfant"
+        ],
+        "summary": "Créer un profil enfant",
+        "description": "Pseudonyme unique, PIN de 4–8 chiffres, année 5 ou 6; avatar et langue optionnels.\nRôle : Parent",
+        "operationId": "post_children",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-role": "Parent",
+        "responses": {
+          "201": {
+            "description": "Réponse attendue",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    },
+                    "child": {
+                      "$ref": "#/components/schemas/Child"
+                    }
+                  },
+                  "required": [
+                    "message",
+                    "child"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Données invalides",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Session ou identifiants invalides",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Accès interdit",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflit",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Corps trop volumineux",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Format non pris en charge",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Limite atteinte",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Erreur interne",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "nickname": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 24
+                  },
+                  "pin": {
+                    "type": "string",
+                    "pattern": "^[0-9]{4,8}$",
+                    "writeOnly": true
+                  },
+                  "schoolYear": {
+                    "type": "integer",
+                    "enum": [
+                      5,
+                      6
+                    ]
+                  },
+                  "avatar": {
+                    "type": "string"
+                  },
+                  "helperLanguage": {
+                    "type": "string",
+                    "enum": [
+                      "fr",
+                      "ar",
+                      "es",
+                      "en"
+                    ]
+                  }
+                },
+                "required": [
+                  "nickname",
+                  "pin",
+                  "schoolYear"
+                ]
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "02 - Enfant"
+        ],
+        "summary": "Lister les enfants",
+        "description": "Uniquement les enfants du parent.\nRôle : Parent",
+        "operationId": "get_children",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-role": "Parent",
+        "responses": {
+          "200": {
+            "description": "Réponse attendue",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "children": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Child"
+                      }
+                    }
+                  },
+                  "required": [
+                    "children"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Session ou identifiants invalides",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Accès interdit",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Limite atteinte",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Erreur interne",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/children/login": {
+      "post": {
+        "tags": [
+          "02 - Enfant"
+        ],
+        "summary": "Connexion directe enfant",
+        "description": "Pseudonyme et PIN. Retourne JWT enfant et nextStep.\nRôle : Public",
+        "operationId": "post_children_login",
+        "security": [],
+        "x-role": "Public",
+        "responses": {
+          "200": {
+            "description": "Réponse attendue",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChildSession"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Données invalides",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Session ou identifiants invalides",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Corps trop volumineux",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Format non pris en charge",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Limite atteinte",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Erreur interne",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "nickname": {
+                    "type": "string"
+                  },
+                  "pin": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "nickname",
+                  "pin"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/children/{childId}/session": {
+      "post": {
+        "tags": [
+          "02 - Enfant"
+        ],
+        "summary": "Ouvrir une session enfant",
+        "description": "Enfant appartenant au parent; aucun PIN ni corps requis.\nRôle : Parent",
+        "operationId": "post_children_childId_session",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-role": "Parent",
+        "responses": {
+          "200": {
+            "description": "Réponse attendue",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChildSession"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Session ou identifiants invalides",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Accès interdit",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Introuvable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Limite atteinte",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Erreur interne",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "childId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 4294967295
+            }
+          }
+        ]
+      }
+    },
+    "/children/{childId}": {
+      "patch": {
+        "tags": [
+          "02 - Enfant"
+        ],
+        "summary": "Modifier un profil enfant",
+        "description": "Au moins un des champs nickname, schoolYear, avatar, helperLanguage; aucun autre champ.\nRôle : Parent",
+        "operationId": "patch_children_childId_",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-role": "Parent",
+        "responses": {
+          "200": {
+            "description": "Réponse attendue",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    },
+                    "child": {
+                      "$ref": "#/components/schemas/Child"
+                    }
+                  },
+                  "required": [
+                    "message",
+                    "child"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Données invalides",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Session ou identifiants invalides",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Accès interdit",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Introuvable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflit",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Corps trop volumineux",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Format non pris en charge",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Limite atteinte",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Erreur interne",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "childId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 4294967295
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "nickname": {
+                    "type": "string"
+                  },
+                  "schoolYear": {
+                    "type": "integer",
+                    "enum": [
+                      5,
+                      6
+                    ]
+                  },
+                  "avatar": {
+                    "type": "string"
+                  },
+                  "helperLanguage": {
+                    "type": "string",
+                    "enum": [
+                      "fr",
+                      "ar",
+                      "es",
+                      "en"
+                    ]
+                  }
+                },
+                "required": [],
+                "additionalProperties": false,
+                "minProperties": 1
+              }
+            }
+          }
+        }
+      }
+    },
+    "/children/{childId}/pin": {
+      "patch": {
+        "tags": [
+          "02 - Enfant"
+        ],
+        "summary": "Réinitialiser le PIN",
+        "description": "Enfant appartenant au parent; ancienne session non révoquée immédiatement.\nRôle : Parent",
+        "operationId": "patch_children_childId_pin",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-role": "Parent",
+        "responses": {
+          "200": {
+            "description": "Réponse attendue",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Message"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Données invalides",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Session ou identifiants invalides",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Accès interdit",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Introuvable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Corps trop volumineux",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Format non pris en charge",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Limite atteinte",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Erreur interne",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "childId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 4294967295
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "newPin": {
+                    "type": "string",
+                    "pattern": "^[0-9]{4,8}$",
+                    "writeOnly": true
+                  }
+                },
+                "required": [
+                  "newPin"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/level-test/questions": {
+      "get": {
+        "tags": [
+          "03 - Placement"
+        ],
+        "summary": "Questions du placement",
+        "description": "11 questions, options sous forme de texte; aucune correction avant évaluation. 409 si placement terminé.\nRôle : Child",
+        "operationId": "get_api_level_test_questions",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-role": "Child",
+        "responses": {
+          "200": {
+            "description": "Réponse attendue",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "questions": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/PlacementQuestion"
+                      }
+                    }
+                  },
+                  "required": [
+                    "questions"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Session ou identifiants invalides",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Accès interdit",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Introuvable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflit",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Limite atteinte",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Erreur interne",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/level-test/evaluate": {
+      "post": {
+        "tags": [
+          "03 - Placement"
+        ],
+        "summary": "Évaluer le niveau",
+        "description": "Envoyer les 11 IDs p1 à p11, chacun une seule fois, et le texte exact de l'option choisie. Correction serveur, puis estimation Groq. 502: réessayer sans valider un faux niveau.\nRôle : Child",
+        "operationId": "post_api_level_test_evaluate",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-role": "Child",
+        "responses": {
+          "200": {
+            "description": "Réponse attendue",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "level": {
+                      "type": "string",
+                      "enum": [
+                        "Starter",
+                        "Explorer",
+                        "Adventurer"
+                      ]
+                    },
+                    "cefr": {
+                      "type": "string"
+                    },
+                    "score": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "maxScore": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 4294967295
+                    },
+                    "skillResults": {
+                      "$ref": "#/components/schemas/SkillResults"
+                    },
+                    "strengths": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "weaknesses": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "feedback": {
+                      "type": "string"
+                    },
+                    "has_taken_test": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "level",
+                    "cefr",
+                    "score",
+                    "maxScore",
+                    "skillResults",
+                    "strengths",
+                    "weaknesses",
+                    "feedback",
+                    "has_taken_test"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Données invalides",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Session ou identifiants invalides",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Accès interdit",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Introuvable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflit",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Corps trop volumineux",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Format non pris en charge",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Limite atteinte",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Erreur interne",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "IA ou contenu invalide/indisponible",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "answers": {
+                    "type": "array",
+                    "minItems": 11,
+                    "maxItems": 11,
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "questionId": {
+                          "type": "string"
+                        },
+                        "studentAnswer": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "questionId",
+                        "studentAnswer"
+                      ]
+                    }
+                  }
+                },
+                "required": [
+                  "answers"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/level-test/result": {
+      "get": {
+        "tags": [
+          "03 - Placement"
+        ],
+        "summary": "Résultat du placement",
+        "description": "result peut être null; un niveau historique peut exister sans rapport.\nRôle : Child",
+        "operationId": "get_api_level_test_result",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-role": "Child",
+        "responses": {
+          "200": {
+            "description": "Réponse attendue",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlacementState"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Session ou identifiants invalides",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Accès interdit",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Introuvable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Limite atteinte",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Erreur interne",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/learning/preferences": {
+      "get": {
+        "tags": [
+          "04 - Préférences"
+        ],
+        "summary": "Lire les préférences",
+        "description": "Utiliser nextStep pour reprendre la navigation.\nRôle : Child",
+        "operationId": "get_api_learning_preferences",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-role": "Child",
+        "responses": {
+          "200": {
+            "description": "Réponse attendue",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Profile"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Session ou identifiants invalides",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Accès interdit",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Introuvable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Limite atteinte",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Erreur interne",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "04 - Préférences"
+        ],
+        "summary": "Finaliser les préférences",
+        "description": "Après placement; les deux champs sont requis. Avatar 1–7 et Pip/Sparky.\nRôle : Child",
+        "operationId": "patch_api_learning_preferences",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-role": "Child",
+        "responses": {
+          "200": {
+            "description": "Réponse attendue",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Profile"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Données invalides",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Session ou identifiants invalides",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Accès interdit",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Introuvable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Corps trop volumineux",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Format non pris en charge",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Limite atteinte",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Erreur interne",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "avatar": {
+                    "type": "string",
+                    "enum": [
+                      "avatar-1.webp",
+                      "avatar-2.webp",
+                      "avatar-3.webp",
+                      "avatar-4.webp",
+                      "avatar-5.webp",
+                      "avatar-6.webp",
+                      "avatar-7.webp"
+                    ]
+                  },
+                  "pet": {
+                    "type": "string",
+                    "enum": [
+                      "Pip",
+                      "Sparky"
+                    ]
+                  }
+                },
+                "required": [
+                  "avatar",
+                  "pet"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/worlds": {
+      "get": {
+        "tags": [
+          "05 - Mondes"
+        ],
+        "summary": "Lister les mondes",
+        "description": "Après placement; état unlocked inclut in_progress; les mondes terminés restent accessibles.\nRôle : Child",
+        "operationId": "get_api_worlds",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-role": "Child",
+        "responses": {
+          "200": {
+            "description": "Réponse attendue",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorldState"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Session ou identifiants invalides",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Accès interdit",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Introuvable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Limite atteinte",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Erreur interne",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/worlds/{worldId}/progress": {
+      "get": {
+        "tags": [
+          "05 - Mondes"
+        ],
+        "summary": "Progression d'un monde",
+        "description": "403 si verrouillé.\nRôle : Child",
+        "operationId": "get_api_worlds_worldId_progress",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-role": "Child",
+        "responses": {
+          "200": {
+            "description": "Réponse attendue",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "world": {
+                      "$ref": "#/components/schemas/World"
+                    },
+                    "objectives": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Objective"
+                      }
+                    }
+                  },
+                  "required": [
+                    "world",
+                    "objectives"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Session ou identifiants invalides",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Accès interdit",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Introuvable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Limite atteinte",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Erreur interne",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "worldId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "prairie-soleil",
+                "cascade-cristal",
+                "sommets-etoiles",
+                "chateau-nuages"
+              ]
+            }
+          }
+        ]
+      }
+    },
+    "/api/worlds/{worldId}/complete": {
+      "post": {
+        "tags": [
+          "05 - Mondes"
+        ],
+        "summary": "Valider le monde",
+        "description": "Corps absent ou {}; 4 objectifs obligatoires maîtrisés sur 5. Répétition idempotente.\nRôle : Child",
+        "operationId": "post_api_worlds_worldId_complete",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-role": "Child",
+        "responses": {
+          "200": {
+            "description": "Réponse attendue",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/WorldState"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "alreadyCompleted": {
+                          "type": "boolean"
+                        },
+                        "nextWorldId": {
+                          "type": "string",
+                          "enum": [
+                            "prairie-soleil",
+                            "cascade-cristal",
+                            "sommets-etoiles",
+                            "chateau-nuages"
+                          ],
+                          "nullable": true
+                        }
+                      },
+                      "required": [
+                        "alreadyCompleted",
+                        "nextWorldId"
+                      ]
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Données invalides",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Session ou identifiants invalides",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Accès interdit",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Introuvable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflit",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Corps trop volumineux",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Format non pris en charge",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Limite atteinte",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Erreur interne",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "worldId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "prairie-soleil",
+                "cascade-cristal",
+                "sommets-etoiles",
+                "chateau-nuages"
+              ]
+            }
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {},
+                "required": [],
+                "additionalProperties": false
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/learning/worlds/{worldId}/plan": {
+      "get": {
+        "tags": [
+          "05 - Mondes"
+        ],
+        "summary": "Plan adaptatif",
+        "description": "Maximum trois priorités; difficulté relative par objectif. Le contexte IA privé est exclu.\nRôle : Child",
+        "operationId": "get_api_learning_worlds_worldId_plan",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-role": "Child",
+        "responses": {
+          "200": {
+            "description": "Réponse attendue",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Plan"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Données invalides",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Session ou identifiants invalides",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Accès interdit",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Introuvable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Limite atteinte",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Erreur interne",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "worldId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "prairie-soleil",
+                "cascade-cristal",
+                "sommets-etoiles",
+                "chateau-nuages"
+              ]
+            }
+          }
+        ]
+      }
+    },
+    "/api/lumi/lesson": {
+      "post": {
+        "tags": [
+          "06 - Contenus"
+        ],
+        "summary": "Générer un cours",
+        "description": "Jusqu'à trois objectifs obligatoires prioritaires. Persistance MySQL, aucune preuve de maîtrise.\nRôle : Child",
+        "operationId": "post_api_lumi_lesson",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-role": "Child",
+        "responses": {
+          "201": {
+            "description": "Réponse attendue",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Content"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Données invalides",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Session ou identifiants invalides",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Accès interdit",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Introuvable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflit",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Corps trop volumineux",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Format non pris en charge",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Limite atteinte",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Erreur interne",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "IA ou contenu invalide/indisponible",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Contenu temporairement indisponible",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "worldId": {
+                    "type": "string",
+                    "enum": [
+                      "prairie-soleil",
+                      "cascade-cristal",
+                      "sommets-etoiles",
+                      "chateau-nuages"
+                    ]
+                  }
+                },
+                "required": [
+                  "worldId"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/lumi/exercises": {
+      "post": {
+        "tags": [
+          "06 - Contenus"
+        ],
+        "summary": "Générer les exercices",
+        "description": "lessonId numérique du cours enregistré; cinq questions, sans corrigé.\nRôle : Child",
+        "operationId": "post_api_lumi_exercises",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-role": "Child",
+        "responses": {
+          "201": {
+            "description": "Réponse attendue",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Content"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Données invalides",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Session ou identifiants invalides",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Accès interdit",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Introuvable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflit",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Corps trop volumineux",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Format non pris en charge",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Limite atteinte",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Erreur interne",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "IA ou contenu invalide/indisponible",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Contenu temporairement indisponible",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "worldId": {
+                    "type": "string",
+                    "enum": [
+                      "prairie-soleil",
+                      "cascade-cristal",
+                      "sommets-etoiles",
+                      "chateau-nuages"
+                    ]
+                  },
+                  "lessonId": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 4294967295
+                  }
+                },
+                "required": [
+                  "worldId",
+                  "lessonId"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/lumi/story": {
+      "post": {
+        "tags": [
+          "06 - Contenus"
+        ],
+        "summary": "Générer une histoire",
+        "description": "Un objectif Reading, trois questions sans corrigé.\nRôle : Child",
+        "operationId": "post_api_lumi_story",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-role": "Child",
+        "responses": {
+          "201": {
+            "description": "Réponse attendue",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Content"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Données invalides",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Session ou identifiants invalides",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Accès interdit",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Introuvable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflit",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Corps trop volumineux",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Format non pris en charge",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Limite atteinte",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Erreur interne",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "IA ou contenu invalide/indisponible",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Contenu temporairement indisponible",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "worldId": {
+                    "type": "string",
+                    "enum": [
+                      "prairie-soleil",
+                      "cascade-cristal",
+                      "sommets-etoiles",
+                      "chateau-nuages"
+                    ]
+                  }
+                },
+                "required": [
+                  "worldId"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/learning/contents/{contentId}": {
+      "get": {
+        "tags": [
+          "06 - Contenus"
+        ],
+        "summary": "Relire un contenu enregistré",
+        "description": "Aucun nouvel appel Groq; uniquement contenu de l'enfant et monde accessible.\nRôle : Child",
+        "operationId": "get_api_learning_contents_contentId_",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-role": "Child",
+        "responses": {
+          "200": {
+            "description": "Réponse attendue",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Content"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Données invalides",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Session ou identifiants invalides",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Accès interdit",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Introuvable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflit",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Limite atteinte",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Erreur interne",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "contentId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 4294967295
+            }
+          }
+        ]
+      }
+    },
+    "/api/learning/submit": {
+      "post": {
+        "tags": [
+          "07 - Correction"
+        ],
+        "summary": "Soumettre toutes les réponses",
+        "description": "Exactement 5 réponses exercice ou 3 histoire, IDs numériques; attemptKey stable en cas de retry, nouveau pour révision. Aucun score client. Correction et progression serveur.\nRôle : Child",
+        "operationId": "post_api_learning_submit",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-role": "Child",
+        "responses": {
+          "200": {
+            "description": "Réponse attendue",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SubmissionResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Données invalides",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Session ou identifiants invalides",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Accès interdit",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Introuvable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflit",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Corps trop volumineux",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Format non pris en charge",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Limite atteinte",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Erreur interne",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Submission"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/lumi/explanation": {
+      "post": {
+        "tags": [
+          "08 - Lumi"
+        ],
+        "summary": "Demander une explication",
+        "description": "Au moins deux erreurs parmi les cinq dernières premières tentatives distinctes pour cet objectif écrit. Utiliser helpSuggestions; aucun historique client.\nRôle : Child",
+        "operationId": "post_api_lumi_explanation",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-role": "Child",
+        "responses": {
+          "200": {
+            "description": "Réponse attendue",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Explanation"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Données invalides",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Session ou identifiants invalides",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Accès interdit",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Introuvable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflit",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Corps trop volumineux",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Format non pris en charge",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Données non admissibles",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Limite atteinte",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Erreur interne",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "IA ou contenu invalide/indisponible",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Contenu temporairement indisponible",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "worldId": {
+                    "type": "string",
+                    "enum": [
+                      "prairie-soleil",
+                      "cascade-cristal",
+                      "sommets-etoiles",
+                      "chateau-nuages"
+                    ]
+                  },
+                  "objectiveId": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9_-]{1,64}$"
+                  }
+                },
+                "required": [
+                  "worldId",
+                  "objectiveId"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/lumi/explanation/check": {
+      "post": {
+        "tags": [
+          "08 - Lumi"
+        ],
+        "summary": "Corriger le mini-exercice",
+        "description": "Cache 30 min, limité à 200 entrées et propre à l'enfant; aucun impact sur maîtrise.\nRôle : Child",
+        "operationId": "post_api_lumi_explanation_check",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-role": "Child",
+        "responses": {
+          "200": {
+            "description": "Réponse attendue",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExplanationCheck"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Données invalides",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Session ou identifiants invalides",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Accès interdit",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Introuvable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Corps trop volumineux",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Format non pris en charge",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Limite atteinte",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Erreur interne",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "explanationId": {
+                    "type": "string"
+                  },
+                  "selectedOptionId": {
+                    "type": "string",
+                    "enum": [
+                      "A",
+                      "B",
+                      "C"
+                    ]
+                  }
+                },
+                "required": [
+                  "explanationId",
+                  "selectedOptionId"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/learning/children/{childId}/dashboard": {
+      "get": {
+        "tags": [
+          "09 - Parent dashboard"
+        ],
+        "summary": "Tableau de bord parent",
+        "description": "Lecture seule; avant placement, progression null, mondes verrouillés; null si aucune preuve. Derniers sept jours MySQL.\nRôle : Parent",
+        "operationId": "get_api_learning_children_childId_dashboard",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-role": "Parent",
+        "responses": {
+          "200": {
+            "description": "Réponse attendue",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Dashboard"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Données invalides",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Session ou identifiants invalides",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Accès interdit",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Introuvable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflit",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Limite atteinte",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Erreur interne",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "childId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 4294967295
+            }
+          }
+        ]
+      }
+    },
+    "/api/learning/catalog": {
+      "get": {
+        "tags": [
+          "10 - Compatibilité"
+        ],
+        "summary": "Ancien catalogue",
+        "description": "Catalogue d'activités historique; ne pas utiliser pour calculer les preuves adaptatives.\nRôle : Child",
+        "operationId": "get_api_learning_catalog",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-role": "Child",
+        "responses": {
+          "200": {
+            "description": "Réponse attendue",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "worlds": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "title": {
+                            "type": "string"
+                          },
+                          "sortOrder": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 4294967295
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "title",
+                          "sortOrder"
+                        ]
+                      }
+                    },
+                    "activities": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "worldId": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "title": {
+                            "type": "string"
+                          },
+                          "kind": {
+                            "type": "string"
+                          },
+                          "questionCount": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 4294967295
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "worldId",
+                          "title",
+                          "kind",
+                          "questionCount"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "worlds",
+                    "activities"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Session ou identifiants invalides",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Accès interdit",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Introuvable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Limite atteinte",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Erreur interne",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/learning/progress": {
+      "get": {
+        "tags": [
+          "10 - Compatibilité"
+        ],
+        "summary": "Ancienne progression enfant",
+        "description": "Ancienne réponse, distincte du nouveau moteur.\nRôle : Child",
+        "operationId": "get_api_learning_progress",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-role": "Child",
+        "responses": {
+          "200": {
+            "description": "Réponse attendue",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "child": {
+                      "$ref": "#/components/schemas/Child"
+                    },
+                    "stats": {
+                      "type": "object",
+                      "nullable": true
+                    },
+                    "progress": {
+                      "type": "array",
+                      "items": {
+                        "type": "object"
+                      }
+                    },
+                    "rewards": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Reward"
+                      }
+                    },
+                    "placement": {
+                      "$ref": "#/components/schemas/PlacementState"
+                    }
+                  },
+                  "required": [
+                    "child",
+                    "stats",
+                    "progress",
+                    "rewards",
+                    "placement"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Session ou identifiants invalides",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Accès interdit",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Introuvable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Limite atteinte",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Erreur interne",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/learning/children/{childId}/progress": {
+      "get": {
+        "tags": [
+          "10 - Compatibilité"
+        ],
+        "summary": "Ancienne progression parent",
+        "description": "Ancienne réponse; préférer dashboard.\nRôle : Parent",
+        "operationId": "get_api_learning_children_childId_progress",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-role": "Parent",
+        "responses": {
+          "200": {
+            "description": "Réponse attendue",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "child": {
+                      "$ref": "#/components/schemas/Child"
+                    },
+                    "stats": {
+                      "type": "object",
+                      "nullable": true
+                    },
+                    "progress": {
+                      "type": "array",
+                      "items": {
+                        "type": "object"
+                      }
+                    },
+                    "rewards": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Reward"
+                      }
+                    },
+                    "placement": {
+                      "$ref": "#/components/schemas/PlacementState"
+                    }
+                  },
+                  "required": [
+                    "child",
+                    "stats",
+                    "progress",
+                    "rewards",
+                    "placement"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Données invalides",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Session ou identifiants invalides",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Accès interdit",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Introuvable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Limite atteinte",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Erreur interne",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "childId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 4294967295
+            }
+          }
+        ]
+      }
+    },
+    "/api/lumi/topics": {
+      "get": {
+        "tags": [
+          "11 - Oral existant (à coordonner)"
+        ],
+        "summary": "Sujets de pratique guidée",
+        "description": "Route historique active; sujets et prompts du service oral, différents du catalogue écrit.\nRôle : Child",
+        "operationId": "get_api_lumi_topics",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-role": "Child",
+        "responses": {
+          "200": {
+            "description": "Réponse attendue",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "topics": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "topic": {
+                            "type": "string"
+                          },
+                          "aliases": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          },
+                          "prompts": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          }
+                        },
+                        "required": [
+                          "topic",
+                          "aliases",
+                          "prompts"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "topics"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Session ou identifiants invalides",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Accès interdit",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Introuvable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Limite atteinte",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Erreur interne",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/lumi/practice": {
+      "post": {
+        "tags": [
+          "11 - Oral existant (à coordonner)"
+        ],
+        "summary": "Pratique orale guidée",
+        "description": "Contrat existant sur transcription texte, pas STT/TTS. À coordonner avec Voice AI; ne transmettre aucune donnée personnelle réelle.\nRôle : Child",
+        "operationId": "post_api_lumi_practice",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-role": "Child",
+        "responses": {
+          "200": {
+            "description": "Réponse attendue",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "reply": {
+                      "type": "string"
+                    },
+                    "correctedSentence": {
+                      "type": "string"
+                    },
+                    "explanation": {
+                      "type": "string"
+                    },
+                    "nextQuestion": {
+                      "type": "string"
+                    },
+                    "feedbackType": {
+                      "type": "string",
+                      "enum": [
+                        "correction",
+                        "encouragement",
+                        "redirect",
+                        "retry"
+                      ]
+                    },
+                    "source": {
+                      "type": "string",
+                      "enum": [
+                        "ai",
+                        "fallback"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "reply",
+                    "correctedSentence",
+                    "explanation",
+                    "nextQuestion",
+                    "feedbackType",
+                    "source"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Données invalides",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Session ou identifiants invalides",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Accès interdit",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Introuvable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflit",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Corps trop volumineux",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Format non pris en charge",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Limite atteinte",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Erreur interne",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "topic": {
+                    "type": "string"
+                  },
+                  "currentPrompt": {
+                    "type": "string"
+                  },
+                  "transcript": {
+                    "type": "string",
+                    "maxLength": 240
+                  },
+                  "level": {
+                    "type": "string"
+                  },
+                  "helperLanguage": {
+                    "type": "string",
+                    "enum": [
+                      "fr",
+                      "ar",
+                      "es",
+                      "en"
+                    ]
+                  }
+                },
+                "required": [
+                  "topic",
+                  "currentPrompt",
+                  "transcript"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/chat": {
+      "post": {
+        "tags": [
+          "12 - Route retirée"
+        ],
+        "summary": "Chat libre retiré",
+        "description": "Toujours 410; ne pas utiliser.\nRôle : Public",
+        "operationId": "post_api_chat",
+        "security": [],
+        "x-role": "Public",
+        "responses": {
+          "410": {
+            "description": "Route retirée",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Message"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Limite atteinte",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Erreur interne",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT"
+      }
+    },
+    "schemas": {
+      "Error": {
+        "type": "object",
+        "properties": {
+          "message": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string"
+          },
+          "has_taken_test": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "message"
+        ]
+      },
+      "Parent": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 4294967295
+          },
+          "name": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "email",
+          "createdAt"
+        ]
+      },
+      "Profile": {
+        "type": "object",
+        "properties": {
+          "avatar": {
+            "type": "string"
+          },
+          "pet": {
+            "type": "string",
+            "nullable": true
+          },
+          "englishLevel": {
+            "type": "string",
+            "enum": [
+              "Starter",
+              "Explorer",
+              "Adventurer"
+            ],
+            "nullable": true
+          },
+          "has_taken_test": {
+            "type": "boolean"
+          },
+          "profile_completed": {
+            "type": "boolean"
+          },
+          "nextStep": {
+            "type": "string",
+            "enum": [
+              "placement",
+              "personalization",
+              "learning"
+            ]
+          }
+        },
+        "required": [
+          "avatar",
+          "pet",
+          "englishLevel",
+          "has_taken_test",
+          "profile_completed",
+          "nextStep"
+        ]
+      },
+      "Child": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 4294967295
+          },
+          "parentId": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 4294967295
+          },
+          "nickname": {
+            "type": "string"
+          },
+          "schoolYear": {
+            "type": "integer",
+            "enum": [
+              4,
+              5,
+              6
+            ]
+          },
+          "avatar": {
+            "type": "string"
+          },
+          "helperLanguage": {
+            "type": "string",
+            "enum": [
+              "fr",
+              "ar",
+              "es",
+              "en"
+            ]
+          },
+          "pet": {
+            "type": "string",
+            "nullable": true
+          },
+          "profile_completed": {
+            "type": "integer"
+          },
+          "createdAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "parentId",
+          "nickname",
+          "schoolYear",
+          "avatar",
+          "helperLanguage"
+        ]
+      },
+      "ParentSession": {
+        "type": "object",
+        "properties": {
+          "message": {
+            "type": "string"
+          },
+          "parent": {
+            "$ref": "#/components/schemas/Parent"
+          },
+          "accessToken": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "message",
+          "parent",
+          "accessToken"
+        ]
+      },
+      "ChildSession": {
+        "type": "object",
+        "properties": {
+          "message": {
+            "type": "string"
+          },
+          "child": {
+            "allOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 4294967295
+                  },
+                  "parentId": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 4294967295
+                  },
+                  "nickname": {
+                    "type": "string"
+                  },
+                  "schoolYear": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 4294967295
+                  },
+                  "helperLanguage": {
+                    "type": "string",
+                    "enum": [
+                      "fr",
+                      "ar",
+                      "es",
+                      "en"
+                    ]
+                  }
+                },
+                "required": [
+                  "id",
+                  "parentId",
+                  "nickname",
+                  "schoolYear",
+                  "helperLanguage"
+                ]
+              },
+              {
+                "$ref": "#/components/schemas/Profile"
+              }
+            ]
+          },
+          "accessToken": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "message",
+          "child",
+          "accessToken"
+        ]
+      },
+      "SkillResults": {
+        "type": "object",
+        "properties": {
+          "Vocabulary": {
+            "type": "object",
+            "properties": {
+              "correct": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "total": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 4294967295
+              }
+            },
+            "required": [
+              "correct",
+              "total"
+            ]
+          },
+          "Grammar": {
+            "type": "object",
+            "properties": {
+              "correct": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "total": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 4294967295
+              }
+            },
+            "required": [
+              "correct",
+              "total"
+            ]
+          },
+          "Reading": {
+            "type": "object",
+            "properties": {
+              "correct": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "total": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 4294967295
+              }
+            },
+            "required": [
+              "correct",
+              "total"
+            ]
+          }
+        },
+        "required": [
+          "Vocabulary",
+          "Grammar",
+          "Reading"
+        ]
+      },
+      "PlacementResult": {
+        "type": "object",
+        "properties": {
+          "level": {
+            "type": "string",
+            "enum": [
+              "Starter",
+              "Explorer",
+              "Adventurer"
+            ]
+          },
+          "cefr": {
+            "type": "string",
+            "enum": [
+              "A1",
+              "A1+",
+              "A2"
+            ]
+          },
+          "score": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "maxScore": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 4294967295
+          },
+          "strengths": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "weaknesses": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "feedback": {
+            "type": "string"
+          },
+          "skillResults": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SkillResults"
+              }
+            ]
+          },
+          "createdAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "level",
+          "cefr",
+          "score",
+          "maxScore",
+          "strengths",
+          "weaknesses",
+          "feedback",
+          "skillResults"
+        ]
+      },
+      "PlacementState": {
+        "type": "object",
+        "properties": {
+          "has_taken_test": {
+            "type": "boolean"
+          },
+          "level": {
+            "type": "string",
+            "nullable": true
+          },
+          "reportAvailable": {
+            "type": "boolean"
+          },
+          "result": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PlacementResult"
+              }
+            ]
+          }
+        },
+        "required": [
+          "has_taken_test",
+          "level",
+          "reportAvailable",
+          "result"
+        ]
+      },
+      "PlacementQuestion": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "Vocabulary",
+              "Grammar",
+              "Reading",
+              "Speaking"
+            ]
+          },
+          "question": {
+            "type": "string"
+          },
+          "options": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "category",
+          "question",
+          "options"
+        ]
+      },
+      "Objective": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,64}$"
+          },
+          "worldId": {
+            "type": "string",
+            "enum": [
+              "prairie-soleil",
+              "cascade-cristal",
+              "sommets-etoiles",
+              "chateau-nuages"
+            ]
+          },
+          "title": {
+            "type": "string"
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "Vocabulary",
+              "Grammar",
+              "Reading",
+              "Speaking"
+            ]
+          },
+          "description": {
+            "type": "string"
+          },
+          "isRequired": {
+            "type": "boolean"
+          },
+          "isMastered": {
+            "type": "boolean"
+          },
+          "mastery": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "totalAnswers": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "correctAnswers": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "incorrectAnswers": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "id",
+          "worldId",
+          "title",
+          "category",
+          "description",
+          "isRequired",
+          "isMastered",
+          "mastery",
+          "totalAnswers",
+          "correctAnswers",
+          "incorrectAnswers"
+        ]
+      },
+      "World": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "enum": [
+              "prairie-soleil",
+              "cascade-cristal",
+              "sommets-etoiles",
+              "chateau-nuages"
+            ]
+          },
+          "title": {
+            "type": "string"
+          },
+          "sortOrder": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 4294967295
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "locked",
+              "unlocked",
+              "completed"
+            ]
+          },
+          "mastery": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "requiredObjectives": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "masteredObjectives": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "canComplete": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "sortOrder",
+          "status",
+          "mastery",
+          "requiredObjectives",
+          "masteredObjectives",
+          "canComplete"
+        ]
+      },
+      "WorldState": {
+        "type": "object",
+        "properties": {
+          "currentWorldId": {
+            "type": "string",
+            "enum": [
+              "prairie-soleil",
+              "cascade-cristal",
+              "sommets-etoiles",
+              "chateau-nuages"
+            ],
+            "nullable": true
+          },
+          "worlds": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/World"
+            }
+          }
+        },
+        "required": [
+          "currentWorldId",
+          "worlds"
+        ]
+      },
+      "PlanObjective": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,64}$"
+          },
+          "title": {
+            "type": "string"
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "Vocabulary",
+              "Grammar",
+              "Reading",
+              "Speaking"
+            ]
+          },
+          "description": {
+            "type": "string"
+          },
+          "isRequired": {
+            "type": "boolean"
+          },
+          "isMastered": {
+            "type": "boolean"
+          },
+          "mastery": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "totalAnswers": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "correctAnswers": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "incorrectAnswers": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "mastered",
+              "not_started",
+              "needs_practice",
+              "in_progress"
+            ]
+          },
+          "placementRate": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1,
+            "nullable": true
+          },
+          "difficulty": {
+            "type": "string",
+            "enum": [
+              "easy",
+              "medium",
+              "hard"
+            ]
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "category",
+          "description",
+          "isRequired",
+          "isMastered",
+          "mastery",
+          "totalAnswers",
+          "correctAnswers",
+          "incorrectAnswers",
+          "status",
+          "placementRate",
+          "difficulty",
+          "reason"
+        ]
+      },
+      "Plan": {
+        "type": "object",
+        "properties": {
+          "worldId": {
+            "type": "string",
+            "enum": [
+              "prairie-soleil",
+              "cascade-cristal",
+              "sommets-etoiles",
+              "chateau-nuages"
+            ]
+          },
+          "level": {
+            "type": "string",
+            "enum": [
+              "Starter",
+              "Explorer",
+              "Adventurer"
+            ]
+          },
+          "cefr": {
+            "type": "string",
+            "enum": [
+              "A1",
+              "A1+",
+              "A2"
+            ]
+          },
+          "priorityObjectiveIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{1,64}$"
+            }
+          },
+          "objectives": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PlanObjective"
+            }
+          },
+          "difficultyPlan": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string",
+              "enum": [
+                "easy",
+                "medium",
+                "hard"
+              ]
+            }
+          }
+        },
+        "required": [
+          "worldId",
+          "level",
+          "cefr",
+          "priorityObjectiveIds",
+          "objectives",
+          "difficultyPlan"
+        ]
+      },
+      "Option": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,64}$"
+          },
+          "label": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "label"
+        ]
+      },
+      "Question": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 4294967295
+          },
+          "objectiveId": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,64}$"
+          },
+          "question": {
+            "type": "string"
+          },
+          "options": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Option"
+            }
+          },
+          "difficulty": {
+            "type": "string",
+            "enum": [
+              "easy",
+              "medium",
+              "hard"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "objectiveId",
+          "question",
+          "options",
+          "difficulty"
+        ]
+      },
+      "Pair": {
+        "type": "object",
+        "properties": {
+          "en": {
+            "type": "string"
+          },
+          "translation": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "en",
+          "translation"
+        ]
+      },
+      "Content": {
+        "type": "object",
+        "properties": {
+          "contentId": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 4294967295
+          },
+          "worldId": {
+            "type": "string",
+            "enum": [
+              "prairie-soleil",
+              "cascade-cristal",
+              "sommets-etoiles",
+              "chateau-nuages"
+            ]
+          },
+          "level": {
+            "type": "string",
+            "enum": [
+              "Starter",
+              "Explorer",
+              "Adventurer"
+            ]
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "lesson",
+              "exercise",
+              "story"
+            ]
+          },
+          "parentContentId": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 4294967295,
+            "nullable": true
+          },
+          "title": {
+            "type": "string"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "ai",
+              "fallback"
+            ]
+          },
+          "objectiveIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{1,64}$"
+            }
+          },
+          "questions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Question"
+            }
+          },
+          "assessmentEligible": {
+            "type": "boolean"
+          },
+          "introduction": {
+            "type": "string"
+          },
+          "explanation": {
+            "type": "string"
+          },
+          "vocabulary": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Pair"
+            }
+          },
+          "examples": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Pair"
+            }
+          },
+          "summary": {
+            "type": "string"
+          },
+          "emoji": {
+            "type": "string"
+          },
+          "english": {
+            "type": "string"
+          },
+          "words": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Pair"
+            }
+          }
+        },
+        "required": [
+          "contentId",
+          "worldId",
+          "level",
+          "type",
+          "parentContentId",
+          "title",
+          "source",
+          "objectiveIds",
+          "questions",
+          "assessmentEligible"
+        ]
+      },
+      "Submission": {
+        "type": "object",
+        "properties": {
+          "contentId": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 4294967295
+          },
+          "attemptKey": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,64}$"
+          },
+          "answers": {
+            "type": "array",
+            "minItems": 3,
+            "maxItems": 5,
+            "items": {
+              "type": "object",
+              "properties": {
+                "questionId": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 4294967295
+                },
+                "selectedOptionId": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_-]{1,64}$"
+                }
+              },
+              "required": [
+                "questionId",
+                "selectedOptionId"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "contentId",
+          "attemptKey",
+          "answers"
+        ],
+        "additionalProperties": false
+      },
+      "Correction": {
+        "type": "object",
+        "properties": {
+          "questionId": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 4294967295
+          },
+          "objectiveId": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,64}$"
+          },
+          "selectedOptionId": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,64}$"
+          },
+          "correctOptionId": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,64}$"
+          },
+          "isCorrect": {
+            "type": "boolean"
+          },
+          "explanation": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "questionId",
+          "objectiveId",
+          "selectedOptionId",
+          "correctOptionId",
+          "isCorrect",
+          "explanation"
+        ]
+      },
+      "ObjectiveProgress": {
+        "type": "object",
+        "properties": {
+          "objectiveId": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,64}$"
+          },
+          "totalAnswers": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "correctAnswers": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "incorrectAnswers": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "mastery": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "isMastered": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "objectiveId",
+          "totalAnswers",
+          "correctAnswers",
+          "incorrectAnswers",
+          "mastery",
+          "isMastered"
+        ]
+      },
+      "HelpSuggestion": {
+        "type": "object",
+        "properties": {
+          "worldId": {
+            "type": "string",
+            "enum": [
+              "prairie-soleil",
+              "cascade-cristal",
+              "sommets-etoiles",
+              "chateau-nuages"
+            ]
+          },
+          "objectiveId": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,64}$"
+          },
+          "title": {
+            "type": "string"
+          },
+          "recentErrorCount": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "recentQuestionCount": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "worldId",
+          "objectiveId",
+          "title",
+          "recentErrorCount",
+          "recentQuestionCount"
+        ]
+      },
+      "SubmissionResult": {
+        "type": "object",
+        "properties": {
+          "contentId": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 4294967295
+          },
+          "attemptKey": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,64}$"
+          },
+          "replay": {
+            "type": "boolean"
+          },
+          "correct": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "total": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 4294967295
+          },
+          "score": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "answers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Correction"
+            }
+          },
+          "assessmentEligible": {
+            "type": "boolean"
+          },
+          "objectiveProgress": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ObjectiveProgress"
+            }
+          },
+          "helpSuggestions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HelpSuggestion"
+            }
+          },
+          "world": {
+            "type": "object",
+            "properties": {
+              "worldId": {
+                "type": "string",
+                "enum": [
+                  "prairie-soleil",
+                  "cascade-cristal",
+                  "sommets-etoiles",
+                  "chateau-nuages"
+                ]
+              },
+              "mastery": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 100
+              },
+              "masteredObjectives": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "requiredObjectives": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "canComplete": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "worldId",
+              "mastery",
+              "masteredObjectives",
+              "requiredObjectives",
+              "canComplete"
+            ]
+          }
+        },
+        "required": [
+          "contentId",
+          "attemptKey",
+          "replay",
+          "correct",
+          "total",
+          "score",
+          "answers",
+          "assessmentEligible",
+          "objectiveProgress",
+          "helpSuggestions",
+          "world"
+        ]
+      },
+      "Explanation": {
+        "type": "object",
+        "properties": {
+          "explanationId": {
+            "type": "string"
+          },
+          "objectiveId": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,64}$"
+          },
+          "title": {
+            "type": "string"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "ai",
+              "fallback"
+            ]
+          },
+          "encouragement": {
+            "type": "string"
+          },
+          "identifiedDifficulty": {
+            "type": "string"
+          },
+          "explanation": {
+            "type": "string"
+          },
+          "rule": {
+            "type": "string"
+          },
+          "examples": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Pair"
+            }
+          },
+          "tip": {
+            "type": "string"
+          },
+          "practiceQuestion": {
+            "type": "object",
+            "properties": {
+              "question": {
+                "type": "string"
+              },
+              "options": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/Option"
+                }
+              }
+            },
+            "required": [
+              "question",
+              "options"
+            ]
+          },
+          "reused": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "explanationId",
+          "objectiveId",
+          "title",
+          "source",
+          "encouragement",
+          "identifiedDifficulty",
+          "explanation",
+          "rule",
+          "examples",
+          "tip",
+          "practiceQuestion",
+          "reused"
+        ]
+      },
+      "ExplanationCheck": {
+        "type": "object",
+        "properties": {
+          "explanationId": {
+            "type": "string"
+          },
+          "selectedOptionId": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,64}$"
+          },
+          "isCorrect": {
+            "type": "boolean"
+          },
+          "correctOptionId": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,64}$"
+          },
+          "explanation": {
+            "type": "string"
+          },
+          "formative": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "explanationId",
+          "selectedOptionId",
+          "isCorrect",
+          "correctOptionId",
+          "explanation",
+          "formative"
+        ]
+      },
+      "Reward": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "awardedAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "kind",
+          "awardedAt"
+        ]
+      },
+      "Dashboard": {
+        "type": "object",
+        "properties": {
+          "child": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 4294967295
+              },
+              "nickname": {
+                "type": "string"
+              },
+              "schoolYear": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 4294967295
+              },
+              "avatar": {
+                "type": "string"
+              },
+              "pet": {
+                "type": "string",
+                "nullable": true
+              },
+              "helperLanguage": {
+                "type": "string",
+                "enum": [
+                  "fr",
+                  "ar",
+                  "es",
+                  "en"
+                ]
+              },
+              "profileCompleted": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "id",
+              "nickname",
+              "schoolYear",
+              "avatar",
+              "pet",
+              "helperLanguage",
+              "profileCompleted"
+            ]
+          },
+          "placement": {
+            "type": "object",
+            "properties": {
+              "has_taken_test": {
+                "type": "boolean"
+              },
+              "level": {
+                "type": "string",
+                "enum": [
+                  "Starter",
+                  "Explorer",
+                  "Adventurer"
+                ],
+                "nullable": true
+              },
+              "cefr": {
+                "type": "string",
+                "nullable": true
+              },
+              "result": {
+                "type": "object",
+                "properties": {
+                  "level": {
+                    "type": "string",
+                    "enum": [
+                      "Starter",
+                      "Explorer",
+                      "Adventurer"
+                    ]
+                  },
+                  "cefr": {
+                    "type": "string"
+                  },
+                  "score": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "maxScore": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 4294967295
+                  },
+                  "skillResults": {
+                    "nullable": true,
+                    "type": "object",
+                    "allOf": [
+                      {
+                        "$ref": "#/components/schemas/SkillResults"
+                      }
+                    ]
+                  },
+                  "createdAt": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "level",
+                  "cefr",
+                  "score",
+                  "maxScore",
+                  "skillResults",
+                  "createdAt"
+                ],
+                "nullable": true
+              }
+            },
+            "required": [
+              "has_taken_test",
+              "level",
+              "cefr",
+              "result"
+            ]
+          },
+          "summary": {
+            "type": "object",
+            "properties": {
+              "progression": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 100,
+                "nullable": true
+              },
+              "masteredObjectives": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "requiredObjectives": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "worldsCompleted": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "totalWorlds": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "totalAnswers": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "correctAnswers": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "successRate": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 100,
+                "nullable": true
+              },
+              "lastActivityAt": {
+                "type": "string",
+                "nullable": true
+              }
+            },
+            "required": [
+              "progression",
+              "masteredObjectives",
+              "requiredObjectives",
+              "worldsCompleted",
+              "totalWorlds",
+              "totalAnswers",
+              "correctAnswers",
+              "successRate",
+              "lastActivityAt"
+            ]
+          },
+          "currentWorldId": {
+            "type": "string",
+            "enum": [
+              "prairie-soleil",
+              "cascade-cristal",
+              "sommets-etoiles",
+              "chateau-nuages"
+            ],
+            "nullable": true
+          },
+          "worlds": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "enum": [
+                    "prairie-soleil",
+                    "cascade-cristal",
+                    "sommets-etoiles",
+                    "chateau-nuages"
+                  ]
+                },
+                "title": {
+                  "type": "string"
+                },
+                "sortOrder": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 4294967295
+                },
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "locked",
+                    "unlocked",
+                    "completed"
+                  ]
+                },
+                "mastery": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 100,
+                  "nullable": true
+                },
+                "requiredObjectives": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "nullable": true
+                },
+                "masteredObjectives": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "nullable": true
+                },
+                "canComplete": {
+                  "type": "boolean"
+                },
+                "objectives": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "objectiveId": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9_-]{1,64}$"
+                      },
+                      "worldId": {
+                        "type": "string",
+                        "enum": [
+                          "prairie-soleil",
+                          "cascade-cristal",
+                          "sommets-etoiles",
+                          "chateau-nuages"
+                        ]
+                      },
+                      "title": {
+                        "type": "string"
+                      },
+                      "category": {
+                        "type": "string",
+                        "enum": [
+                          "Vocabulary",
+                          "Grammar",
+                          "Reading",
+                          "Speaking"
+                        ]
+                      },
+                      "mastery": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 100
+                      },
+                      "totalAnswers": {
+                        "type": "integer",
+                        "minimum": 0
+                      },
+                      "isRequired": {
+                        "type": "boolean"
+                      },
+                      "isMastered": {
+                        "type": "boolean"
+                      },
+                      "correctAnswers": {
+                        "type": "integer",
+                        "minimum": 0
+                      },
+                      "incorrectAnswers": {
+                        "type": "integer",
+                        "minimum": 0
+                      }
+                    },
+                    "required": [
+                      "objectiveId",
+                      "worldId",
+                      "title",
+                      "category",
+                      "mastery",
+                      "totalAnswers",
+                      "isRequired",
+                      "isMastered",
+                      "correctAnswers",
+                      "incorrectAnswers"
+                    ]
+                  }
+                }
+              },
+              "required": [
+                "id",
+                "title",
+                "sortOrder",
+                "status",
+                "mastery",
+                "requiredObjectives",
+                "masteredObjectives",
+                "canComplete",
+                "objectives"
+              ]
+            }
+          },
+          "skills": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "category": {
+                  "type": "string",
+                  "enum": [
+                    "Vocabulary",
+                    "Grammar",
+                    "Reading",
+                    "Speaking"
+                  ]
+                },
+                "totalAnswers": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "correctAnswers": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "successRate": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 100,
+                  "nullable": true
+                },
+                "requiredObjectives": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "masteredObjectives": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "evaluated",
+                    "not_evaluated"
+                  ]
+                }
+              },
+              "required": [
+                "category",
+                "totalAnswers",
+                "correctAnswers",
+                "successRate",
+                "requiredObjectives",
+                "masteredObjectives",
+                "status"
+              ]
+            }
+          },
+          "strengths": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "objectiveId": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_-]{1,64}$"
+                },
+                "worldId": {
+                  "type": "string",
+                  "enum": [
+                    "prairie-soleil",
+                    "cascade-cristal",
+                    "sommets-etoiles",
+                    "chateau-nuages"
+                  ]
+                },
+                "title": {
+                  "type": "string"
+                },
+                "category": {
+                  "type": "string",
+                  "enum": [
+                    "Vocabulary",
+                    "Grammar",
+                    "Reading",
+                    "Speaking"
+                  ]
+                },
+                "mastery": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 100
+                },
+                "totalAnswers": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              },
+              "required": [
+                "objectiveId",
+                "worldId",
+                "title",
+                "category",
+                "mastery",
+                "totalAnswers"
+              ]
+            }
+          },
+          "improvements": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "objectiveId": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_-]{1,64}$"
+                },
+                "worldId": {
+                  "type": "string",
+                  "enum": [
+                    "prairie-soleil",
+                    "cascade-cristal",
+                    "sommets-etoiles",
+                    "chateau-nuages"
+                  ]
+                },
+                "title": {
+                  "type": "string"
+                },
+                "category": {
+                  "type": "string",
+                  "enum": [
+                    "Vocabulary",
+                    "Grammar",
+                    "Reading",
+                    "Speaking"
+                  ]
+                },
+                "mastery": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 100
+                },
+                "totalAnswers": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              },
+              "required": [
+                "objectiveId",
+                "worldId",
+                "title",
+                "category",
+                "mastery",
+                "totalAnswers"
+              ]
+            }
+          },
+          "dailyResults": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "date": {
+                  "type": "string"
+                },
+                "totalAnswers": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "correctAnswers": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "successRate": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 100,
+                  "nullable": true
+                }
+              },
+              "required": [
+                "date",
+                "totalAnswers",
+                "correctAnswers",
+                "successRate"
+              ]
+            }
+          },
+          "rewards": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Reward"
+            }
+          },
+          "stats": {
+            "type": "object",
+            "properties": {
+              "lumiLevel": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "stars": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "xp": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "gems": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "streak": {
+                "type": "integer",
+                "minimum": 0
+              }
+            },
+            "required": [
+              "lumiLevel",
+              "stars",
+              "xp",
+              "gems",
+              "streak"
+            ]
+          }
+        },
+        "required": [
+          "child",
+          "placement",
+          "summary",
+          "currentWorldId",
+          "worlds",
+          "skills",
+          "strengths",
+          "improvements",
+          "dailyResults",
+          "rewards",
+          "stats"
+        ]
+      },
+      "Message": {
+        "type": "object",
+        "properties": {
+          "message": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "message"
+        ]
+      }
+    }
+  }
+}

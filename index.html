@@ -128,7 +128,13 @@
             background: #bae6fd;
             transform: translateY(-1px);
         }
-    </style>
+    #view-story .story-scene{transition:background .25s ease,border-color .25s ease}
+body[data-world="prairie-soleil"] #view-story .story-scene{background:linear-gradient(145deg,#e7f8dc,#f4fbe9);border-color:#86b96b}
+body[data-world="cascade-cristal"] #view-story .story-scene{background:linear-gradient(145deg,#dff4ff,#e7eaff);border-color:#65b8e8}
+body[data-world="sommets-etoiles"] #view-story .story-scene{background:linear-gradient(145deg,#eee8ff,#e4eaff);border-color:#a99ae8}
+body[data-world="chateau-nuages"] #view-story .story-scene{background:linear-gradient(145deg,#fff4c9,#ffeadc);border-color:#e9bd55}
+.story-word{border-bottom:2px dotted #0284c7;color:#075985;font-weight:800;cursor:pointer}
+</style>
 </head>
 <body data-world="prairie-soleil" class="sky-theme relative flex flex-col justify-between p-3 sm:p-5">
 
@@ -178,11 +184,12 @@
         <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
             <button type="button" onclick="switchView('view-intro')" class="tile-sky border px-3 py-1.5 rounded-xl font-bold text-xs sm:text-sm hover:bg-sky-100">🏠</button>
             <button type="button" onclick="switchView('view-avatar')" class="tile-sun border px-3 py-1.5 rounded-xl font-bold text-xs sm:text-sm">🎨 Avatar</button>
-            <button type="button" onclick="switchView('view-placement')" class="tile-sky border px-3 py-1.5 rounded-xl font-bold text-xs sm:text-sm">🎯 Niveau</button>
+            <button type="button" onclick="showSavedLevel()" class="tile-sky border px-3 py-1.5 rounded-xl font-bold text-xs sm:text-sm">🎯 Niveau</button>
             <button type="button" onclick="switchView('view-map')" class="tile-mint border px-3 py-1.5 rounded-xl font-bold text-xs sm:text-sm">🗺️ Mondes</button>
             <button type="button" onclick="switchView('view-story')" class="tile-peach border px-3 py-1.5 rounded-xl font-bold text-xs sm:text-sm">📖 Story</button>
             <button type="button" onclick="switchView('view-oral')" class="tile-berry border px-3 py-1.5 rounded-xl font-bold text-xs sm:text-sm">🎙️ Lumi</button>
             <button type="button" onclick="switchView('view-games')" class="tile-sun border px-3 py-1.5 rounded-xl font-bold text-xs sm:text-sm">🎮 Jeux</button>
+            <button type="button" onclick="openParentDashboard()" class="tile-peach border px-3 py-1.5 rounded-xl font-bold text-xs sm:text-sm">👨‍👩‍👧 Espace Parent</button>
         </div>
     </header>
 
@@ -204,13 +211,16 @@
                     Choisis ton espace pour commencer l'aventure
                 </p>
 
-                <div class="text-7xl sm:text-8xl my-3 select-none">🦊</div>
+                <div class="mascot-stage my-3" role="img" aria-label="Lumi, le dragon mascotte de CurioFun">
+                    <img class="home-dragon-3d animate-float" src="./assets/Petit%20dragon%20pastel%20au%20pendentif%20%C3%A9toil%C3%A9.png" alt="Lumi, le dragon 3D de CurioFun" />
+                    <span class="mascot-name font-game">Lumi, ton ami magique !</span>
+                </div>
 
                 <div class="max-w-xl mx-auto mb-6 space-y-4">
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <button type="button" id="btn-role-parent" onclick="selectUserRole('parent')" class="tile-choice tile-peach">
                             <span class="tile-arrow">↗</span>
-                            <div class="w-12 h-12 rounded-2xl bg-orange-200/80 flex items-center justify-center text-2xl mb-2">👨‍👩‍👧</div>
+                            <div class="w-12 h-12 rounded-2xl bg-orange-100 flex items-center justify-center mb-2 overflow-hidden" aria-hidden="true"><img class="character-image character-image--role" src="./assets/avatars/parent-family.svg" alt="Deux parents avec leur enfant"></div>
                             <div class="font-game font-bold text-xl text-slate-900">Parent</div>
                             <div class="text-xs sm:text-sm font-bold text-slate-600 mt-0.5">Suivi & progression</div>
                         </button>
@@ -223,8 +233,14 @@
                         </button>
                     </div>
 
-                    <input type="text" id="input-player-name" placeholder="Ton prénom (ex: Lina)"
-                        class="w-full px-5 py-3 rounded-2xl bg-sky-50/90 border-2 border-sky-300 text-slate-900 placeholder-slate-400 font-game text-xl text-center focus:outline-none focus:border-sky-500">
+                    <div class="space-y-3">
+                        <input type="text" id="input-player-name" placeholder="Pseudo de l'enfant" class="w-full px-5 py-3 rounded-2xl bg-sky-50/90 border-2 border-sky-300 text-slate-900 text-center">
+                        <input type="email" id="input-player-email" placeholder="Email du parent (mode Parent)" class="w-full px-5 py-3 rounded-2xl bg-sky-50/90 border-2 border-sky-300 text-slate-900 text-center">
+                        <input type="password" id="input-player-pass" placeholder="Mot de passe parent" class="w-full px-5 py-3 rounded-2xl bg-sky-50/90 border-2 border-sky-300 text-slate-900 text-center">
+                        <input type="password" id="input-player-pin" inputmode="numeric" maxlength="8" placeholder="PIN enfant (4 à 8 chiffres)" class="w-full px-5 py-3 rounded-2xl bg-sky-50/90 border-2 border-sky-300 text-slate-900 text-center">
+                        <button type="button" onclick="showParentRegistration()" class="underline text-sky-700 font-bold text-sm">Créer un compte parent</button>
+                        <div id="auth-extra" class="text-left"></div>
+                    </div>
                 </div>
 
                 <button type="button" onclick="startAdventureFlow()" class="cta-primary font-game font-bold px-10 py-4 rounded-2xl text-xl sm:text-2xl">
@@ -236,9 +252,9 @@
         <!-- Écran Avatar & Pet + Carte interactive -->
         <section id="view-avatar" class="hidden w-full max-w-4xl mx-auto">
             <div class="surface-card p-6 sm:p-8 text-center">
-                <h2 class="text-3xl sm:text-4xl font-game font-bold text-slate-900 mb-1">🎨 Choisis ton Avatar & ton Pet</h2>
+                <h2 class="text-3xl sm:text-4xl font-game font-bold text-slate-900 mb-1">🎨 Choisis ton Avatar</h2>
                 <p class="text-slate-600 text-sm sm:text-base font-bold mb-5">
-                    Choisis le personnage qui te ressemble ou que tu préfères !
+                    Choisis le personnage qui te ressemble. Lumi sera toujours là pour t’accompagner !
                 </p>
 
                 <div id="avatar-characters-grid" class="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-6">
@@ -246,32 +262,19 @@
                 </div>
 
 
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-6">
-                    <button type="button" onclick="setPet('🐉 Sparky')" class="tile-choice tile-mint">
-                        <span class="tile-arrow">↗</span>
-                        <div class="text-3xl mb-1">🐉</div>
-                        <div class="font-game font-bold text-lg text-slate-900">Dragon Sparky</div>
-                        <div class="text-xs font-bold text-slate-600">Compagnon magique</div>
-                    </button>
-                    <button type="button" onclick="setPet('🐶 Pip')" class="tile-choice tile-peach">
-                        <span class="tile-arrow">↗</span>
-                        <div class="text-3xl mb-1">🐶</div>
-                        <div class="font-game font-bold text-lg text-slate-900">Chien Pip</div>
-                        <div class="text-xs font-bold text-slate-600">Ami fidèle</div>
-                    </button>
-                </div>
+                <div class="companion-fixed rounded-2xl p-3 mb-6 flex items-center justify-center gap-3"><img src="./assets/Petit%20dragon%20pastel%20au%20pendentif%20%C3%A9toil%C3%A9.png" alt="Lumi, ton assistant IA" class="lumi-companion-image"><div class="text-left"><strong class="font-game text-lg">Lumi, ton guide intelligent ✨</strong><p class="text-sm">Lumi t’accompagne pendant toute la leçon, répond à tes questions et t’encourage dans chaque activité !</p></div></div>
 
                 <div class="bg-sky-50/90 border-2 border-sky-200 rounded-3xl p-4 sm:p-5 mb-6 text-left">
                     <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
                         <h3 class="font-game text-xl text-sky-900">🗺️ Aperçu de la Quête</h3>
                         <span class="text-xs sm:text-sm font-extrabold bg-sky-200 text-sky-900 px-3 py-1 rounded-full">
-                            Étape suivante : Test de niveau IA
+                            Personnalisation du profil
                         </span>
                     </div>
                     <div id="avatar-adventure-map"></div>
                 </div>
 
-                <button type="button" onclick="switchView('view-placement')" class="w-full cta-primary font-game font-bold py-4 rounded-2xl text-xl sm:text-2xl">
+                <button type="button" onclick="saveAvatarAndContinue()" class="w-full cta-primary font-game font-bold py-4 rounded-2xl text-xl sm:text-2xl">
                     Passer le Test de Niveau IA 🎯 ➡️
                 </button>
             </div>
@@ -331,8 +334,7 @@
                         </p>
                     </div>
                     <div class="flex items-center gap-2">
-                        <button type="button" onclick="completeCurrentMapWorld()" class="tile-sun border-2 px-4 py-2.5 rounded-2xl font-bold text-sm">✅ Finir Chapitre</button>
-                        <button type="button" onclick="addPreviewStreak()" class="tile-peach border-2 px-4 py-2.5 rounded-2xl font-bold text-sm">+1 🔥</button>
+                        <span class="tile-sun border-2 px-4 py-2.5 rounded-2xl font-bold text-sm">🔥 Série : <span id="top-streak-map">0</span></span>
                     </div>
                 </div>
 
@@ -340,43 +342,100 @@
             </div>
         </section>
 
+        <section id="view-world-hub" class="hidden w-full max-w-5xl mx-auto">
+<div class="surface-card p-6 sm:p-8">
+<div class="flex flex-wrap items-center justify-between gap-3 mb-5"><div><p id="hub-world-kicker" class="text-sm font-extrabold uppercase tracking-wide text-sky-700">Ton aventure continue</p><h2 id="hub-world-title" class="font-game text-3xl sm:text-4xl text-slate-900">Bienvenue dans ton monde !</h2><p id="hub-world-description" class="text-slate-600 mt-1">Choisis ton activité.</p></div><button type="button" onclick="switchView('view-map')" class="tile-sky px-4 py-2 rounded-xl font-bold">← Carte des mondes</button></div>
+<div id="hub-world-progress" class="mb-5"></div>
+<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+<button type="button" onclick="openWorldActivity('learn')" class="tile-choice tile-sky"><span class="text-4xl">📚</span><strong class="font-game text-2xl mt-2">Learn</strong><span class="text-sm">Cours personnalisé</span></button>
+<button type="button" onclick="openWorldActivity('practice')" class="tile-choice tile-mint"><span class="text-4xl">✏️</span><strong class="font-game text-2xl mt-2">Practice</strong><span class="text-sm">Exercices adaptés</span></button>
+<button type="button" onclick="openWorldActivity('story')" class="tile-choice tile-peach"><span class="text-4xl">📖</span><strong class="font-game text-2xl mt-2">Short Stories</strong><span class="text-sm">Histoires et compréhension</span></button>
+<button type="button" onclick="openWorldActivity('speaking')" class="tile-choice tile-berry"><span class="text-4xl">🎤</span><strong class="font-game text-2xl mt-2">Speaking</strong><span class="text-sm">Parler avec Lumi</span></button>
+<button type="button" onclick="openWorldActivity('games')" class="tile-choice tile-sun sm:col-span-2"><span class="text-4xl">🎮</span><strong class="font-game text-2xl mt-2">Mini-games</strong><span class="text-sm">Défis du monde</span></button>
+</div><div id="hub-lumi-card" class="mt-5"></div></div></section>
+<section id="view-lesson" class="hidden w-full max-w-3xl mx-auto">
+            <div class="surface-card p-6 sm:p-8">
+                <div class="flex items-center justify-between gap-3 mb-4">
+                    <span class="bg-sky-100 text-sky-800 border border-sky-300 font-extrabold text-sm px-4 py-1 rounded-full">📚 Cours de Lumi</span>
+                    <button type="button" onclick="switchView('view-map')" class="tile-sky px-4 py-2 rounded-xl font-bold">← Activités</button>
+                </div>
+                <div class="lumi-lesson-guide"><img src="./assets/Petit%20dragon%20pastel%20au%20pendentif%20%C3%A9toil%C3%A9.png" alt="Lumi, ton assistant IA" class="lumi-lesson-guide__image"><div><strong class="font-game text-lg">Lumi est avec toi !</strong><p class="text-sm">Je vais t’expliquer la leçon pas à pas. N’hésite pas à me poser tes questions !</p></div></div><div id="lesson-content" class="min-h-48">Lumi prépare ton cours personnalisé…</div>
+            </div>
+        </section>
         <!-- Histoire interactive (sans boutons Happy/Sleepy hors contexte) -->
         <section id="view-story" class="hidden w-full max-w-3xl mx-auto">
             <div class="surface-card p-6 sm:p-8 text-center">
                 <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
-                    <span class="bg-sky-100 text-sky-800 border border-sky-300 font-extrabold text-xs sm:text-sm px-4 py-1 rounded-full">📖 Touche un mot</span>
+                    <span class="bg-sky-100 text-sky-800 border border-sky-300 font-extrabold text-xs sm:text-sm px-4 py-1 rounded-full">📖 Histoire du monde</span>
                     <div class="flex gap-2">
                         <button type="button" onclick="generateNewAIStory()" class="tile-mint border-2 px-4 py-2 rounded-xl font-bold text-sm">🤖 Histoire IA</button>
                         <button type="button" onclick="speakPreview(document.getElementById('story-english-raw').textContent)" class="tile-sun border-2 px-4 py-2 rounded-xl font-bold text-base">🔊</button>
                     </div>
                 </div>
 
-                <div class="bg-sky-50/90 border-2 border-sky-200 rounded-3xl p-6 mb-5">
-                    <div id="story-visual-emoji" class="text-7xl mb-3">🐉⭐</div>
-                    <p id="story-english-raw" class="hidden">Lumi is a happy dragon!</p>
-                    <p id="story-interactive-line" class="text-2xl sm:text-3xl font-game leading-relaxed text-slate-900">
+                <div class="story-scene bg-sky-50/90 border-2 border-sky-200 rounded-3xl p-6 mb-5">
+                    <div id="story-visual-emoji" class="story-adventure-stage mb-5" role="img" aria-label="Un livre de contes ouvert sur une carte au trésor, devant une forêt enchantée">
+  <div class="story-adventure-art">
+    <span class="story-art-tree story-art-tree--left" aria-hidden="true">🌲</span>
+    <span class="story-art-book" aria-hidden="true">📖</span>
+    <span class="story-art-map" aria-hidden="true">🗺️</span>
+    <span class="story-art-tree story-art-tree--right" aria-hidden="true">🌳</span>
+    <span class="story-art-path" aria-hidden="true">🍄　🌿　🪵</span>
+  </div>
+  <p class="story-adventure-caption">Ouvre le livre… et suis la carte vers l’aventure !</p>
+</div><h2 id="story-title" class="font-game text-2xl text-slate-900 mb-3">Une histoire magique</h2>
+                    <p id="story-english-raw" class="text-lg leading-relaxed text-slate-900 whitespace-pre-line">Lumi is a happy dragon!</p>
+                    <p id="story-interactive-line" class="hidden">
                         <span class="vocab-word" onclick="showBanner('🇫🇷 Lumi', '💡')">Lumi</span>
                         <span class="vocab-word" onclick="showBanner('🇫🇷 est', '💡')">is</span>
                         <span class="vocab-word" onclick="showBanner('🇫🇷 un dragon content', '💡')">a happy dragon!</span>
                     </p>
                 </div>
 
-                <div id="story-comprehension-box"></div>
+                <div id="story-vocabulary" class="flex flex-wrap justify-center gap-2 mb-4"></div><div id="story-comprehension-box"></div>
             </div>
         </section>
 
-        <!-- Chat audio uniquement avec Lumi -->
-        <section id="view-oral" class="hidden w-full max-w-3xl mx-auto">
-            <div class="surface-card p-6 sm:p-8 text-center">
-                <div id="lumi-mascot-large" class="text-8xl mb-4">🐉🎙️</div>
-                <div class="bg-sky-50 border-2 border-sky-200 rounded-3xl p-5 mb-6">
-                    <p id="oral-prompt" class="font-game font-bold text-2xl sm:text-3xl text-slate-900">
-                        "What color is the forest?"
-                    </p>
+        <!-- Atelier de prononciation : Voice avec Lumi -->
+        <section id="view-oral" class="hidden w-full max-w-4xl mx-auto">
+            <div class="voice-workshop surface-card p-5 sm:p-8 text-center">
+                <div class="voice-workshop__decor" aria-hidden="true">
+                    <span class="voice-spark voice-spark--one">✦</span>
+                    <span class="voice-spark voice-spark--two">★</span>
+                    <span class="voice-spark voice-spark--three">✧</span>
+                    <span class="voice-cloud voice-cloud--left"></span>
+                    <span class="voice-cloud voice-cloud--right"></span>
                 </div>
-                <div class="flex flex-wrap justify-center gap-4">
-                    <button type="button" onclick="startOralVoiceExchange()" class="tile-choice tile-mint px-8 py-4 text-lg font-game font-bold">🎙️ Parler</button>
-                    <button type="button" onclick="speakPreview(document.getElementById('oral-prompt').textContent)" class="tile-choice tile-sun px-8 py-4 text-lg font-game font-bold">🔊 Écouter</button>
+                <div class="relative z-10">
+                    <span class="voice-kicker">🎧 SPEAKING TIME</span>
+                    <h2 class="font-game text-3xl sm:text-4xl font-bold text-slate-900 mt-3 mb-2">L’atelier de la voix</h2>
+                    <p class="text-slate-600 text-sm sm:text-base mb-6">Écoute la question et entraîne-toi à t’exprimer en anglais !</p>
+
+                    <div class="voice-sound-stage mb-5" aria-hidden="true">
+                        <span class="voice-orbit voice-orbit--one"></span>
+                        <span class="voice-orbit voice-orbit--two"></span>
+                        <div id="lumi-mascot-large" class="voice-mic-orb"><span>🎙️</span></div>
+                        <div class="voice-sound-wave"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+                    </div>
+
+                    <div class="voice-prompt-card mb-5">
+                        <div class="flex items-center justify-center gap-2 mb-3">
+                            <span class="text-xl">💬</span>
+                            <span class="voice-prompt-label">QUESTION DE LUMI</span>
+                        </div>
+                        <p id="oral-prompt" class="font-game font-bold text-2xl sm:text-3xl text-slate-900">
+                            "What color is the forest?"
+                        </p>
+                        <p class="text-sm text-slate-500 mt-3">Prends ton temps. Tu peux réécouter autant de fois que tu veux.</p>
+                        <p id="lumi-topic-status" class="text-sm font-bold text-slate-600 mt-3" aria-live="polite">Connecte-toi avec ton profil enfant pour charger l’activité orale.</p>
+                        <p id="lumi-reply" class="hidden rounded-2xl bg-amber-50 border-2 border-amber-200 p-4 mt-3 text-slate-800 font-bold" aria-live="polite"></p>
+                    </div>
+
+                    <div class="flex flex-col sm:flex-row flex-wrap justify-center gap-3">
+                        <button type="button" onclick="speakPreview(document.getElementById('oral-prompt').textContent)" class="voice-listen-button tile-choice tile-sun px-7 py-4 text-base sm:text-lg font-game font-bold">🔊 Écouter le modèle</button>
+                        <button type="button" onclick="startOralVoiceExchange()" class="voice-record-button tile-choice tile-mint px-8 py-4 text-base sm:text-lg font-game font-bold">🎤 À toi de parler !</button>
+                    </div>
+                    <p class="text-xs sm:text-sm text-slate-500 mt-5">⭐ Chaque essai te fait progresser. Bravo d’oser parler anglais ! ⭐</p>
                 </div>
             </div>
         </section>
@@ -389,12 +448,44 @@
             </div>
         </section>
 
+
+        <!-- Tableau de bord parent : données lues avec le JWT parent -->
+        <section id="view-parent-dashboard" class="hidden w-full max-w-6xl mx-auto">
+            <div class="surface-card p-5 sm:p-8">
+                <div class="flex flex-wrap items-center justify-between gap-3 mb-6">
+                    <div>
+                        <span class="inline-flex bg-orange-100 text-orange-800 border border-orange-200 rounded-full px-3 py-1 text-xs font-extrabold mb-2">ESPACE PARENT</span>
+                        <h1 class="font-game text-3xl sm:text-4xl text-sky-950">Le tableau de bord familial ✨</h1>
+                        <p class="text-slate-600 mt-1">Suis les progrès de ton enfant et découvre ses réussites.</p>
+                    </div>
+                    <button type="button" onclick="logoutUser()" class="tile-peach border-2 px-4 py-2 rounded-xl font-bold">Déconnexion</button>
+                </div>
+                <div class="flex flex-col sm:flex-row gap-3 items-stretch sm:items-end mb-5">
+                    <label class="flex-1 text-sm font-extrabold text-slate-700">Profil enfant
+                        <select id="parent-dashboard-child-select" onchange="loadParentDashboard(this.value)" class="block w-full mt-1 p-3 rounded-xl border-2 border-sky-200 bg-white text-slate-900">
+                            <option value="">Chargement des profils…</option>
+                        </select>
+                    </label>
+                    <button type="button" onclick="openParentDashboard()" class="tile-sky border-2 px-5 py-3 rounded-xl font-bold">↻ Actualiser</button>
+                </div>
+                <div id="parent-dashboard-content" aria-live="polite">
+                    <div class="text-center p-8 text-slate-500">Sélectionne un profil enfant pour afficher sa progression.</div>
+                </div>
+            </div>
+        </section>
+
     </main>
 
+    <script>
+        // URL publique du backend CurioFun déployé sur Railway.
+        window.CURIOFUN_API_BASE_URL = 'https://english-quest-production-d3390ed6.up.railway.app';
+    </script>
     <script src="./config.js"></script>
+    <script src="./api-client.js"></script>
     <script src="./auth.js"></script>
     <script src="./ai-service.js"></script>
     <script src="./voice-service.js"></script>
     <script src="./appfr.js"></script>
+    <script src="./lumi-voice.js"></script>
 </body>
 </html>

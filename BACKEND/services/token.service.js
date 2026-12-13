@@ -3,15 +3,12 @@ require("dotenv").config();
 
 const jwt = require("jsonwebtoken");
 
-const JWT_SECRET = process.env.JWT_SECRET;
-
-if (!JWT_SECRET) {
-  throw new Error("JWT_SECRET manquant");
-}
+const {validateJwtSecret,validSubject,validateTokenClaims}=require("../config/security");
+const JWT_SECRET=validateJwtSecret(process.env.JWT_SECRET);
 
 // Generer un token
 function generateToken(user) {
-  if (!user.id || !["parent", "child"].includes(user.role)) {
+  if (!user || !validSubject(user.id) || !["parent", "child"].includes(user.role)) {
     throw new Error("Utilisateur invalide");
   }
 
@@ -32,11 +29,13 @@ function generateToken(user) {
 
 // Verifier un token
 function verifyToken(token) {
-  return jwt.verify(token, JWT_SECRET, {
+  const decoded=jwt.verify(token, JWT_SECRET, {
     algorithms: ["HS256"],
     issuer: "curiofun",
     audience: "curiofun-api"
   });
+  if(!validateTokenClaims(decoded))throw Error("Identite invalide");
+  return decoded;
 }
 
 module.exports = {

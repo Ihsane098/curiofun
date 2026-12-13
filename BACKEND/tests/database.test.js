@@ -58,11 +58,11 @@ test('CurioFun : intégration MySQL',async t=>{
   });
   const attemptKey=key();
   const stats={englishLevel:'Apprenti',lumiLevel:1,stars:3,xp:50,gems:1,streak:1,expectedVersion:0};
-  const payload={...ctx,activityId:'forest',attemptKey,score:75,status:'completed',stats,rewardIds:['first-quest']};
+  const payload={...ctx,activityId:'prairie-soleil-vocabulary',attemptKey,score:75,status:'completed',stats,rewardIds:['first-quest']};
   await t.test('Scores, référence, idempotence et concurrence',async()=>{
    await assert.rejects(G.saveProgress({...payload,score:101}),{code:'VALIDATION'});
    await assert.rejects(G.saveProgress({...payload,activityId:'inconnue'}),{code:'NOT_FOUND'});
-   await assert.rejects(pool.execute('INSERT INTO progress(child_id,activity_id,score,status) VALUES (?,?,?,?)',[c.id,'forest',101,'completed']),{code:'ER_CHECK_CONSTRAINT_VIOLATED'});
+   await assert.rejects(pool.execute('INSERT INTO progress(child_id,activity_id,score,status) VALUES (?,?,?,?)',[c.id,'prairie-soleil-vocabulary',101,'completed']),{code:'ER_CHECK_CONSTRAINT_VIOLATED'});
    const outcomes=await Promise.all([G.saveProgress(payload),G.saveProgress(payload)]);
    assert.equal(outcomes.filter(r=>!r.duplicate).length,1);
    assert.equal((await G.listAttempts(c.id,a.id)).length,1);
