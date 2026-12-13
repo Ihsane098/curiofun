@@ -18,9 +18,8 @@ async function savePreferences(childId, input) {
         if (!child) fail("NOT_FOUND", "Profil enfant introuvable");
         const [[stats]] = await conn.execute(
             "SELECT english_level AS level FROM child_stats WHERE child_id = ? FOR UPDATE", [childId]);
-        if (!profileState(child, stats?.level).has_taken_test) {
-            fail("PLACEMENT_REQUIRED", "Le test de niveau doit etre termine");
-        }
+        // Le choix de l'avatar et du compagnon fait partie de la personnalisation
+        // initiale : il doit être enregistrable avant le test de niveau.
         // Repetition identique sans effet; modification ulterieure des choix autorisee.
         if (child.avatar !== choices.avatar || child.pet !== choices.pet ||
             Number(child.profile_completed) !== 1) {
