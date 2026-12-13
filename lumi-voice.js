@@ -56,6 +56,34 @@
         reply.classList.toggle('hidden', !message);
     }
 
+    function renderQuestionControls(canContinue) {
+        let controls = byId('lumi-question-controls');
+        const reply = ensureReply();
+        if (!controls && reply?.parentElement) {
+            controls = document.createElement('div');
+            controls.id = 'lumi-question-controls';
+            controls.className = 'flex flex-wrap justify-center gap-3 mt-4';
+            reply.insertAdjacentElement('afterend', controls);
+        }
+        if (!controls) return;
+        controls.innerHTML = canContinue
+            ? '<button type="button" class="cta-primary px-5 py-3 rounded-xl font-bold" onclick="continueLumiQuestion()">Question suivante ➜</button>'
+            : '';
+    }
+
+    function continueLumiQuestion() {
+        if (!currentContext?.pendingNextQuestion) return;
+        currentContext.currentPrompt = currentContext.pendingNextQuestion;
+        currentContext.pendingNextQuestion = null;
+        currentContext.attempt = 0;
+        const prompt = byId('oral-prompt');
+        if (prompt) prompt.textContent = currentContext.currentPrompt;
+        setReply('');
+        renderQuestionControls(false);
+        setStatus('Nouvelle question ! Écoute Lumi et réponds en anglais.');
+        if (typeof speakEnglish === 'function') speakEnglish(currentContext.currentPrompt);
+    }
+
     function stopRecognition() {
         const active = recognition;
         recognition = null;
@@ -132,7 +160,9 @@
                 topic: topic.topic,
                 speakingObjectiveId: topic.speakingObjectiveId,
                 currentPrompt: topic.prompts[0],
-                prompts: topic.prompts.slice()
+                prompts: topic.prompts.slice(),
+                attempt: 0,
+                pendingNextQuestion: null
             };
             if (prompt) prompt.textContent = currentContext.currentPrompt;
             setStatus(topic.theme + ' · ' + topic.cefr + ' · Expression orale guidée');
@@ -208,29 +238,46 @@
             const controller = new AbortController();
             practiceAbortController = controller;
             try {
+                const attempt = currentContext.attempt + 1;
                 const result = await learningApi.practice({
                     topic: currentContext.topic,
                     currentPrompt: currentContext.currentPrompt,
                     transcript,
+                    attempt,
                     helperLanguage: authState.child?.helperLanguage || 'fr'
                 }, { signal: controller.signal });
                 if (result.worldId !== currentContext.worldId ||
                     result.speakingObjectiveId !== currentContext.speakingObjectiveId) {
                     throw new Error('La réponse reçue ne correspond pas à ton objectif oral.');
                 }
-                const reply = [result.reply, result.correctedSentence, result.explanation]
-                    .filter(Boolean).join(' ');
-                setReply(reply || 'Good try! Keep practising English.');
-                if (result.nextQuestion && currentContext.prompts.includes(result.nextQuestion)) {
-                    currentContext.currentPrompt = result.nextQuestion;
+
+                const isCorrect = result.answerStatus === 'correct';
+                const canContinue = isCorrect || attempt >= 3 || result.canContinue === true;
+                const parts = [result.reply, result.correctedSentence, result.explanation];
+                if (!isCorrect && attempt >= 3 && result.correctAnswer) {
+                    parts.push('La réponse attendue : ' + result.correctAnswer);
                 }
-                const prompt = byId('oral-prompt');
-                if (prompt) prompt.textContent = currentContext.currentPrompt;
-                setStatus(result.feedbackType === 'redirect'
-                    ? 'Restons sur la question. Tu peux réessayer.'
-                    : 'Bravo ! Tu peux continuer avec Lumi.');
+                setReply(parts.filter(Boolean).join(' '));
+                if (canContinue) {
+                    const candidate = result.nextQuestion;
+                    currentContext.pendingNextQuestion = candidate && currentContext.prompts.includes(candidate)
+                        ? candidate
+                        : currentContext.currentPrompt;
+                    renderQuestionControls(true);
+                    currentContext.attempt = 0;
+                    setStatus(isCorrect
+                        ? 'Excellent ! Ta réponse est correcte. Tu peux passer à la suite.'
+                        : 'Tu as fait trois essais. Lumi te montre la réponse : répète-la, puis passe à la suite.');
+                } else {
+                    currentContext.attempt = attempt;
+                    renderQuestionControls(false);
+                    setStatus(attempt === 1
+                        ? 'Premier essai : écoute l’indice de Lumi et réessaie.'
+                        : 'Deuxième essai : lis l’explication de Lumi et réessaie une dernière fois.');
+                }
                 if (typeof speakEnglish === 'function') {
-                    speakEnglish([result.reply, result.correctedSentence, result.explanation]
+                    speakEnglish([result.reply, result.correctedSentence,
+                        (!isCorrect && attempt >= 3) ? result.correctAnswer : '']
                         .filter(Boolean).join('. '));
                 }
             } catch (error) {
@@ -278,5 +325,6 @@
 
     window.prepareOralPromptForWorld = prepareOralPromptForWorld;
     window.startOralVoiceExchange = startOralVoiceExchange;
+    window.continueLumiQuestion = continueLumiQuestion;
     window.addEventListener('pagehide', stopVoice);
 })();
