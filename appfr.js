@@ -852,6 +852,8 @@ async function openWorld(worldId) {
 }
 
 function renderWorldHub(world) {
+    const visual = document.getElementById('hub-world-visual');
+    if (visual) visual.innerHTML = worldIllustration(world.id);
     const title = document.getElementById('hub-world-title');
     const description = document.getElementById('hub-world-description');
     const kicker = document.getElementById('hub-world-kicker');
@@ -864,8 +866,20 @@ function renderWorldHub(world) {
     if (lumi) lumi.innerHTML = '<div class="rounded-2xl bg-amber-50 border-2 border-amber-200 p-4 flex items-center gap-3"><span class="text-4xl">🐉</span><p class="text-slate-800"><strong>Lumi :</strong> Prêt(e) à explorer ' + escapeHtml(world.title) + ' ? Tu peux apprendre, lire, parler et jouer !</p></div>';
 }
 
+async function objectiveIcon(category) {
+    const value = String(category || '').toLowerCase();
+    if (value.includes('vocab')) return '🧩';
+    if (value.includes('grammar')) return '✨';
+    if (value.includes('reading')) return '📖';
+    if (value.includes('listening')) return '🎧';
+    if (value.includes('speaking')) return '🎤';
+    if (value.includes('writing')) return '✍️';
+    return '🌟';
+}
+
 async function refreshCurrentWorldProgress(world) {
     const progress = document.getElementById('hub-world-progress');
+    const courses = document.getElementById('hub-world-courses');
     try {
         const data = await learningApi.getWorldProgress(world.key);
         appState.currentWorldProgress = data.world || null;
@@ -880,17 +894,22 @@ async function refreshCurrentWorldProgress(world) {
             progress.innerHTML =
                 '<div class="flex justify-between text-sm font-bold mb-2"><span>Maîtrise du monde</span><span>' + mastery + '%</span></div>' +
                 '<div class="h-3 rounded-full bg-slate-200 overflow-hidden"><div class="h-full rounded-full bg-emerald-500" style="width:' + mastery + '%"></div></div>' +
-                (plan ? '<p class="text-sm mt-3">Niveau ' + escapeHtml(plan.level) + ' • ' + escapeHtml(plan.cefr) + ' — objectifs prioritaires sélectionnés par Lumi.</p>' : '') +
-                (objectives.length ? '<div class="grid sm:grid-cols-2 gap-2 mt-3">' + objectives.map(item =>
-                    '<div class="rounded-lg bg-white/80 border p-2 text-sm"><strong>' + escapeHtml(item.title || item.name || item.id || 'Objectif') + '</strong>' +
-                    '<span class="block text-xs text-slate-600">' + escapeHtml(item.category || '') + (item.isRequired ? ' • Obligatoire' : ' • Facultatif') + '</span>' +
-                    '<span class="block">' + (item.isMastered ? '✅ Maîtrisé' : '📘 ' + escapeHtml(item.status || 'À travailler')) + '</span>' +
-                    '<span class="block text-xs text-slate-600">Difficulté : ' + escapeHtml(item.difficulty || plan?.difficultyPlan?.[item.id] || '—') +
-                    (priorityIds.has(item.id) ? ' • Prioritaire' : '') + '</span>' +
-                    '<span class="block text-xs text-slate-600">' + escapeHtml(item.reason || '') + '</span></div>'
-                ).join('') + '</div>' : '') +
+                (plan ? '<p class="text-sm mt-3">Niveau ' + escapeHtml(plan.level) + ' • ' + escapeHtml(plan.cefr) + ' — parcours choisi par Lumi.</p>' : '') +
                 (canComplete ? '<button type="button" class="cta-primary w-full p-3 rounded-xl font-bold mt-4" onclick="completeCurrentMapWorld()">Valider ce monde et continuer 🎉</button>' :
-                    '<p class="text-sm text-slate-600 mt-3">Continue tes activités pour maîtriser les objectifs obligatoires.</p>');
+                    '<p class="text-sm text-slate-600 mt-3">Explore les cours et les activités pour maîtriser les objectifs.</p>');
+        }
+        if (courses) {
+            courses.innerHTML = objectives.length
+                ? '<div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">' + objectives.map(item =>
+                    '<article class="rounded-2xl bg-white border-2 border-sky-100 p-4 shadow-sm text-center">' +
+                    '<div class="mx-auto mb-3 w-16 h-16 rounded-2xl bg-gradient-to-br from-sky-100 to-violet-100 flex items-center justify-center text-4xl">' + objectiveIcon(item.category) + '</div>' +
+                    '<h3 class="font-game text-lg text-slate-900">' + escapeHtml(item.title || item.name || item.id || 'Cours') + '</h3>' +
+                    '<p class="text-xs font-bold text-sky-700 mt-1">' + escapeHtml(item.category || 'Learning objective') + '</p>' +
+                    '<p class="text-sm text-slate-600 mt-2">' + escapeHtml(item.reason || 'Un mini-cours adapté à ton niveau.') + '</p>' +
+                    '<span class="inline-block mt-3 text-xs font-bold rounded-full px-3 py-1 bg-emerald-50 text-emerald-700">' + (item.isMastered ? '⭐ Maîtrisé' : '📘 À découvrir') + '</span>' +
+                    '</article>'
+                ).join('') + '</div>'
+                : '<p class="text-sm text-slate-600">Les cours de ce monde seront affichés ici dès que le parcours est chargé.</p>';
         }
         return data;
     } catch (error) {
