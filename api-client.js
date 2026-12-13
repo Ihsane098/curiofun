@@ -93,7 +93,11 @@ async function apiRequest(path, options = {}) {
             throw new ApiError('Le serveur met trop de temps à répondre. Tu peux réessayer.', 0);
         }
         if (error instanceof TypeError) {
-            throw new ApiError('Impossible de joindre le backend. Vérifie que Node.js fonctionne, que son URL est correcte et que CORS autorise cette adresse.');
+            const localFrontend = ['localhost', '127.0.0.1'].includes(window.location.hostname);
+            const message = localFrontend
+                ? 'Backend local inaccessible à ' + APP_CONFIG.backendBaseUrl + '. Démarre l’API depuis le dossier BACKEND avec « npm start ». Si elle tourne déjà, vérifie que CORS autorise l’origine de Live Server.'
+                : 'Impossible de joindre le backend distant. Vérifie l’URL publique, le déploiement Railway et l’origine autorisée dans CORS.';
+            throw new ApiError(message);
         }
         throw new ApiError(error.message || 'Une erreur réseau est survenue.');
     } finally {
