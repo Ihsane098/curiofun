@@ -955,7 +955,10 @@ async function refreshCurrentWorldProgress(world) {
         const learningProgress = learningProgressValue === undefined || learningProgressValue === null
             ? null
             : Math.max(0, Math.min(100, Number(learningProgressValue)));
-        const practicedObjectives = Number(data.world?.practicedObjectives || 0);
+        const practicedObjectivesValue = data.world?.practicedObjectives;
+        const practicedObjectives = practicedObjectivesValue === undefined || practicedObjectivesValue === null
+            ? null
+            : Number(practicedObjectivesValue);
         const canComplete = data.world?.canComplete === true;
         const objectives = Array.isArray(plan?.objectives) ? plan.objectives : (Array.isArray(data.objectives) ? data.objectives : []);
         const priorityIds = new Set(plan?.priorityObjectiveIds || []);
@@ -965,7 +968,7 @@ async function refreshCurrentWorldProgress(world) {
             progress.innerHTML = '<div class="world-progress-panel">' +
                 '<div class="flex justify-between items-center gap-3"><strong>📚 Progression des activités</strong><strong>' + (learningProgress === null ? '—' : learningProgress + '%') + '</strong></div>' +
                 '<div class="mastery-track mt-2"><div class="mastery-fill" style="width:' + (learningProgress === null ? 0 : learningProgress) + '%"></div></div>' +
-                '<p class="text-sm mt-2">' + practicedObjectives + ' mission(s) essentielle(s) commencée(s) sur ' + required.length + '.</p>' +
+                '<p class="text-sm mt-2">' + (practicedObjectives === null ? 'Données de progression des activités en attente du backend.' : practicedObjectives + ' mission(s) essentielle(s) commencée(s) sur ' + required.length + '.') + '</p>' +
                 '<p class="text-sm mt-2"><strong>Maîtrise évaluée :</strong> ' + mastery + '% (' + masteredRequired + '/' + required.length + ' missions essentielles maîtrisées).</p>' +
                 (plan ? '<p class="text-xs mt-1">Niveau ' + escapeHtml(plan.level || appState.level) + ' • ' + escapeHtml(plan.cefr || appState.cefr) + '</p>' : '') +
                 (canComplete ? '<button type="button" class="cta-primary w-full p-3 rounded-xl font-bold mt-4" onclick="completeCurrentMapWorld()">Valider ce monde et continuer 🎉</button>' : '<p class="text-xs text-slate-600 mt-2">Termine les missions essentielles pour ouvrir le prochain monde.</p>') +
