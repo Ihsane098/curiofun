@@ -256,6 +256,7 @@
                 return;
             }
             setReply('🗣️ Tu as dit : “' + transcript + '”');
+            setExplanation('');
             setStatus('Lumi réfléchit à ta réponse…');
             const controller = new AbortController();
             practiceAbortController = controller;
