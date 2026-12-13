@@ -98,7 +98,8 @@ async function submitAnswers(childId,body){
         for(const objectiveId of touched){
             const o=active.get(objectiveId);
             progress.push({objectiveId,totalAnswers:o.totalAnswers,correctAnswers:o.correctAnswers,
-                incorrectAnswers:o.incorrectAnswers,mastery:o.mastery,isMastered:o.isMastered});
+                incorrectAnswers:o.incorrectAnswers,mastery:o.mastery,isMastered:o.isMastered,
+                learningAnswers:o.learningAnswers||0,practicedQuestions:o.practicedQuestions||0});
         }
         const helpSuggestions=[];
         for(const objectiveId of touched){
@@ -111,7 +112,8 @@ async function submitAnswers(childId,body){
         const world=calculateWorldMastery(scoped);
         return {contentId:submission.contentId,attemptKey:submission.attemptKey,replay,
             ...summarize(graded),assessmentEligible:meta.assessmentEligible===true,objectiveProgress:progress,helpSuggestions,
-            world:{worldId:content.worldId,mastery:world.mastery,
+            world:{worldId:content.worldId,mastery:world.mastery,learningProgress:world.learningProgress,
+                practicedObjectives:world.practicedObjectives,
                 masteredObjectives:world.masteredObjectives,requiredObjectives:world.requiredObjectives,
                 canComplete:requireWorld(state,content.worldId).status!=="completed"&&world.canComplete}};
     });
