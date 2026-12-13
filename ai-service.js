@@ -24,9 +24,9 @@ const learningApi = {
     }),
 
     getContent: contentId => apiRequest(APP_CONFIG.endpoints.learningContent(contentId)),
-    getLesson: worldId => apiRequest(APP_CONFIG.endpoints.lesson, {
+    getLesson: (worldId, objectiveId = null) => apiRequest(APP_CONFIG.endpoints.lesson, {
         method: 'POST',
-        body: { worldId },
+        body: { worldId, ...(objectiveId ? { objectiveId } : {}) },
         timeoutMs: APP_CONFIG.aiRequestTimeoutMs
     }),
     getExercises: (worldId, lessonId) => apiRequest(APP_CONFIG.endpoints.exercises, {

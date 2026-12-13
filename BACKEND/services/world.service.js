@@ -8,9 +8,19 @@ function fail(code, message) { throw Object.assign(new Error(message), { code })
 function calculateWorldMastery(objectives) {
     const required = objectives.filter(o => o.isRequired);
     const mastered = required.filter(o => o.isMastered).length;
+    // Progression d'apprentissage = objectifs sur lesquels l'enfant a déjà travaillé.
+    // Maîtrise = objectifs validés par les preuves évaluatives admissibles.
+    // Les deux mesures restent séparées : une activité formative ne débloque rien.
+    const practiced = required.filter(o =>
+        o.hasBeenPracticed === true ||
+        Number(o.learningAnswers || 0) > 0 ||
+        Number(o.practicedQuestions || 0) > 0
+    ).length;
     return {
         requiredObjectives: required.length,
         masteredObjectives: mastered,
+        practicedObjectives: practiced,
+        learningProgress: required.length ? Math.round(10000 * practiced / required.length) / 100 : 0,
         mastery: required.length ? Math.round(10000 * mastered / required.length) / 100 : 0,
         canComplete: required.length > 0 && mastered * 5 >= required.length * 4
     };
@@ -33,7 +43,9 @@ function summarizeWorlds(rows, objectives) {
         return {
             id: row.id, title: row.title, sortOrder: row.sortOrder,
             status: completed ? "completed" : open ? "unlocked" : "locked",
-            mastery: result.mastery, requiredObjectives: result.requiredObjectives,
+            mastery: result.mastery, learningProgress: result.learningProgress,
+            practicedObjectives: result.practicedObjectives,
+            requiredObjectives: result.requiredObjectives,
             masteredObjectives: result.masteredObjectives,
             canComplete: open && !completed && result.canComplete
         };

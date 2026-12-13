@@ -12,6 +12,15 @@ test("80% exact et objectifs facultatifs exclus", () => {
     assert.equal(calculateWorldMastery(objectives(3)).canComplete,false);
     assert.equal(calculateWorldMastery([...objectives(4),{isRequired:false,isMastered:false}]).mastery,80);
 });
+test("le resume du monde expose apprentissage et maitrise separement", () => {
+    const worked = objectives(0).map((o, i) => ({
+        ...o, hasBeenPracticed: i < 2, practicedQuestions: i < 2 ? 3 : 0
+    }));
+    const world = summarizeWorlds(rows(), worked).worlds[0];
+    assert.equal(world.learningProgress, 40);
+    assert.equal(world.mastery, 0);
+    assert.equal(world.practicedObjectives, 2);
+});
 test("un monde vide ne peut pas etre termine", () => {
     assert.equal(calculateWorldMastery([]).canComplete,false);
     assert.equal(calculateWorldMastery([{isRequired:false,isMastered:true}]).canComplete,false);
@@ -35,4 +44,29 @@ test("monde termine reste accessible et completion idempotente", () => {
 });
 test("les etats incoherents sont refuses", () => {
     assert.throws(()=>summarizeWorlds(rows(["unlocked","unlocked","locked","locked"]),[]),{code:"CATALOGUE_INVALID"});
+});
+
+
+test("la progression d'apprentissage augmente avec les activités formatives sans augmenter la maîtrise", () => {
+    const worked = objectives(0).map((o, i) => ({
+        ...o,
+        hasBeenPracticed: i < 2,
+        learningAnswers: i < 2 ? 5 : 0,
+        practicedQuestions: i < 2 ? 5 : 0
+    }));
+    const result = calculateWorldMastery(worked);
+    assert.equal(result.learningProgress, 40);
+    assert.equal(result.practicedObjectives, 2);
+    assert.equal(result.mastery, 0);
+    assert.equal(result.canComplete, false);
+});
+
+test("les objectifs facultatifs ne gonflent pas la progression d'apprentissage", () => {
+    const required = objectives(0).map((o, i) => ({
+        ...o, hasBeenPracticed: i === 0
+    }));
+    required.push({ isRequired: false, isMastered: false, hasBeenPracticed: true });
+    const result = calculateWorldMastery(required);
+    assert.equal(result.learningProgress, 20);
+    assert.equal(result.practicedObjectives, 1);
 });

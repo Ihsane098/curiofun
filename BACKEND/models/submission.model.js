@@ -68,6 +68,8 @@ async function submitAnswers(childId,body){
                     eligible:isAssessmentEvidence({type:a.type,source:a.source,metadata:decode(a.metadata),category:objective.category,objectiveId})
                 }));
                 const m=calculateObjectiveMastery({objectiveId,category:objective.category,attempts});
+                const learningAnswers = history.length;
+                const practicedQuestions = new Set(history.map(a => Number(a.questionId))).size;
                 await conn.execute(
                     `INSERT INTO child_objective_progress(child_id,objective_id,total_answers,correct_answers,incorrect_answers,mastery_percentage,is_mastered)
                      VALUES (?,?,?,?,?,?,?) AS new_progress
@@ -75,8 +77,16 @@ async function submitAnswers(childId,body){
                         correct_answers=new_progress.correct_answers,incorrect_answers=new_progress.incorrect_answers,
                         mastery_percentage=new_progress.mastery_percentage,is_mastered=new_progress.is_mastered`,
                     [childId,objectiveId,m.totalAnswers,m.correctAnswers,m.incorrectAnswers,m.masteryPercentage,m.isMastered?1:0]);
-                Object.assign(objective,{totalAnswers:m.totalAnswers,correctAnswers:m.correctAnswers,
-                    incorrectAnswers:m.incorrectAnswers,mastery:m.masteryPercentage,isMastered:m.isMastered});
+                Object.assign(objective,{
+                    totalAnswers:m.totalAnswers,
+                    correctAnswers:m.correctAnswers,
+                    incorrectAnswers:m.incorrectAnswers,
+                    mastery:m.masteryPercentage,
+                    isMastered:m.isMastered,
+                    learningAnswers,
+                    practicedQuestions,
+                    hasBeenPracticed:practicedQuestions > 0
+                });
             }
             const wm=calculateWorldMastery(scoped);
             await conn.execute(
@@ -88,7 +98,8 @@ async function submitAnswers(childId,body){
         for(const objectiveId of touched){
             const o=active.get(objectiveId);
             progress.push({objectiveId,totalAnswers:o.totalAnswers,correctAnswers:o.correctAnswers,
-                incorrectAnswers:o.incorrectAnswers,mastery:o.mastery,isMastered:o.isMastered});
+                incorrectAnswers:o.incorrectAnswers,mastery:o.mastery,isMastered:o.isMastered,
+                learningAnswers:o.learningAnswers||0,practicedQuestions:o.practicedQuestions||0});
         }
         const helpSuggestions=[];
         for(const objectiveId of touched){
@@ -101,7 +112,8 @@ async function submitAnswers(childId,body){
         const world=calculateWorldMastery(scoped);
         return {contentId:submission.contentId,attemptKey:submission.attemptKey,replay,
             ...summarize(graded),assessmentEligible:meta.assessmentEligible===true,objectiveProgress:progress,helpSuggestions,
-            world:{worldId:content.worldId,mastery:world.mastery,
+            world:{worldId:content.worldId,mastery:world.mastery,learningProgress:world.learningProgress,
+                practicedObjectives:world.practicedObjectives,
                 masteredObjectives:world.masteredObjectives,requiredObjectives:world.requiredObjectives,
                 canComplete:requireWorld(state,content.worldId).status!=="completed"&&world.canComplete}};
     });

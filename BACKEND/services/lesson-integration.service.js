@@ -17,11 +17,22 @@ function requireV2(plan){
         fail("CATALOGUE_ALIGNMENT_REQUIRED","Installer et verifier la migration 006 avant de generer un contenu");
     }
 }
-function buildLessonContext(plan){
+function buildLessonContext(plan, objectiveId = null){
     requireV2(plan);
-    // Un cours travaille au plus trois objectifs ecrits du plan, pas une preuve orale.
-    const ranked=plan.objectives.filter(o=>o.isRequired&&!o.isMastered);
-    const selection=(ranked.length?ranked:plan.objectives.filter(o=>o.isRequired)).slice(0,3);
+    let selection;
+    if (objectiveId !== null) {
+        if (typeof objectiveId !== "string" || !objectiveId.trim())
+            fail("VALIDATION", "Identifiant de mission invalide");
+        const objective = plan.objectives.find(o => o.id === objectiveId);
+        if (!objective) fail("OBJECTIVE_MISMATCH", "Cette mission n'appartient pas à ce monde ou à ton niveau");
+        if (!objective.isRequired || objective.category === "Speaking")
+            fail("OBJECTIVE_NOT_LEARNABLE", "Cette mission se pratique dans l'activité orale de Lumi");
+        selection = [objective];
+    } else {
+        // Un cours de monde travaille jusqu'à trois objectifs écrits.
+        const ranked=plan.objectives.filter(o=>o.isRequired&&!o.isMastered);
+        selection=(ranked.length?ranked:plan.objectives.filter(o=>o.isRequired)).slice(0,3);
+    }
     const selected=new Set(selection.map(o=>o.id));
     return validateContext({...plan.context,
         objectives:selection.map(({id,title,category,description})=>({id,title,category,description})),
@@ -48,12 +59,12 @@ function validateLessonSnapshot(snapshot,plan,generated){
 // Injection des dependances pour les tests sans Groq/MySQL.
 function createLessonGenerator({getAdaptivePlan,generateLesson,saveGeneratedContent}){
     const running=new Set();
-    return async function generateForChild(childId,worldId){
+    return async function generateForChild(childId,worldId,objectiveId=null){
         if(running.has(childId))fail("GENERATION_IN_PROGRESS","Une generation est deja en cours");
         running.add(childId);
         try{
             const plan=await getAdaptivePlan(childId,worldId);
-            const context=buildLessonContext(plan);
+            const context=buildLessonContext(plan,objectiveId);
             // Aucun verrou SQL durant l'appel distant.
             const generated=await generateLesson(context);
             validateLessonSnapshot(context,plan,generated);

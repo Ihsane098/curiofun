@@ -18,6 +18,34 @@ test("selection serveur des trois premiers objectifs obligatoires",()=>{
     assert.deepEqual(c.objectives.map(o=>o.id),p.objectives.slice(0,3).map(o=>o.id));
     assert.deepEqual(c.weakTopics,[p.objectives[0].id]);assert.equal(c.objectives.some(o=>o.category==="Speaking"),false);
 });
+
+test("un cours cible exactement un objectif ecrit du monde", () => {
+    const p=fixture();
+    const target=p.objectives.find(o=>o.category==="Grammar" && o.isRequired);
+    const context=buildLessonContext(p,target.id);
+    assert.deepEqual(context.objectives.map(o=>o.id),[target.id]);
+    assert.ok(context.weakTopics.every(id=>id===target.id));
+    assert.ok(context.masteredTopics.every(id=>id===target.id));
+});
+test("objectif inconnu ou oral ne peut pas etre genere comme cours ecrit", () => {
+    const p=fixture();
+    assert.throws(()=>buildLessonContext(p,"other-world-objective"),{code:"OBJECTIVE_MISMATCH"});
+    const speaking=p.objectives.find(o=>o.category==="Speaking");
+    assert.throws(()=>buildLessonContext(p,speaking.id),{code:"OBJECTIVE_NOT_LEARNABLE"});
+});
+test("la generation transmet l'objectif cible au contexte sauvegarde", async () => {
+    const p=fixture();
+    const target=p.objectives.find(o=>o.category==="Reading");
+    let generatedContext;
+    const run=createLessonGenerator({
+        getAdaptivePlan:async()=>p,
+        generateLesson:async ctx=>{generatedContext=ctx;return {objectiveIds:[target.id]};},
+        saveGeneratedContent:async(_id,record)=>({objectiveIds:record.generated.objectiveIds,context:record.lessonContext})
+    });
+    const result=await run(8,p.worldId,target.id);
+    assert.deepEqual(generatedContext.objectives.map(o=>o.id),[target.id]);
+    assert.deepEqual(result.objectiveIds,[target.id]);
+});
 test("catalogue 005, mixte ou incomplet refuse",()=>{
     const p=fixture();p.objectives[0].id=p.objectives[0].id.replace("-rev2","");
     assert.throws(()=>buildLessonContext(p),{code:"CATALOGUE_ALIGNMENT_REQUIRED"});

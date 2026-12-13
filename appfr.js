@@ -25,7 +25,7 @@ const appState = {
     recommendedStartWorldId: 1, weakTopics: [], unlockedWorldIds: [1],
     completedWorldIds: [], activeWorldId: 1, currentStoryQuestion: null,
     currentWorldQuestions: [], currentWorldQuestionIndex: 0,
-    worlds: [], currentLesson: null, currentExerciseSet: null,
+    worlds: [], currentLesson: null, currentExerciseSet: null, currentObjectiveId: null,
     attemptKey: null, currentStory: null, currentPlacementResult: null,
     parentChildren: [], selectedParentChildId: null
 };
@@ -233,10 +233,10 @@ function renderRoleAuthFields(role) {
 }
 
 function selectUserRole(role) {
+    // Le rôle choisi dans l'écran de connexion est une intention UI.
+    // Ne jamais modifier le rôle du jeton déjà actif avant une authentification réussie :
+    // setAccessSession doit pouvoir sauvegarder l'ancienne session sous son vrai rôle.
     appState.role = role;
-    if (typeof authState !== 'undefined' && !authState.isAuthenticated) {
-        authState.role = role;
-    }
     renderRoleAuthFields(role);
     document.getElementById('btn-role-parent')?.classList.toggle('tile-selected', role === 'parent');
     document.getElementById('btn-role-child')?.classList.toggle('tile-selected', role === 'child');
@@ -245,8 +245,9 @@ function selectUserRole(role) {
 }
 
 function showParentRegistration() {
+    // Le rôle actif ne change qu'après le retour réussi de registerParent().
     appState.role = 'parent';
-    authState.role = 'parent';
+    renderRoleAuthFields('parent');
     const box = document.getElementById('auth-extra');
     if (!box) return;
 
@@ -309,10 +310,12 @@ async function submitParentRegistration() {
 }
 
 async function startAdventureFlow() {
+    const selectedRole = appState.role === 'parent' ? 'parent' : 'child';
     const nickname = document.getElementById('input-player-name')?.value.trim() || '';
     const pin = document.getElementById('input-player-pin')?.value.trim() || '';
     try {
-        if (authState.role === 'parent') {
+        // Utiliser le rôle sélectionné dans l'interface, pas celui de l'ancienne session.
+        if (selectedRole === 'parent') {
             const email = document.getElementById('input-player-email')?.value.trim() || nickname;
             const password = document.getElementById('input-player-pass')?.value || pin;
             if (!email || !password) throw new Error('Saisis ton email et ton mot de passe.');
@@ -591,21 +594,31 @@ async function saveAvatarAndContinue() {
         showBanner('Connecte-toi avec ton profil enfant.', '🔐');
         return;
     }
-    if (authState.hasTakenTest) {
-        try {
-            const avatarRecord = resolveAvatar(appState.avatar);
-            await learningApi.updatePreferences({
-                avatar: avatarRecord.image,
-                pet: appState.pet === 'Pip' ? 'Pip' : 'Sparky'
-            });
+    const button = document.querySelector('#view-avatar button[onclick="saveAvatarAndContinue()"]');
+    if (button) { button.disabled = true; button.textContent = 'Enregistrement de ton personnage…'; }
+    try {
+        const avatarRecord = resolveAvatar(appState.avatar);
+        await learningApi.updatePreferences({
+            avatar: avatarRecord.image,
+            pet: appState.pet === 'Pip' ? 'Pip' : 'Sparky'
+        });
+        authState.child = {
+            ...(authState.child || {}),
+            avatar: avatarRecord.image,
+            pet: appState.pet === 'Pip' ? 'Pip' : 'Sparky'
+        };
+        saveAuthSession();
+        if (authState.hasTakenTest) {
             await continueChildJourney({ child: authState.child });
-        } catch (error) {
-            showBanner(error.message, '⚠️');
+            return;
         }
-        return;
+        await loadPlacementQuestions();
+        switchView('view-placement');
+    } catch (error) {
+        showBanner(error.message || 'Impossible d’enregistrer ton avatar. Réessaie.', '⚠️');
+    } finally {
+        if (button) { button.disabled = false; button.textContent = 'Passer le Test de Niveau IA 🎯 ➡️'; }
     }
-    await loadPlacementQuestions();
-    switchView('view-placement');
 }
 
 
@@ -735,13 +748,8 @@ async function submitPlacementTest() {
         await loadExistingPlacementResult();
         await refreshWorldsFromServer();
         showBanner('Test terminé ! Bienvenue dans la Forêt Verte 🌲', '🎯');
-        // Le monde de départ doit être renvoyé comme accessible par le serveur.
-        const firstWorld = mapWorldsConfig.find(item => item.id === 1);
-        const serverAllowsFirstWorld = firstWorld && (appState.worlds || []).some(item =>
-            item.id === firstWorld.key && ['unlocked', 'completed'].includes(item.status)
-        );
-        if (serverAllowsFirstWorld) openWorld(1);
-        else switchView('view-map');
+        // Après le test, afficher la carte illustrée : l'enfant choisit lui-même son monde.
+        switchView('view-map');
     } catch (error) {
         if (error.status === 409) {
             try {
@@ -772,9 +780,17 @@ async function submitPlacementTest() {
         }
     }
 }
-function enterAdventureAfterPlacement() {
-    const targetWorldId = 1;
-    openWorld(targetWorldId);
+async function enterAdventureAfterPlacement() {
+    if (!authState.isAuthenticated || authState.role !== 'child') {
+        showBanner('Connecte-toi avec ton profil enfant.', '🔐');
+        return;
+    }
+    if (!authState.hasTakenTest) {
+        showBanner('Termine d’abord ton test de niveau avec Lumi.', '🎯');
+        return;
+    }
+    await refreshWorldsFromServer();
+    switchView('view-map');
 }
 
 function worldIllustration(worldId) {
@@ -838,6 +854,8 @@ async function openWorld(worldId) {
 }
 
 function renderWorldHub(world) {
+    const visual = document.getElementById('hub-world-visual');
+    if (visual) visual.innerHTML = worldIllustration(world.id);
     const title = document.getElementById('hub-world-title');
     const description = document.getElementById('hub-world-description');
     const kicker = document.getElementById('hub-world-kicker');
@@ -850,41 +868,151 @@ function renderWorldHub(world) {
     if (lumi) lumi.innerHTML = '<div class="rounded-2xl bg-amber-50 border-2 border-amber-200 p-4 flex items-center gap-3"><span class="text-4xl">🐉</span><p class="text-slate-800"><strong>Lumi :</strong> Prêt(e) à explorer ' + escapeHtml(world.title) + ' ? Tu peux apprendre, lire, parler et jouer !</p></div>';
 }
 
+function objectiveCourseIcon(objective) {
+    const category = String(objective.category || objective.type || '').toLowerCase();
+    if (category.includes('vocab')) return '🧩';
+    if (category.includes('gram')) return '✏️';
+    if (category.includes('read')) return '📖';
+    if (category.includes('speak') || category.includes('oral')) return '🎤';
+    if (category.includes('listen')) return '🎧';
+    return '🌟';
+}
+
+function renderObjectiveCourseCards(objectives, priorityIds, world) {
+    const grid = document.getElementById('hub-courses-grid');
+    if (!grid) return;
+    if (!objectives.length) {
+        grid.innerHTML = '<div class="course-empty-state">Lumi prépare les missions de ce monde. Réessaie dans quelques instants.</div>';
+        return;
+    }
+    grid.innerHTML = objectives.map((item, index) => {
+        const title = item.title || item.name || ('Mission ' + (index + 1));
+        const practicedQuestions = Math.max(0, Number(item.practicedQuestions || 0));
+        const progress = Math.max(0, Math.min(100, Number(item.progressPercent ?? (item.isMastered ? 100 : Math.min(100, practicedQuestions * 20)))));
+        const mastered = item.isMastered === true;
+        const status = mastered ? 'Maîtrisé' : (practicedQuestions > 0 ? 'En cours' : 'À découvrir');
+        const description = item.description || item.reason || item.category || 'Une mission pour développer ton anglais.';
+        return '<article class="course-card">' +
+            '<div class="course-card__top"><span class="course-card__icon">' + objectiveCourseIcon(item) + '</span>' +
+            '<span class="course-card__tag">' + (item.isRequired ? 'Mission essentielle' : 'Mission bonus') + '</span></div>' +
+            '<h3>' + escapeHtml(title) + '</h3>' +
+            '<p class="course-card__description">' + escapeHtml(description) + '</p>' +
+            '<div class="course-card__progress-label"><span>' + status + ' · ' + practicedQuestions + '/5 questions</span><strong>' + progress + '%</strong></div>' +
+            '<div class="course-battery" role="progressbar" aria-label="Progression de ' + escapeHtml(title) + '" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + progress + '"><span style="width:' + progress + '%"></span></div>' +
+            (priorityIds.has(item.id) ? '<p class="course-card__priority">✨ Conseillée par Lumi</p>' : '<p class="course-card__priority">&nbsp;</p>') +
+            '<button type="button" class="course-card__button" data-world-id="' + escapeHtml(world.key) + '" data-objective-id="' + escapeHtml(item.id) + '" data-objective-category="' + escapeHtml(item.category || '') + '" data-course-title="' + escapeHtml(title) + '" onclick="openObjectiveCourseFromCard(this)">Découvrir cette mission →</button>' +
+            '</article>';
+    }).join('');
+}
+
+async function openObjectiveCourseFromCard(button) {
+    const worldId = button?.dataset?.worldId;
+    const objectiveId = button?.dataset?.objectiveId;
+    const category = button?.dataset?.objectiveCategory || '';
+    const title = button?.dataset?.courseTitle || 'Ta mission';
+    const world = mapWorldsConfig.find(item => item.key === worldId);
+    if (!world || !objectiveId) return showBanner('Cette mission est momentanément indisponible.', '⚠️');
+    appState.currentObjectiveId = objectiveId;
+
+    // La mission orale utilise l'activité microphone de Lumi, pas un cours écrit.
+    if (category === 'Speaking') {
+        prepareOralPromptForWorld(world);
+        switchView('view-oral');
+        showBanner('Mission orale : écoute Lumi puis réponds en anglais !', '🎤');
+        return;
+    }
+
+    const titleElement = document.getElementById('lesson-course-title');
+    const panel = document.getElementById('lesson-content');
+    if (titleElement) titleElement.textContent = title;
+    if (panel) panel.innerHTML = '<div class="course-loading"><span>🐉</span><p>Lumi prépare ton cours personnalisé…</p></div>';
+    switchView('view-lesson');
+
+    const storageKey = getSavedContentKey('lesson-objective-' + objectiveId, worldId);
+    try {
+        let lesson = null;
+        const savedContentId = sessionStorage.getItem(storageKey);
+        if (savedContentId) {
+            try {
+                const saved = await learningApi.getContent(savedContentId);
+                if (saved.worldId === worldId && Array.isArray(saved.objectiveIds) &&
+                    saved.objectiveIds.length === 1 && saved.objectiveIds[0] === objectiveId) {
+                    lesson = saved;
+                }
+            } catch (resumeError) {
+                if (![404, 409].includes(resumeError.status)) throw resumeError;
+            }
+        }
+        if (!lesson) {
+            sessionStorage.removeItem(storageKey);
+            lesson = await learningApi.getLesson(worldId, objectiveId);
+            if (lesson.contentId) sessionStorage.setItem(storageKey, String(lesson.contentId));
+        }
+        appState.currentLesson = lesson;
+        appState.currentExerciseSet = null;
+        renderLesson(lesson);
+    } catch (error) {
+        if (panel) panel.textContent = error.message || 'Lumi ne peut pas préparer cette mission pour le moment.';
+        showBanner(error.message || 'Mission indisponible.', '⚠️');
+    }
+}
+
+function returnToCurrentWorldHub() {
+    const world = mapWorldsConfig.find(item => item.id === appState.activeWorldId);
+    if (!world) return switchView('view-map');
+    renderWorldHub(world);
+    switchView('view-world-hub');
+    refreshCurrentWorldProgress(world);
+}
+
 async function refreshCurrentWorldProgress(world) {
     const progress = document.getElementById('hub-world-progress');
+    const courses = document.getElementById('hub-courses-grid');
     try {
         const data = await learningApi.getWorldProgress(world.key);
         appState.currentWorldProgress = data.world || null;
         let plan = null;
         try { plan = await learningApi.getWorldPlan(world.key); } catch (_) {}
         const mastery = Math.max(0, Math.min(100, Number(data.world?.mastery || 0)));
+        const learningProgress = Math.max(0, Math.min(100, Number(data.world?.learningProgress || 0)));
         const canComplete = data.world?.canComplete === true;
-        const objectives = Array.isArray(plan?.objectives) ? plan.objectives :
-            (Array.isArray(data.objectives) ? data.objectives : []);
+        const sourceObjectives = Array.isArray(plan?.objectives) ? plan.objectives : (Array.isArray(data.objectives) ? data.objectives : []);
+        const progressById = new Map((Array.isArray(data.objectives) ? data.objectives : []).map(item => [item.id, item]));
+        const objectives = sourceObjectives.map(item => {
+            const measured = progressById.get(item.id) || {};
+            const practicedQuestions = Math.max(0, Number(measured.practicedQuestions || 0));
+            return {
+                ...item,
+                practicedQuestions,
+                learningAnswers: Math.max(0, Number(measured.learningAnswers || 0)),
+                hasBeenPracticed: measured.hasBeenPracticed === true || practicedQuestions > 0,
+                progressPercent: item.isMastered === true ? 100 : Math.min(100, Math.round(practicedQuestions * 20))
+            };
+        });
+        appState.currentWorldPlan = plan;
+        appState.currentWorldObjectives = Array.isArray(data.objectives) ? data.objectives : [];
         const priorityIds = new Set(plan?.priorityObjectiveIds || []);
+        const required = objectives.filter(item => item.isRequired);
+        const masteredRequired = required.filter(item => item.isMastered).length;
         if (progress) {
-            progress.innerHTML =
-                '<div class="flex justify-between text-sm font-bold mb-2"><span>Maîtrise du monde</span><span>' + mastery + '%</span></div>' +
-                '<div class="h-3 rounded-full bg-slate-200 overflow-hidden"><div class="h-full rounded-full bg-emerald-500" style="width:' + mastery + '%"></div></div>' +
-                (plan ? '<p class="text-sm mt-3">Niveau ' + escapeHtml(plan.level) + ' • ' + escapeHtml(plan.cefr) + ' — objectifs prioritaires sélectionnés par Lumi.</p>' : '') +
-                (objectives.length ? '<div class="grid sm:grid-cols-2 gap-2 mt-3">' + objectives.map(item =>
-                    '<div class="rounded-lg bg-white/80 border p-2 text-sm"><strong>' + escapeHtml(item.title || item.name || item.id || 'Objectif') + '</strong>' +
-                    '<span class="block text-xs text-slate-600">' + escapeHtml(item.category || '') + (item.isRequired ? ' • Obligatoire' : ' • Facultatif') + '</span>' +
-                    '<span class="block">' + (item.isMastered ? '✅ Maîtrisé' : '📘 ' + escapeHtml(item.status || 'À travailler')) + '</span>' +
-                    '<span class="block text-xs text-slate-600">Difficulté : ' + escapeHtml(item.difficulty || plan?.difficultyPlan?.[item.id] || '—') +
-                    (priorityIds.has(item.id) ? ' • Prioritaire' : '') + '</span>' +
-                    '<span class="block text-xs text-slate-600">' + escapeHtml(item.reason || '') + '</span></div>'
-                ).join('') + '</div>' : '') +
-                (canComplete ? '<button type="button" class="cta-primary w-full p-3 rounded-xl font-bold mt-4" onclick="completeCurrentMapWorld()">Valider ce monde et continuer 🎉</button>' :
-                    '<p class="text-sm text-slate-600 mt-3">Continue tes activités pour maîtriser les objectifs obligatoires.</p>');
+            progress.innerHTML = '<div class="world-progress-panel">' +
+                '<div class="flex justify-between items-center gap-3"><strong>📚 Progression d’apprentissage</strong><strong>' + learningProgress + '%</strong></div>' +
+                '<div class="mastery-track mt-2"><div class="mastery-fill" style="width:' + learningProgress + '%"></div></div>' +
+                '<div class="flex justify-between items-center gap-3 mt-4"><strong>🏆 Maîtrise du monde</strong><strong>' + mastery + '%</strong></div>' +
+                '<div class="mastery-track mt-2"><div class="mastery-fill" style="width:' + mastery + '%"></div></div>' +
+                '<p class="text-sm mt-2">' + masteredRequired + ' mission(s) essentielle(s) maîtrisée(s) sur ' + required.length + '.</p>' +
+                (plan ? '<p class="text-xs mt-1">Niveau ' + escapeHtml(plan.level || appState.level) + ' • ' + escapeHtml(plan.cefr || appState.cefr) + '</p>' : '') +
+                (canComplete ? '<button type="button" class="cta-primary w-full p-3 rounded-xl font-bold mt-4" onclick="completeCurrentMapWorld()">Valider ce monde et continuer 🎉</button>' : '<p class="text-xs text-slate-600 mt-2">Termine les missions essentielles pour ouvrir le prochain monde.</p>') +
+                '</div>';
         }
+        renderObjectiveCourseCards(objectives, priorityIds, world);
         return data;
     } catch (error) {
         if (progress) progress.textContent = error.message;
+        if (courses) courses.innerHTML = '<div class="course-empty-state">Impossible de charger les missions. Vérifie ta connexion et réessaie.</div>';
         return null;
     }
 }
-
 async function openWorldActivity(activity) {
     const world = mapWorldsConfig.find(item => item.id === appState.activeWorldId);
     if (!world) return;
@@ -966,7 +1094,7 @@ async function loadExercisesForLesson() {
     if (!worldId) return showBanner('Monde introuvable. Recharge la carte.', '⚠️');
     const panel = document.getElementById('lesson-content');
     if (panel) panel.textContent = 'Lumi prépare les exercices…';
-    const contentStorageKey = getSavedContentKey('exercises', worldId);
+    const contentStorageKey = getSavedContentKey('exercises', worldId + '_' + lesson.contentId);
     try {
         let exercises = null;
         const savedContentId = sessionStorage.getItem(contentStorageKey);
@@ -1002,7 +1130,7 @@ function renderExercises(exercises) {
         '<button class="cta-primary w-full p-4 rounded-xl" onclick="submitCurrentExercises()">Valider mes réponses</button></div>';
 }
 
-function renderSubmissionFeedback(result, questions = []) {
+function renderSubmissionFeedback(result, questions = [], activityType = 'exercise') {
     const corrections = Array.isArray(result.answers) ? result.answers : [];
     const objectiveProgress = Array.isArray(result.objectiveProgress) ? result.objectiveProgress : [];
     const helpSuggestions = Array.isArray(result.helpSuggestions) ? result.helpSuggestions : [];
@@ -1017,7 +1145,7 @@ function renderSubmissionFeedback(result, questions = []) {
             '<p class="text-sm mt-1">' + escapeHtml(correction.explanation || '') + '</p></div>';
     }).join('');
     const progressHtml = objectiveProgress.map(item =>
-        '<div class="rounded-lg bg-white border p-2 text-sm"><strong>' + escapeHtml(item.objectiveId) + '</strong> — ' +
+        '<div class="rounded-lg bg-white border p-2 text-sm"><strong>' + escapeHtml(getObjectiveDisplayTitle(item.objectiveId)) + '</strong> — ' +
         (item.isMastered ? '✅ Objectif maîtrisé' : '📘 Encore à travailler') +
         '<span class="block text-xs text-slate-600">' + Number(item.correctAnswers || 0) + ' bonnes réponses sur ' + Number(item.totalAnswers || 0) + ' • maîtrise ' + Number(item.mastery || 0) + '%</span></div>'
     ).join('');
@@ -1030,16 +1158,45 @@ function renderSubmissionFeedback(result, questions = []) {
     return '<section class="mt-4 space-y-3 text-left"><div class="rounded-2xl bg-sky-50 border border-sky-200 p-4">' +
         '<h3 class="font-game text-2xl">Résultat : ' + Number(result.correct || 0) + '/' + Number(result.total || 0) + '</h3>' +
         '<p class="text-sm">' + (result.assessmentEligible ? 'Cette activité peut contribuer à ta maîtrise.' : 'Cette activité est formative et ne compte pas dans la maîtrise.') + '</p>' +
-        '<p class="text-sm mt-1">Progression du monde : ' + Number(world.masteredObjectives || 0) + '/' + Number(world.requiredObjectives || 5) + ' objectifs obligatoires maîtrisés.</p></div>' +
+        '<p class="text-sm mt-1">Progression d’apprentissage : ' + Number(world.learningProgress || 0) + '% • Maîtrise évaluée : ' + Number(world.mastery || 0) + '%.</p>' +
+        '<p class="text-xs mt-1 text-slate-600">' + Number(world.practicedObjectives || 0) + '/' + Number(world.requiredObjectives || 5) + ' objectifs explorés. Le déblocage reste basé sur la maîtrise.</p></div>' +
         '<h3 class="font-game text-xl">Corrections détaillées</h3>' + correctionHtml +
         (progressHtml ? '<h3 class="font-game text-xl">Progression par objectif</h3>' + progressHtml : '') +
         (helpHtml ? '<h3 class="font-game text-xl">Lumi peut t’aider</h3><p class="text-sm">Choisis si tu souhaites une explication personnalisée.</p>' + helpHtml : '') +
+        (activityType === 'story'
+            ? '<div class="grid sm:grid-cols-2 gap-2 pt-2">' +
+                '<button type="button" class="tile-mint border-2 rounded-xl p-3 font-bold" onclick="generateNewAIStory()">📖 Nouvelle histoire</button>' +
+                '<button type="button" class="tile-sky border-2 rounded-xl p-3 font-bold" onclick="openWorldActivity(&quot;speaking&quot;)">🎤 Parler avec Lumi</button>' +
+                '<button type="button" class="cta-primary rounded-xl p-3 font-bold sm:col-span-2" onclick="switchView(&quot;view-world-hub&quot;)">🗺️ Retour au catalogue du monde</button>' +
+            '</div>'
+            : '<div class="grid sm:grid-cols-2 gap-2 pt-2">' +
+                '<button type="button" class="tile-sky border-2 rounded-xl p-3 font-bold" onclick="reviewCurrentLesson()">↻ Réviser cette leçon</button>' +
+                '<button type="button" class="tile-mint border-2 rounded-xl p-3 font-bold" onclick="loadExercisesForLesson()">🧩 Nouveaux exercices</button>' +
+                '<button type="button" class="cta-primary rounded-xl p-3 font-bold" onclick="returnToCurrentWorldHub()">🗺️ Retour aux missions</button>' +
+                '<button type="button" class="tile-peach border-2 rounded-xl p-3 font-bold" onclick="switchView(&quot;view-world-hub&quot;)">🗺️ Catalogue du monde</button>' +
+            '</div>') +
         '</section>';
+}
+function getObjectiveDisplayTitle(objectiveId) {
+    const objectives = [
+        ...(Array.isArray(appState.currentWorldPlan?.objectives) ? appState.currentWorldPlan.objectives : []),
+        ...(Array.isArray(appState.currentWorldObjectives) ? appState.currentWorldObjectives : [])
+    ];
+    return objectives.find(item => item.id === objectiveId)?.title || 'Objectif pédagogique';
+}
+
+function reviewCurrentLesson() {
+    if (!appState.currentLesson) {
+        showBanner('Cette leçon n’est plus disponible. Choisis-en une nouvelle.', '📚');
+        return returnToCurrentWorldHub();
+    }
+    renderLesson(appState.currentLesson);
+    switchView('view-lesson');
 }
 
 async function requestLumiExplanation(worldId, objectiveId) {
     const panel = document.getElementById('lesson-content') || document.getElementById('story-comprehension-box');
-    if (panel) panel.insertAdjacentHTML('beforeend', '<p id="lumi-explanation-loading" class="text-sm">Lumi prépare une explication…</p>');
+    if (panel) panel.innerHTML = '<p id="lumi-explanation-loading" class="text-sm">Lumi prépare une explication…</p>';
     try {
         const result = await learningApi.getExplanation(worldId, objectiveId);
         appState.currentExplanation = result;
@@ -1097,7 +1254,15 @@ async function submitCurrentExercises() {
         const result = await learningApi.submit({ contentId: exercise.contentId, attemptKey: appState.attemptKey, answers });
         const attemptStorageKey = getSavedAttemptKey('exercise', exercise.contentId).storageKey;
         sessionStorage.removeItem(attemptStorageKey);
-        sessionStorage.removeItem(getSavedContentKey('exercises', exercise.worldId || mapWorldsConfig.find(item => item.id === appState.activeWorldId)?.key));
+        const worldKey = exercise.worldId || mapWorldsConfig.find(item => item.id === appState.activeWorldId)?.key;
+        const parentLessonId = exercise.parentContentId || appState.currentLesson?.contentId;
+        if (parentLessonId) sessionStorage.removeItem(getSavedContentKey('exercises', worldKey + '_' + parentLessonId));
+        if (appState.currentObjectiveId) {
+            sessionStorage.removeItem(getSavedContentKey('lesson-objective-' + appState.currentObjectiveId, worldKey));
+        } else {
+            sessionStorage.removeItem(getSavedContentKey('lesson', worldKey));
+        }
+        appState.currentLessonCompleted = true;
         const panel = document.getElementById('lesson-content');
         if (panel) panel.innerHTML = renderSubmissionFeedback(result, exercise.questions);
         await syncProgress();
@@ -1311,7 +1476,7 @@ async function submitStoryComprehension() {
         sessionStorage.removeItem(attemptStorageKey);
         sessionStorage.removeItem(getSavedContentKey('story', story.worldId || mapWorldsConfig.find(item => item.id === appState.activeWorldId)?.key));
         const box = document.getElementById('story-comprehension-box');
-        if (box) box.insertAdjacentHTML('beforeend', renderSubmissionFeedback(result, questions));
+        if (box) box.insertAdjacentHTML('beforeend', renderSubmissionFeedback(result, questions, 'story'));
         await syncProgress();
         await refreshWorldsFromServer();
         await refreshCurrentWorldProgress(mapWorldsConfig.find(item => item.id === appState.activeWorldId));
