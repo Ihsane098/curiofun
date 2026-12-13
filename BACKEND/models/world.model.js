@@ -41,11 +41,37 @@ async function loadState(conn, childId) {
          LEFT JOIN child_objective_progress p ON p.objective_id = o.id AND p.child_id = ?
          WHERE o.active = TRUE AND o.english_level = ? ORDER BY w.sort_order, o.id`,
         [childId, stats.level]);
-    const objectives = raw.map(o => ({
-        ...o, isRequired: Number(o.isRequired) === 1, isMastered: Number(o.isMastered) === 1,
-        mastery: Number(o.mastery), totalAnswers:Number(o.totalAnswers),
-        correctAnswers:Number(o.correctAnswers), incorrectAnswers:Number(o.incorrectAnswers)
-    }));
+    // Les réponses formatives comptent dans l'effort d'apprentissage, mais pas
+    // dans la maîtrise. On compte les questions distinctes déjà travaillées.
+    const [learningRows] = await conn.execute(
+        `SELECT g.objective_id AS objectiveId,
+                COUNT(DISTINCT g.id) AS practicedQuestions,
+                COUNT(a.id) AS learningAnswers
+         FROM question_attempts a
+         JOIN generated_questions g ON g.id = a.question_id AND g.child_id = a.child_id
+         WHERE a.child_id = ? AND g.english_level = ?
+         GROUP BY g.objective_id`,
+        [childId, stats.level]
+    );
+    const learningByObjective = new Map(learningRows.map(row => [
+        row.objectiveId,
+        { practicedQuestions: Number(row.practicedQuestions), learningAnswers: Number(row.learningAnswers) }
+    ]));
+    const objectives = raw.map(o => {
+        const learning = learningByObjective.get(o.id) || { practicedQuestions: 0, learningAnswers: 0 };
+        return {
+            ...o,
+            isRequired: Number(o.isRequired) === 1,
+            isMastered: Number(o.isMastered) === 1,
+            mastery: Number(o.mastery),
+            totalAnswers: Number(o.totalAnswers),
+            correctAnswers: Number(o.correctAnswers),
+            incorrectAnswers: Number(o.incorrectAnswers),
+            practicedQuestions: learning.practicedQuestions,
+            learningAnswers: learning.learningAnswers,
+            hasBeenPracticed: learning.practicedQuestions > 0
+        };
+    });
     return { state: summarizeWorlds(rows, objectives), objectives, level: stats.level, child };
 }
 async function listWorlds(childId) {
