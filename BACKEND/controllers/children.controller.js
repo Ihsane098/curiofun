@@ -58,6 +58,40 @@ function validId(value) {
 
 function handleError(res, error) {
 
+    const databaseConnectionErrors = new Set([
+        "ECONNREFUSED",
+        "ETIMEDOUT",
+        "EHOSTUNREACH",
+        "ENOTFOUND",
+        "ECONNRESET",
+        "PROTOCOL_CONNECTION_LOST",
+        "PROTOCOL_ENQUEUE_AFTER_FATAL_ERROR",
+        "ER_ACCESS_DENIED_ERROR",
+        "ER_DBACCESS_DENIED_ERROR"
+    ]);
+
+    const databaseSchemaErrors = new Set([
+        "ER_NO_SUCH_TABLE",
+        "ER_BAD_FIELD_ERROR",
+        "ER_BAD_DB_ERROR"
+    ]);
+
+    if (databaseConnectionErrors.has(error.code)) {
+        console.error("Connexion MySQL enfant indisponible :", error.code);
+        return res.status(503).json({
+            code: "DATABASE_UNAVAILABLE",
+            message: "La base de données est temporairement inaccessible. Réessaie dans un instant."
+        });
+    }
+
+    if (databaseSchemaErrors.has(error.code)) {
+        console.error("Schéma MySQL enfant à vérifier :", error.code);
+        return res.status(503).json({
+            code: "DATABASE_SCHEMA_NOT_READY",
+            message: "La base de données n'est pas encore correctement initialisée. L'équipe technique doit vérifier sa configuration."
+        });
+    }
+
     if (error.code === "DUPLICATE") {
         return res.status(409).json({
             message: "Ce pseudonyme est deja utilise"
