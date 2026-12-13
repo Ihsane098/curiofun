@@ -41,14 +41,36 @@ app.get("/api/health", async (req, res) => {
         const connected = await database.testConnection();
         if (!connected) throw new Error("MYSQL_PING_FAILED");
 
+        const schema = await database.testAuthSchema();
+        if (!schema.ok) {
+            console.error(
+                "[health] Tables d'authentification manquantes :",
+                schema.missing.join(", ")
+            );
+
+            return res.status(503).json({
+                status: "degraded",
+                services: {
+                    api: "ok",
+                    database: "ok",
+                    authSchema: "incomplete"
+                },
+                missingTables: schema.missing
+            });
+        }
+
         return res.status(200).json({
             status: "ok",
-            services: { api: "ok", database: "ok" }
+            services: {
+                api: "ok",
+                database: "ok",
+                authSchema: "ok"
+            }
         });
     } catch (error) {
         // Ne jamais exposer l'hôte, l'utilisateur ou les identifiants MySQL.
         console.error(
-            "[health] Connexion MySQL indisponible :",
+            "[health] Vérification MySQL indisponible :",
             error.code || error.name
         );
 
