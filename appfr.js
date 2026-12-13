@@ -1089,7 +1089,7 @@ function renderSubmissionFeedback(result, questions = [], activityType = 'exerci
         (activityType === 'story'
             ? '<div class="grid sm:grid-cols-2 gap-2 pt-2">' +
                 '<button type="button" class="tile-mint border-2 rounded-xl p-3 font-bold" onclick="generateNewAIStory()">📖 Nouvelle histoire</button>' +
-                '<button type="button" class="tile-sky border-2 rounded-xl p-3 font-bold" onclick="openWorldActivity(\'speaking\')">🎤 Parler avec Lumi</button>' +
+                '<button type="button" class="tile-sky border-2 rounded-xl p-3 font-bold" onclick="openWorldActivity(&quot;speaking&quot;)">🎤 Parler avec Lumi</button>' +
                 '<button type="button" class="cta-primary rounded-xl p-3 font-bold sm:col-span-2" onclick="switchView(&quot;view-world-hub&quot;)">🗺️ Retour au catalogue du monde</button>' +
             '</div>'
             : '<div class="grid sm:grid-cols-2 gap-2 pt-2">' +
