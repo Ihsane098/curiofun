@@ -1087,7 +1087,7 @@ function renderSubmissionFeedback(result, questions = []) {
             '<button type="button" class="tile-sky border-2 rounded-xl p-3 font-bold" onclick="reviewCurrentLesson()">↻ Réviser cette leçon</button>' +
             '<button type="button" class="tile-mint border-2 rounded-xl p-3 font-bold" onclick="loadExercisesForLesson()">🧩 Nouveaux exercices</button>' +
             '<button type="button" class="cta-primary rounded-xl p-3 font-bold" onclick="loadNextLesson()">➡️ Prochaine leçon</button>' +
-            '<button type="button" class="tile-peach border-2 rounded-xl p-3 font-bold" onclick="switchView(\'view-world-hub\')">🗺️ Catalogue du monde</button>' +
+            '<button type="button" class="tile-peach border-2 rounded-xl p-3 font-bold" onclick="switchView(&quot;view-world-hub&quot;)">🗺️ Catalogue du monde</button>' +
         '</div></section>';
 }
 
