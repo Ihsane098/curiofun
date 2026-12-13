@@ -1247,7 +1247,8 @@ function renderSubmissionFeedback(result, questions = [], activityType = 'exerci
             : '<div class="grid sm:grid-cols-2 gap-2 pt-2">' +
                 '<button type="button" class="tile-sky border-2 rounded-xl p-3 font-bold" onclick="reviewCurrentLesson()">↻ Réviser cette leçon</button>' +
                 '<button type="button" class="tile-mint border-2 rounded-xl p-3 font-bold" onclick="loadExercisesForLesson()">🧩 Nouveaux exercices</button>' +
-                '<button type="button" class="cta-primary rounded-xl p-3 font-bold" onclick="returnToCurrentWorldHub()">🗺️ Retour aux missions</button>' +
+                '<button type="button" class="tile-peach border-2 rounded-xl p-3 font-bold" onclick="restartCurrentMission()">🔄 Recommencer la mission</button>' +
+                '<button type="button" class="cta-primary rounded-xl p-3 font-bold" onclick="returnToCurrentWorldHub()">🗺️ Continuer l’aventure</button>' +
                 '<button type="button" class="tile-peach border-2 rounded-xl p-3 font-bold" onclick="switchView(&quot;view-world-hub&quot;)">🗺️ Catalogue du monde</button>' +
             '</div>') +
         '</section>';
@@ -1258,6 +1259,36 @@ function getObjectiveDisplayTitle(objectiveId) {
         ...(Array.isArray(appState.currentWorldObjectives) ? appState.currentWorldObjectives : [])
     ];
     return objectives.find(item => item.id === objectiveId)?.title || 'Objectif pédagogique';
+}
+
+async function restartCurrentMission() {
+    const world = mapWorldsConfig.find(item => item.id === appState.activeWorldId);
+    if (!world) return showBanner('Monde introuvable. Recharge la carte.', '⚠️');
+    const objectiveId = appState.currentObjectiveId;
+    const oldLessonId = appState.currentLesson?.contentId;
+    const lessonKey = objectiveId ? 'lesson-objective-' + objectiveId : 'lesson';
+    sessionStorage.removeItem(getSavedContentKey(lessonKey, world.key));
+    if (oldLessonId) {
+        sessionStorage.removeItem(getSavedContentKey('exercises', world.key + '_' + oldLessonId));
+    }
+    appState.currentLesson = null;
+    appState.currentExerciseSet = null;
+    const panel = document.getElementById('lesson-content');
+    if (panel) panel.innerHTML = '<div class="course-loading"><span>🐉</span><p>Lumi prépare une nouvelle tentative…</p></div>';
+    switchView('view-lesson');
+    try {
+        if (objectiveId) {
+            const lesson = await learningApi.getLesson(world.key, objectiveId);
+            appState.currentLesson = lesson;
+            if (lesson.contentId) sessionStorage.setItem(getSavedContentKey(lessonKey, world.key), String(lesson.contentId));
+            renderLesson(lesson, true);
+        } else {
+            await loadLessonForWorld(world);
+        }
+    } catch (error) {
+        if (panel) panel.textContent = error.message || 'Impossible de recommencer cette mission.';
+        showBanner(error.message || 'Mission indisponible.', '⚠️');
+    }
 }
 
 function reviewCurrentLesson() {
