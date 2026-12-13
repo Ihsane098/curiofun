@@ -79,6 +79,30 @@ test("conserve la configuration locale DB_* hors Railway", () => {
     assert.equal(config.user, "curiofun_app");
 });
 
+
+test("conserve la priorité des variables DB_* personnalisées en local", () => {
+    const config = createMysqlConfig({
+        DB_HOST: "db.custom.internal",
+        DB_PORT: "3307",
+        DB_NAME: "custom_db",
+        DB_USER: "custom_user",
+        DB_PASSWORD: "custom-password",
+        MYSQLHOST: "mysql.railway.internal",
+        MYSQLPORT: "3306",
+        MYSQLDATABASE: "railway_db",
+        MYSQLUSER: "railway_user",
+        MYSQLPASSWORD: "railway-password"
+    });
+
+    assert.deepEqual(config, {
+        host: "db.custom.internal",
+        port: 3307,
+        database: "custom_db",
+        user: "custom_user",
+        password: "custom-password"
+    });
+});
+
 test("refuse un hôte localhost sur Railway", () => {
     assert.throws(() => createMysqlConfig({
         RAILWAY_ENVIRONMENT_NAME: "production",
