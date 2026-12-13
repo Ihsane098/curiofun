@@ -15,6 +15,7 @@ const levelTestRoutes = require("./routes/level-test.routes");
 const learningRoutes = require("./routes/learning.routes");
 const lumiRoutes = require("./routes/lumi.routes");
 const worldRoutes = require("./routes/world.routes");
+const database = require("./config/db");
 
 // Initialisation du serveur
 const app = express();
@@ -32,6 +33,30 @@ app.get("/api/test", (req, res) => {
     res.json({
         message: "Le backend de CurioFun fonctionne !"
     });
+});
+
+// Verification technique de la connexion MySQL (distincte du simple test HTTP).
+app.get("/api/health", async (req, res) => {
+    try {
+        const connected = await database.testConnection();
+        if (!connected) throw new Error("MYSQL_PING_FAILED");
+
+        return res.status(200).json({
+            status: "ok",
+            services: { api: "ok", database: "ok" }
+        });
+    } catch (error) {
+        // Ne jamais exposer l'hôte, l'utilisateur ou les identifiants MySQL.
+        console.error(
+            "[health] Connexion MySQL indisponible :",
+            error.code || error.name
+        );
+
+        return res.status(503).json({
+            status: "degraded",
+            services: { api: "ok", database: "unavailable" }
+        });
+    }
 });
 
 // Routes d'authentification des parents
