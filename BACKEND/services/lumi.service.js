@@ -181,12 +181,6 @@ async function guidedPractice(ctx) {
         }));
         const statuses = ["correct", "partially_correct", "incorrect", "off_topic", "unclear"];
         if (!raw || !statuses.includes(raw.answerStatus)) throw new Error("Évaluation sémantique invalide");
-        if (raw.answerStatus === "off_topic") return {
-            ...redirectPractice(ctx),
-            answerStatus: "off_topic",
-            nextQuestion: ctx.currentPrompt,
-            source: "ai"
-        };
         const reply = safeOutput(raw.reply, 240, "reply");
         const explanation = raw.explanation ? safeOutput(raw.explanation, 220, "explanation") : "";
         const correctedSentence = raw.correctedSentence === ""
@@ -213,7 +207,9 @@ async function guidedPractice(ctx) {
             correctedSentence,
             explanation,
             correctAnswer,
-            nextQuestion: raw.answerStatus === "correct" ? nextPrompt(ctx) : ctx.currentPrompt,
+            nextQuestion: raw.answerStatus === "correct" || ctx.attempt >= 3
+                ? nextPrompt(ctx)
+                : ctx.currentPrompt,
             canContinue: raw.answerStatus === "correct" || ctx.attempt >= 3,
             feedbackType,
             source: "ai"
