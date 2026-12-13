@@ -823,12 +823,16 @@ function renderWorldCards() {
         const unlocked = ['unlocked', 'in_progress', 'completed'].includes(status);
         const completed = status === 'completed';
         const mastery = Math.max(0, Math.min(100, Number(serverWorld?.mastery || 0)));
+        const learningProgressValue = serverWorld?.learningProgress;
+        const learningProgress = learningProgressValue === undefined || learningProgressValue === null
+            ? null
+            : Math.max(0, Math.min(100, Number(learningProgressValue)));
         return '<article class="world-card rounded-3xl border-4 p-4 shadow-xl text-center ' + (unlocked ? 'is-unlocked' : 'is-locked') + '">' +
             '<div class="flex justify-between items-center mb-2"><span class="bg-amber-400 text-amber-950 font-bold px-3 py-1 rounded-full">Monde ' + world.badge + '</span><span>' + (completed ? '⭐' : unlocked ? '🔓' : '🔒') + '</span></div>' +
             '<div class="world-illustration ' + (unlocked ? '' : 'world-illustration--locked') + '">' + worldIllustration(world.id) + (!unlocked ? '<span class="world-lock-overlay">🔒</span>' : '') + '</div>' +
             '<h3 class="font-game font-bold text-2xl mt-3">' + world.title + '</h3>' +
             '<p class="text-sm mt-2">' + world.summary + '</p>' +
-            '<div class="mt-3"><div class="flex justify-between text-xs font-bold mb-1"><span>Maîtrise</span><span>' + mastery + '%</span></div><div class="mastery-track"><div class="mastery-fill" style="width:' + mastery + '%"></div></div></div>' +
+            '<div class="mt-3"><div class="flex justify-between text-xs font-bold mb-1"><span>Activités réalisées</span><span>' + (learningProgress === null ? '—' : learningProgress + '%') + '</span></div><div class="mastery-track"><div class="mastery-fill" style="width:' + (learningProgress === null ? 0 : learningProgress) + '%"></div></div><p class="text-xs mt-1">Maîtrise évaluée : ' + mastery + '%</p></div>' +
             '<p class="text-xs mt-3 font-bold">' + (completed ? 'Terminé' : unlocked ? 'Accessible' : 'Verrouillé') + '</p>' +
             (unlocked ? '<button class="w-full btn-3d ' + world.btnClass + ' py-3 mt-4" onclick="openWorld(' + world.id + ')">Explorer 🚀</button>' : '<button class="w-full mt-4 py-3 rounded-xl bg-slate-500/20 font-bold" disabled>À débloquer 🔒</button>') +
             '</article>';
