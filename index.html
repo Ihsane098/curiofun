@@ -362,7 +362,7 @@ body[data-world="chateau-nuages"] #view-story .story-scene{background:linear-gra
             <div class="surface-card p-6 sm:p-8">
                 <div class="flex items-center justify-between gap-3 mb-4">
                     <span class="bg-sky-100 text-sky-800 border border-sky-300 font-extrabold text-sm px-4 py-1 rounded-full">📚 Cours de Lumi</span>
-                    <button type="button" onclick="switchView('view-map')" class="tile-sky px-4 py-2 rounded-xl font-bold">← Activités</button>
+                    <button type="button" onclick="switchView('view-world-hub')" class="tile-sky px-4 py-2 rounded-xl font-bold">← Activités du monde</button>
                 </div>
                 <div class="lumi-lesson-guide"><img src="./assets/Petit%20dragon%20pastel%20au%20pendentif%20%C3%A9toil%C3%A9.png" alt="Lumi, ton assistant IA" class="lumi-lesson-guide__image"><div><strong class="font-game text-lg">Lumi est avec toi !</strong><p class="text-sm">Je vais t’expliquer la leçon pas à pas. N’hésite pas à me poser tes questions !</p></div></div><div id="lesson-content" class="min-h-48">Lumi prépare ton cours personnalisé…</div>
             </div>
@@ -434,6 +434,7 @@ body[data-world="chateau-nuages"] #view-story .story-scene{background:linear-gra
                         <p class="text-sm text-slate-500 mt-3">Prends ton temps. Tu peux réécouter autant de fois que tu veux.</p>
                         <p id="lumi-topic-status" class="text-sm font-bold text-slate-600 mt-3" aria-live="polite">Connecte-toi avec ton profil enfant pour charger l’activité orale.</p>
                         <p id="lumi-reply" class="hidden rounded-2xl bg-amber-50 border-2 border-amber-200 p-4 mt-3 text-slate-800 font-bold" aria-live="polite"></p>
+                        <p id="lumi-explanation" class="hidden rounded-2xl bg-sky-50 border border-sky-200 p-3 mt-2 text-slate-700 text-sm" aria-live="polite"></p>
                     </div>
 
                     <div class="flex flex-col sm:flex-row flex-wrap justify-center gap-3">
@@ -441,6 +442,7 @@ body[data-world="chateau-nuages"] #view-story .story-scene{background:linear-gra
                         <button type="button" onclick="startOralVoiceExchange()" class="voice-record-button tile-choice tile-mint px-8 py-4 text-base sm:text-lg font-game font-bold">🎤 À toi de parler !</button>
                     </div>
                     <p class="text-xs sm:text-sm text-slate-500 mt-5">⭐ Chaque essai te fait progresser. Bravo d’oser parler anglais ! ⭐</p>
+                    <p class="text-xs text-slate-500 mt-2">🔒 Le microphone s’active uniquement quand tu appuies sur le bouton. CurioFun ne sauvegarde ni ton audio ni ta transcription.</p>
                 </div>
             </div>
         </section>
