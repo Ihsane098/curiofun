@@ -234,3 +234,9 @@ h1, h2, h3, h4, .font-game {
 .course-loading span{display:block;margin-bottom:8px;font-size:38px}
 .world-progress-panel{padding:16px;border:2px solid #bae6fd;border-radius:20px;background:rgba(240,249,255,.9);color:#0f172a}
 @media(max-width:640px){.course-card{min-height:230px}.course-card__button{padding:13px}}
+
+
+/* Illustrations du hub de monde */
+.world-hub-visual svg{display:block;width:100%;height:auto;min-height:180px;max-height:300px}
+.world-hub-visual{background:linear-gradient(135deg,#e0f2fe,#fef3c7)}
+@media(max-width:640px){.world-hub-visual svg{min-height:150px}}
