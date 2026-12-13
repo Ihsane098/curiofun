@@ -869,7 +869,7 @@ function renderWorldHub(world) {
     if (lumi) lumi.innerHTML = '<div class="rounded-2xl bg-amber-50 border-2 border-amber-200 p-4 flex items-center gap-3"><span class="text-4xl">🐉</span><p class="text-slate-800"><strong>Lumi :</strong> Prêt(e) à explorer ' + escapeHtml(world.title) + ' ? Tu peux apprendre, lire, parler et jouer !</p></div>';
 }
 
-async function objectiveIcon(category) {
+function objectiveIcon(category) {
     const value = String(category || '').toLowerCase();
     if (value.includes('vocab')) return '🧩';
     if (value.includes('grammar')) return '✨';
@@ -890,13 +890,22 @@ async function refreshCurrentWorldProgress(world) {
         try { plan = await learningApi.getWorldPlan(world.key); } catch (_) {}
         const mastery = Math.max(0, Math.min(100, Number(data.world?.mastery || 0)));
         const canComplete = data.world?.canComplete === true;
-        const objectives = Array.isArray(plan?.objectives) ? plan.objectives :
-            (Array.isArray(data.objectives) ? data.objectives : []);
+        const progressObjectives = Array.isArray(data.objectives) ? data.objectives : [];
+        const progressById = new Map(progressObjectives.map(item => [item.id, item]));
+        const planObjectives = Array.isArray(plan?.objectives) ? plan.objectives : progressObjectives;
+        const objectives = planObjectives.map(item => ({ ...item, ...(progressById.get(item.id) || {}) }));
+        appState.currentWorldPlan = plan;
+        appState.currentWorldObjectives = progressObjectives;
         const priorityIds = new Set(plan?.priorityObjectiveIds || []);
         if (progress) {
+            const learning = Math.max(0, Math.min(100, Number(data.world?.learningProgress || 0)));
+            const practiced = Number(data.world?.practicedObjectives || 0);
+            const required = Number(data.world?.requiredObjectives || 0);
             progress.innerHTML =
-                '<div class="flex justify-between text-sm font-bold mb-2"><span>Maîtrise du monde</span><span>' + mastery + '%</span></div>' +
-                '<div class="h-3 rounded-full bg-slate-200 overflow-hidden"><div class="h-full rounded-full bg-emerald-500" style="width:' + mastery + '%"></div></div>' +
+                '<div class="grid sm:grid-cols-2 gap-3">' +
+                    '<div class="rounded-xl bg-sky-50 border border-sky-200 p-3"><div class="flex justify-between text-sm font-bold mb-2"><span>📚 Progression</span><span>' + learning + '%</span></div><div class="h-3 rounded-full bg-slate-200 overflow-hidden"><div class="h-full rounded-full bg-sky-500" style="width:' + learning + '%"></div></div><p class="text-xs text-slate-600 mt-2">' + practiced + ' objectif(s) exploré(s) sur ' + required + '</p></div>' +
+                    '<div class="rounded-xl bg-emerald-50 border border-emerald-200 p-3"><div class="flex justify-between text-sm font-bold mb-2"><span>🏆 Maîtrise</span><span>' + mastery + '%</span></div><div class="h-3 rounded-full bg-slate-200 overflow-hidden"><div class="h-full rounded-full bg-emerald-500" style="width:' + mastery + '%"></div></div><p class="text-xs text-slate-600 mt-2">Seules les évaluations validées comptent ici.</p></div>' +
+                '</div>' +
                 (plan ? '<p class="text-sm mt-3">Niveau ' + escapeHtml(plan.level) + ' • ' + escapeHtml(plan.cefr) + ' — parcours choisi par Lumi.</p>' : '') +
                 (canComplete ? '<button type="button" class="cta-primary w-full p-3 rounded-xl font-bold mt-4" onclick="completeCurrentMapWorld()">Valider ce monde et continuer 🎉</button>' :
                     '<p class="text-sm text-slate-600 mt-3">Explore les cours et les activités pour maîtriser les objectifs.</p>');
@@ -906,10 +915,12 @@ async function refreshCurrentWorldProgress(world) {
                 ? '<div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">' + objectives.map(item =>
                     '<article class="rounded-2xl bg-white border-2 border-sky-100 p-4 shadow-sm text-center">' +
                     '<div class="mx-auto mb-3 w-16 h-16 rounded-2xl bg-gradient-to-br from-sky-100 to-violet-100 flex items-center justify-center text-4xl">' + objectiveIcon(item.category) + '</div>' +
-                    '<h3 class="font-game text-lg text-slate-900">' + escapeHtml(item.title || item.name || item.id || 'Cours') + '</h3>' +
-                    '<p class="text-xs font-bold text-sky-700 mt-1">' + escapeHtml(item.category || 'Learning objective') + '</p>' +
-                    '<p class="text-sm text-slate-600 mt-2">' + escapeHtml(item.reason || 'Un mini-cours adapté à ton niveau.') + '</p>' +
-                    '<span class="inline-block mt-3 text-xs font-bold rounded-full px-3 py-1 bg-emerald-50 text-emerald-700">' + (item.isMastered ? '⭐ Maîtrisé' : '📘 À découvrir') + '</span>' +
+                    '<h3 class="font-game text-lg text-slate-900">' + escapeHtml(item.title || item.name || 'Mission') + '</h3>' +
+                    '<p class="text-xs font-bold text-sky-700 mt-1">' + escapeHtml(item.category || 'Mission') + '</p>' +
+                    '<p class="text-sm text-slate-600 mt-2">' + escapeHtml(item.reason || item.description || 'Une mission adaptée à ton niveau.') + '</p>' +
+                    '<span class="inline-block mt-3 text-xs font-bold rounded-full px-3 py-1 bg-emerald-50 text-emerald-700">' + (item.isMastered ? '⭐ Maîtrisé' : (Number(item.learningAnswers || 0) > 0 ? (Number(item.incorrectAnswers || 0) > 0 ? '🧭 À renforcer' : '📘 En cours') : '🌱 À découvrir')) + '</span>' +
+                    '<p class="text-xs text-slate-500 mt-2">' + Number(item.learningAnswers || 0) + ' réponse(s) enregistrée(s) · maîtrise ' + Number(item.mastery || 0) + '%</p>' +
+                    (priorityIds.has(item.id) && !item.isMastered ? '<p class="text-xs font-bold text-amber-700 mt-2">✨ Mission recommandée par Lumi</p>' : '') +
                     '</article>'
                 ).join('') + '</div>'
                 : '<p class="text-sm text-slate-600">Les cours de ce monde seront affichés ici dès que le parcours est chargé.</p>';
@@ -952,11 +963,12 @@ function getSavedAttemptKey(kind, contentId) {
     return { storageKey, attemptKey };
 }
 
-async function loadLessonForWorld(world) {
+async function loadLessonForWorld(world, forceNew = false) {
     const panel = document.getElementById('lesson-content');
     if (panel) panel.textContent = 'Lumi prépare ton cours personnalisé…';
     const storageKey = getSavedContentKey('lesson', world.key);
-    const savedContentId = sessionStorage.getItem(storageKey);
+    if (forceNew) sessionStorage.removeItem(storageKey);
+    const savedContentId = forceNew ? null : sessionStorage.getItem(storageKey);
     try {
         if (savedContentId) {
             try {
@@ -1053,7 +1065,7 @@ function renderSubmissionFeedback(result, questions = []) {
             '<p class="text-sm mt-1">' + escapeHtml(correction.explanation || '') + '</p></div>';
     }).join('');
     const progressHtml = objectiveProgress.map(item =>
-        '<div class="rounded-lg bg-white border p-2 text-sm"><strong>' + escapeHtml(item.objectiveId) + '</strong> — ' +
+        '<div class="rounded-lg bg-white border p-2 text-sm"><strong>' + escapeHtml(getObjectiveDisplayTitle(item.objectiveId)) + '</strong> — ' +
         (item.isMastered ? '✅ Objectif maîtrisé' : '📘 Encore à travailler') +
         '<span class="block text-xs text-slate-600">' + Number(item.correctAnswers || 0) + ' bonnes réponses sur ' + Number(item.totalAnswers || 0) + ' • maîtrise ' + Number(item.mastery || 0) + '%</span></div>'
     ).join('');
@@ -1066,11 +1078,45 @@ function renderSubmissionFeedback(result, questions = []) {
     return '<section class="mt-4 space-y-3 text-left"><div class="rounded-2xl bg-sky-50 border border-sky-200 p-4">' +
         '<h3 class="font-game text-2xl">Résultat : ' + Number(result.correct || 0) + '/' + Number(result.total || 0) + '</h3>' +
         '<p class="text-sm">' + (result.assessmentEligible ? 'Cette activité peut contribuer à ta maîtrise.' : 'Cette activité est formative et ne compte pas dans la maîtrise.') + '</p>' +
-        '<p class="text-sm mt-1">Progression du monde : ' + Number(world.masteredObjectives || 0) + '/' + Number(world.requiredObjectives || 5) + ' objectifs obligatoires maîtrisés.</p></div>' +
+        '<p class="text-sm mt-1">Progression d’apprentissage : ' + Number(world.learningProgress || 0) + '% • Maîtrise évaluée : ' + Number(world.mastery || 0) + '%.</p>' +
+        '<p class="text-xs mt-1 text-slate-600">' + Number(world.practicedObjectives || 0) + '/' + Number(world.requiredObjectives || 5) + ' objectifs explorés. Le déblocage reste basé sur la maîtrise.</p></div>' +
         '<h3 class="font-game text-xl">Corrections détaillées</h3>' + correctionHtml +
         (progressHtml ? '<h3 class="font-game text-xl">Progression par objectif</h3>' + progressHtml : '') +
         (helpHtml ? '<h3 class="font-game text-xl">Lumi peut t’aider</h3><p class="text-sm">Choisis si tu souhaites une explication personnalisée.</p>' + helpHtml : '') +
-        '</section>';
+        '<div class="grid sm:grid-cols-2 gap-2 pt-2">' +
+            '<button type="button" class="tile-sky border-2 rounded-xl p-3 font-bold" onclick="reviewCurrentLesson()">↻ Réviser cette leçon</button>' +
+            '<button type="button" class="tile-mint border-2 rounded-xl p-3 font-bold" onclick="loadExercisesForLesson()">🧩 Nouveaux exercices</button>' +
+            '<button type="button" class="cta-primary rounded-xl p-3 font-bold" onclick="loadNextLesson()">➡️ Prochaine leçon</button>' +
+            '<button type="button" class="tile-peach border-2 rounded-xl p-3 font-bold" onclick="switchView(\'view-world-hub\')">🗺️ Catalogue du monde</button>' +
+        '</div></section>';
+}
+
+function getObjectiveDisplayTitle(objectiveId) {
+    const objectives = [
+        ...(Array.isArray(appState.currentWorldPlan?.objectives) ? appState.currentWorldPlan.objectives : []),
+        ...(Array.isArray(appState.currentWorldObjectives) ? appState.currentWorldObjectives : [])
+    ];
+    return objectives.find(item => item.id === objectiveId)?.title || 'Objectif pédagogique';
+}
+
+function reviewCurrentLesson() {
+    if (!appState.currentLesson) {
+        showBanner('Cette leçon n’est plus disponible. Choisis-en une nouvelle.', '📚');
+        return switchView('view-world-hub');
+    }
+    renderLesson(appState.currentLesson);
+    switchView('view-lesson');
+}
+
+async function loadNextLesson() {
+    const world = mapWorldsConfig.find(item => item.id === appState.activeWorldId);
+    if (!world) return;
+    sessionStorage.removeItem(getSavedContentKey('lesson', world.key));
+    sessionStorage.removeItem(getSavedContentKey('exercises', world.key));
+    appState.currentLesson = null;
+    appState.currentExerciseSet = null;
+    await loadLessonForWorld(world, true);
+    switchView('view-lesson');
 }
 
 async function requestLumiExplanation(worldId, objectiveId) {
@@ -1133,7 +1179,11 @@ async function submitCurrentExercises() {
         const result = await learningApi.submit({ contentId: exercise.contentId, attemptKey: appState.attemptKey, answers });
         const attemptStorageKey = getSavedAttemptKey('exercise', exercise.contentId).storageKey;
         sessionStorage.removeItem(attemptStorageKey);
-        sessionStorage.removeItem(getSavedContentKey('exercises', exercise.worldId || mapWorldsConfig.find(item => item.id === appState.activeWorldId)?.key));
+        const worldKey = exercise.worldId || mapWorldsConfig.find(item => item.id === appState.activeWorldId)?.key;
+        sessionStorage.removeItem(getSavedContentKey('exercises', worldKey));
+        // Une fois les exercices validés, le cours est terminé : la prochaine
+        // ouverture du catalogue générera un nouveau cours. La révision reste possible.
+        sessionStorage.removeItem(getSavedContentKey('lesson', worldKey));
         const panel = document.getElementById('lesson-content');
         if (panel) panel.innerHTML = renderSubmissionFeedback(result, exercise.questions);
         await syncProgress();
