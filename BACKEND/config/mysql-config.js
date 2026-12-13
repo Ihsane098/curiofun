@@ -21,7 +21,7 @@ function parseMysqlUrl(value) {
         throw new Error("MYSQL_URL invalide : protocole MySQL attendu");
     }
 
-    let database = parsed.pathname.replace(/^\\//, "");
+    let database = parsed.pathname.startsWith("/") ? parsed.pathname.slice(1) : parsed.pathname;
     try {
         database = decodeURIComponent(database);
     } catch {
