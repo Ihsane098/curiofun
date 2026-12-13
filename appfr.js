@@ -1128,7 +1128,7 @@ function renderExercises(exercises) {
         '<button class="cta-primary w-full p-4 rounded-xl" onclick="submitCurrentExercises()">Valider mes réponses</button></div>';
 }
 
-function renderSubmissionFeedback(result, questions = []) {
+function renderSubmissionFeedback(result, questions = [], activityType = 'exercise') {
     const corrections = Array.isArray(result.answers) ? result.answers : [];
     const objectiveProgress = Array.isArray(result.objectiveProgress) ? result.objectiveProgress : [];
     const helpSuggestions = Array.isArray(result.helpSuggestions) ? result.helpSuggestions : [];
@@ -1143,7 +1143,7 @@ function renderSubmissionFeedback(result, questions = []) {
             '<p class="text-sm mt-1">' + escapeHtml(correction.explanation || '') + '</p></div>';
     }).join('');
     const progressHtml = objectiveProgress.map(item =>
-        '<div class="rounded-lg bg-white border p-2 text-sm"><strong>' + escapeHtml(item.objectiveId) + '</strong> — ' +
+        '<div class="rounded-lg bg-white border p-2 text-sm"><strong>' + escapeHtml(getObjectiveDisplayTitle(item.objectiveId)) + '</strong> — ' +
         (item.isMastered ? '✅ Objectif maîtrisé' : '📘 Encore à travailler') +
         '<span class="block text-xs text-slate-600">' + Number(item.correctAnswers || 0) + ' bonnes réponses sur ' + Number(item.totalAnswers || 0) + ' • maîtrise ' + Number(item.mastery || 0) + '%</span></div>'
     ).join('');
@@ -1156,11 +1156,40 @@ function renderSubmissionFeedback(result, questions = []) {
     return '<section class="mt-4 space-y-3 text-left"><div class="rounded-2xl bg-sky-50 border border-sky-200 p-4">' +
         '<h3 class="font-game text-2xl">Résultat : ' + Number(result.correct || 0) + '/' + Number(result.total || 0) + '</h3>' +
         '<p class="text-sm">' + (result.assessmentEligible ? 'Cette activité peut contribuer à ta maîtrise.' : 'Cette activité est formative et ne compte pas dans la maîtrise.') + '</p>' +
-        '<p class="text-sm mt-1">Progression du monde : ' + Number(world.masteredObjectives || 0) + '/' + Number(world.requiredObjectives || 5) + ' objectifs obligatoires maîtrisés.</p></div>' +
+        '<p class="text-sm mt-1">Progression d’apprentissage : ' + Number(world.learningProgress || 0) + '% • Maîtrise évaluée : ' + Number(world.mastery || 0) + '%.</p>' +
+        '<p class="text-xs mt-1 text-slate-600">' + Number(world.practicedObjectives || 0) + '/' + Number(world.requiredObjectives || 5) + ' objectifs explorés. Le déblocage reste basé sur la maîtrise.</p></div>' +
         '<h3 class="font-game text-xl">Corrections détaillées</h3>' + correctionHtml +
         (progressHtml ? '<h3 class="font-game text-xl">Progression par objectif</h3>' + progressHtml : '') +
         (helpHtml ? '<h3 class="font-game text-xl">Lumi peut t’aider</h3><p class="text-sm">Choisis si tu souhaites une explication personnalisée.</p>' + helpHtml : '') +
+        (activityType === 'story'
+            ? '<div class="grid sm:grid-cols-2 gap-2 pt-2">' +
+                '<button type="button" class="tile-mint border-2 rounded-xl p-3 font-bold" onclick="generateNewAIStory()">📖 Nouvelle histoire</button>' +
+                '<button type="button" class="tile-sky border-2 rounded-xl p-3 font-bold" onclick="openWorldActivity(&quot;speaking&quot;)">🎤 Parler avec Lumi</button>' +
+                '<button type="button" class="cta-primary rounded-xl p-3 font-bold sm:col-span-2" onclick="switchView(&quot;view-world-hub&quot;)">🗺️ Retour au catalogue du monde</button>' +
+            '</div>'
+            : '<div class="grid sm:grid-cols-2 gap-2 pt-2">' +
+                '<button type="button" class="tile-sky border-2 rounded-xl p-3 font-bold" onclick="reviewCurrentLesson()">↻ Réviser cette leçon</button>' +
+                '<button type="button" class="tile-mint border-2 rounded-xl p-3 font-bold" onclick="loadExercisesForLesson()">🧩 Nouveaux exercices</button>' +
+                '<button type="button" class="cta-primary rounded-xl p-3 font-bold" onclick="returnToCurrentWorldHub()">🗺️ Retour aux missions</button>' +
+                '<button type="button" class="tile-peach border-2 rounded-xl p-3 font-bold" onclick="switchView(&quot;view-world-hub&quot;)">🗺️ Catalogue du monde</button>' +
+            '</div>') +
         '</section>';
+}
+function getObjectiveDisplayTitle(objectiveId) {
+    const objectives = [
+        ...(Array.isArray(appState.currentWorldPlan?.objectives) ? appState.currentWorldPlan.objectives : []),
+        ...(Array.isArray(appState.currentWorldObjectives) ? appState.currentWorldObjectives : [])
+    ];
+    return objectives.find(item => item.id === objectiveId)?.title || 'Objectif pédagogique';
+}
+
+function reviewCurrentLesson() {
+    if (!appState.currentLesson) {
+        showBanner('Cette leçon n’est plus disponible. Choisis-en une nouvelle.', '📚');
+        return returnToCurrentWorldHub();
+    }
+    renderLesson(appState.currentLesson);
+    switchView('view-lesson');
 }
 
 async function requestLumiExplanation(worldId, objectiveId) {
