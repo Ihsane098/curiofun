@@ -1204,11 +1204,11 @@ function renderSubmissionFeedback(result, questions = [], activityType = 'exerci
     const helpSuggestions = Array.isArray(result.helpSuggestions) ? result.helpSuggestions : [];
     const rewards = result.rewards || {};
     const earnedBadges = Array.isArray(rewards.badges) ? rewards.badges : [];
-    const rewardHtml = rewards.alreadyAwarded
+    const rewardHtml = !result.rewards ? '' : (rewards.alreadyAwarded
         ? '<div class="reward-earned"><strong>Cette tentative a déjà été comptabilisée.</strong><p>Aucune récompense supplémentaire n’a été ajoutée.</p></div>'
         : '<div class="reward-earned"><strong>✨ +' + Number(rewards.xpEarned || 0) + ' XP · ⭐ +' + Number(rewards.starsEarned || 0) + ' étoile(s)</strong>' +
             (earnedBadges.length ? '<div class="mt-2">' + earnedBadges.map(badge => '<span class="reward-badge">🏅 ' + escapeHtml(badge.title || badge.id) + '</span>').join('') + '</div>' : '') +
-            '<p>Continue tes missions pour gagner d’autres récompenses !</p></div>';
+            '<p>Continue tes missions pour gagner d’autres récompenses !</p></div>');
     const correctionHtml = corrections.map(correction => {
         const question = questions.find(item => String(item.id) === String(correction.questionId));
         const selected = question?.options?.find(option => String(option.id) === String(correction.selectedOptionId));
