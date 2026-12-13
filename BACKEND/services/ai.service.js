@@ -25,7 +25,6 @@ async function sendCompletion(systemPrompt, userPrompt, jsonMode = true) {
             { role: "user", content: userPrompt }
         ],
         temperature: 0.2,
-        // Leave enough room for five exercises and short explanations.
         max_completion_tokens: 2400
     };
 
@@ -34,7 +33,7 @@ async function sendCompletion(systemPrompt, userPrompt, jsonMode = true) {
     return fetch(API_URL, {
         method: "POST",
         headers: {
-            "Authorization": \`Bearer \${process.env.API_KEY}\`,
+            "Authorization": "Bearer " + process.env.API_KEY,
             "Content-Type": "application/json"
         },
         body: JSON.stringify(body),
@@ -57,7 +56,6 @@ async function generateAIResponse(systemPrompt, userPrompt) {
     try {
         response = await sendCompletion(systemPrompt, userPrompt, true);
     } catch (error) {
-        // Never log prompts, credentials, or provider request headers.
         console.error("[Groq] Request failed:", error?.name || "NetworkError");
         throw error;
     }
@@ -65,11 +63,10 @@ async function generateAIResponse(systemPrompt, userPrompt) {
     if (!response.ok) {
         const providerCode = await readProviderError(response);
 
-        // Some model responses fail Groq's JSON-mode validation. Retry once
-        // without response_format; all CurioFun prompts already require JSON,
-        // and the application performs its own strict validation after parsing.
+        // Retry once without JSON mode if the provider rejects JSON-mode validation.
+        // CurioFun prompts already demand JSON and the app validates every response itself.
         if (response.status === 400 && providerCode === "json_validate_failed") {
-            console.warn("[Groq] JSON-mode validation failed; retrying in prompt-guided JSON mode");
+            console.warn("[Groq] JSON-mode validation failed; retrying without response_format");
             try {
                 response = await sendCompletion(systemPrompt, userPrompt, false);
             } catch (error) {
@@ -77,8 +74,8 @@ async function generateAIResponse(systemPrompt, userPrompt) {
                 throw error;
             }
         } else {
-            console.error(\`[Groq] HTTP \${response.status} (\${providerCode})\`);
-            const error = new Error(\`Erreur API Groq : \${response.status}\`);
+            console.error("[Groq] HTTP " + response.status + " (" + providerCode + ")");
+            const error = new Error("Erreur API Groq : " + response.status);
             error.status = response.status;
             error.providerCode = providerCode;
             throw error;
@@ -87,8 +84,8 @@ async function generateAIResponse(systemPrompt, userPrompt) {
 
     if (!response.ok) {
         const providerCode = await readProviderError(response);
-        console.error(\`[Groq] HTTP \${response.status} after JSON fallback (\${providerCode})\`);
-        const error = new Error(\`Erreur API Groq : \${response.status}\`);
+        console.error("[Groq] HTTP " + response.status + " after JSON fallback (" + providerCode + ")");
+        const error = new Error("Erreur API Groq : " + response.status);
         error.status = response.status;
         error.providerCode = providerCode;
         throw error;
