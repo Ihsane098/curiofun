@@ -1,0 +1,42 @@
+name: AI lessons and exercises regression
+
+on:
+  push:
+    branches:
+      - verify/ai-lessons-regression
+  pull_request:
+    branches:
+      - feature/curiofun-final-integration
+    paths:
+      - "BACKEND/**"
+      - ".github/workflows/ai-lessons-regression.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  backend-regression:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: BACKEND
+    steps:
+      - name: Checkout verified AI branch
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: BACKEND/package-lock.json
+      - name: Install dependencies
+        run: npm ci
+      - name: Run full backend regression suite
+        run: npm test
+      - name: Check changed AI service syntax
+        run: |
+          node --check services/ai-content-validation.service.js
+          node --check services/lesson.service.js
+          node --check services/exercise.service.js
+          node --check services/lesson-integration.service.js
+          node --check services/exercise-integration.service.js
