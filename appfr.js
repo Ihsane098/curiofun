@@ -894,7 +894,7 @@ function renderObjectiveCourseCards(objectives, priorityIds, world) {
             '<div class="course-card__progress-label"><span>' + status + '</span><strong>' + progress + '%</strong></div>' +
             '<div class="course-battery" role="progressbar" aria-label="Progression de ' + escapeHtml(title) + '" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + progress + '"><span style="width:' + progress + '%"></span></div>' +
             (priorityIds.has(item.id) ? '<p class="course-card__priority">✨ Conseillée par Lumi</p>' : '<p class="course-card__priority">&nbsp;</p>') +
-            '<button type="button" class="course-card__button" data-world-id="' + escapeHtml(world.key) + '" data-objective-id="' + escapeHtml(item.id) + '" data-course-title="' + escapeHtml(title) + '" onclick="openObjectiveCourseFromCard(this)">Découvrir cette mission →</button>' +
+            '<button type="button" class="course-card__button" data-world-id="' + escapeHtml(world.key) + '" data-objective-id="' + escapeHtml(item.id) + '" data-objective-category="' + escapeHtml(item.category || '') + '" data-course-title="' + escapeHtml(title) + '" onclick="openObjectiveCourseFromCard(this)">Découvrir cette mission →</button>' +
             '</article>';
     }).join('');
 }
@@ -902,15 +902,53 @@ function renderObjectiveCourseCards(objectives, priorityIds, world) {
 async function openObjectiveCourseFromCard(button) {
     const worldId = button?.dataset?.worldId;
     const objectiveId = button?.dataset?.objectiveId;
+    const category = button?.dataset?.objectiveCategory || '';
     const title = button?.dataset?.courseTitle || 'Ta mission';
-    if (!worldId || !objectiveId) return showBanner('Cette mission est momentanément indisponible.', '⚠️');
+    const world = mapWorldsConfig.find(item => item.key === worldId);
+    if (!world || !objectiveId) return showBanner('Cette mission est momentanément indisponible.', '⚠️');
     appState.currentObjectiveId = objectiveId;
+
+    // La mission orale utilise l'activité microphone de Lumi, pas un cours écrit.
+    if (category === 'Speaking') {
+        prepareOralPromptForWorld(world);
+        switchView('view-oral');
+        showBanner('Mission orale : écoute Lumi puis réponds en anglais !', '🎤');
+        return;
+    }
+
     const titleElement = document.getElementById('lesson-course-title');
     const panel = document.getElementById('lesson-content');
     if (titleElement) titleElement.textContent = title;
-    if (panel) panel.innerHTML = '<div class="course-loading"><span>🐉</span><p>Lumi prépare ta mission…</p></div>';
+    if (panel) panel.innerHTML = '<div class="course-loading"><span>🐉</span><p>Lumi prépare ton cours personnalisé…</p></div>';
     switchView('view-lesson');
-    await requestLumiExplanation(worldId, objectiveId);
+
+    const storageKey = getSavedContentKey('lesson-objective-' + objectiveId, worldId);
+    try {
+        let lesson = null;
+        const savedContentId = sessionStorage.getItem(storageKey);
+        if (savedContentId) {
+            try {
+                const saved = await learningApi.getContent(savedContentId);
+                if (saved.worldId === worldId && Array.isArray(saved.objectiveIds) &&
+                    saved.objectiveIds.length === 1 && saved.objectiveIds[0] === objectiveId) {
+                    lesson = saved;
+                }
+            } catch (resumeError) {
+                if (![404, 409].includes(resumeError.status)) throw resumeError;
+            }
+        }
+        if (!lesson) {
+            sessionStorage.removeItem(storageKey);
+            lesson = await learningApi.getLesson(worldId, objectiveId);
+            if (lesson.contentId) sessionStorage.setItem(storageKey, String(lesson.contentId));
+        }
+        appState.currentLesson = lesson;
+        appState.currentExerciseSet = null;
+        renderLesson(lesson);
+    } catch (error) {
+        if (panel) panel.textContent = error.message || 'Lumi ne peut pas préparer cette mission pour le moment.';
+        showBanner(error.message || 'Mission indisponible.', '⚠️');
+    }
 }
 
 function returnToCurrentWorldHub() {
@@ -1033,7 +1071,7 @@ async function loadExercisesForLesson() {
     if (!worldId) return showBanner('Monde introuvable. Recharge la carte.', '⚠️');
     const panel = document.getElementById('lesson-content');
     if (panel) panel.textContent = 'Lumi prépare les exercices…';
-    const contentStorageKey = getSavedContentKey('exercises', worldId);
+    const contentStorageKey = getSavedContentKey('exercises', worldId + '_' + lesson.contentId);
     try {
         let exercises = null;
         const savedContentId = sessionStorage.getItem(contentStorageKey);
