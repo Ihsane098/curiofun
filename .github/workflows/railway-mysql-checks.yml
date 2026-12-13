@@ -1,0 +1,45 @@
+name: Railway MySQL configuration checks
+
+on:
+  push:
+    branches:
+      - fix/railway-mysql-connection
+  pull_request:
+    branches:
+      - feature/curiofun-final-integration
+    paths:
+      - "BACKEND/config/mysql-config.js"
+      - "BACKEND/config/db.js"
+      - "BACKEND/tests/mysql-config.test.js"
+      - "BACKEND/server.js"
+      - "BACKEND/controllers/children.controller.js"
+      - ".github/workflows/railway-mysql-checks.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  mysql-configuration:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: BACKEND
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: BACKEND/package-lock.json
+      - name: Install dependencies
+        run: npm ci
+      - name: Test MySQL environment resolution
+        run: node --test tests/mysql-config.test.js
+      - name: Check modified backend JavaScript syntax
+        run: |
+          node --check config/mysql-config.js
+          node --check config/db.js
+          node --check server.js
+          node --check controllers/children.controller.js
