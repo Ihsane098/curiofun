@@ -350,13 +350,7 @@ body[data-world="chateau-nuages"] #view-story .story-scene{background:linear-gra
 <div id="hub-world-progress" class="mb-5"></div>
 <div class="mb-5"><div class="flex flex-wrap items-end justify-between gap-2 mb-3"><div><h3 class="font-game text-2xl text-slate-900">🧭 Les missions de ce monde</h3><p class="text-sm text-slate-600">Choisis une mission pour apprendre avec Lumi.</p></div><span class="text-xs font-bold text-sky-700">Chaque mission a sa propre progression</span></div><div id="hub-courses-grid" class="course-grid"></div></div>
 <h3 class="font-game text-xl text-slate-900 mb-3">🎮 Autres activités</h3>
-<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-<button type="button" onclick="openWorldActivity('learn')" class="tile-choice tile-sky"><span class="text-4xl">📚</span><strong class="font-game text-2xl mt-2">Learn</strong><span class="text-sm">Cours personnalisé</span></button>
-<button type="button" onclick="openWorldActivity('practice')" class="tile-choice tile-mint"><span class="text-4xl">✏️</span><strong class="font-game text-2xl mt-2">Practice</strong><span class="text-sm">Exercices adaptés</span></button>
-<button type="button" onclick="openWorldActivity('story')" class="tile-choice tile-peach"><span class="text-4xl">📖</span><strong class="font-game text-2xl mt-2">Short Stories</strong><span class="text-sm">Histoires et compréhension</span></button>
-<button type="button" onclick="openWorldActivity('speaking')" class="tile-choice tile-berry"><span class="text-4xl">🎤</span><strong class="font-game text-2xl mt-2">Speaking</strong><span class="text-sm">Parler avec Lumi</span></button>
-<button type="button" onclick="openWorldActivity('games')" class="tile-choice tile-sun sm:col-span-2"><span class="text-4xl">🎮</span><strong class="font-game text-2xl mt-2">Mini-games</strong><span class="text-sm">Défis du monde</span></button>
-</div><div id="hub-lumi-card" class="mt-5"></div></div></section>
+<div id="hub-activity-grid" class="activity-scene-grid" aria-label="Activités du monde"></div><div id="hub-lumi-card" class="mt-5"></div></div></section>
 <section id="view-lesson" class="hidden w-full max-w-3xl mx-auto">
             <div class="surface-card p-6 sm:p-8">
                 <div class="flex items-center justify-between gap-3 mb-4">
