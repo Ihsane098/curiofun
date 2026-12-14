@@ -97,8 +97,8 @@ const mapWorldsConfig = [
         btnClass: 'btn-emerald',
         targetView: 'view-world-hub',
         theme: 'forest',
-        topic: 'animaux et nature',
-        summary: 'Animaux & nature',
+        topic: 'Animaux • nature • magie',
+        summary: 'Rencontre les animaux !',
         imageUrl: 'https://images.unsplash.com/photo-1448375240586-882707db888b?auto=format&fit=crop&w=1400&q=85',
         imagePosition: 'center 52%'
     },
@@ -901,7 +901,7 @@ function renderWorldCards() {
         const completed = status === 'completed';
         const mastery = Math.max(0, Math.min(100, Number(serverWorld?.mastery || 0)));
         return '<article class="world-card rounded-3xl border-4 p-3 sm:p-4 shadow-xl text-center ' + (unlocked ? 'is-unlocked' : 'is-locked') + '">' +
-            '<div class="world-card__top"><span class="world-card__number">ÎLE ' + world.badge + '</span><span class="world-card__state">' + (completed ? '⭐' : unlocked ? '✨' : '🔒') + '</span></div>' +
+            '<div class="world-card__top"><span class="world-card__state">' + (completed ? '⭐' : unlocked ? '✨' : '🔒') + '</span></div>' +
             '<div class="world-illustration ' + (unlocked ? '' : 'world-illustration--locked') + '">' + worldIllustration(world.id) + (!unlocked ? '<span class="world-lock-overlay">🔒</span>' : '') + '</div>' +
             '<h3 class="font-game font-bold text-2xl mt-3">' + world.title + '</h3>' +
             '<p class="world-card__topic">' + world.topic + '</p>' +
@@ -947,8 +947,13 @@ function renderWorldHub(world) {
     const kicker = document.getElementById('hub-world-kicker');
     const progress = document.getElementById('hub-world-progress');
     if (title) title.textContent = world.icon + ' ' + world.title;
-    if (description) description.textContent = world.summary + ' Choisis ton activité !';
-    if (kicker) kicker.textContent = 'Monde ' + world.badge + ' • ' + world.topic;
+    if (world.id === 1) {
+        if (description) description.textContent = 'Des animaux, des surprises et des jeux t’attendent !';
+        if (kicker) kicker.textContent = '🌿 Bienvenue dans la forêt magique';
+    } else {
+        if (description) description.textContent = world.summary + ' • À toi de jouer !';
+        if (kicker) kicker.textContent = 'Monde ' + world.badge + ' • ' + world.topic;
+    }
     if (progress) progress.textContent = 'Chargement de ta progression…';
     const activityGrid = document.getElementById('hub-activity-grid');
     if (activityGrid) activityGrid.innerHTML = renderActivitySceneCards();
