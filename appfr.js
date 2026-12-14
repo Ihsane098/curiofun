@@ -573,10 +573,9 @@ function renderCharacterAvatars() {
         return `
             <button type="button"
                 onclick="setAvatar('${char.emoji}', '${char.name}', '${char.vibe.replace(/'/g, "\\'")}')"
-                aria-pressed="${isSelected}" class="btn-3d ${colors[idx % colors.length]} ${activeRing} p-3.5 flex flex-col items-center transition-all">
+                aria-label="Avatar ${idx + 1}" aria-pressed="${isSelected}" class="btn-3d ${colors[idx % colors.length]} ${activeRing} p-3.5 flex flex-col items-center transition-all">
                 <div class="character-portrait">${avatarImage(char.emoji, 'card')}</div>
-                <div class="text-base font-bold mt-2">${char.name}</div>
-                <div class="text-[11px] opacity-95 mt-0.5">${char.vibe}</div>
+                <span class="mt-2 text-xl font-black" aria-hidden="true">${isSelected ? '✓' : ' '}</span>
             </button>
         `;
     }).join('');
@@ -756,6 +755,21 @@ function movePlacementQuestion(step) {
     renderPlacementTest();
 }
 
+function renderPlacementResultPage(result) {
+    const container = document.getElementById('placement-result-summary');
+    if (!container) return;
+    const level = String(result?.level || appState.level || 'Starter');
+    const cefr = String(result?.cefr || appState.cefr || 'A1');
+    const feedback = String(result?.feedback || 'L’aventure peut commencer !');
+    container.innerHTML =
+        '<div class="mx-auto max-w-md rounded-3xl border-2 border-amber-200 bg-gradient-to-br from-amber-50 via-white to-sky-50 p-5 shadow-lg">' +
+            '<div class="text-sm font-black uppercase tracking-wide text-sky-700">Ton niveau</div>' +
+            '<div class="mt-2 font-game text-4xl font-bold text-slate-900">' + escapeHtml(level) + '</div>' +
+            '<div class="mt-1 inline-flex rounded-full bg-sky-100 px-4 py-1 text-lg font-black text-sky-800">' + escapeHtml(cefr) + '</div>' +
+            '<p class="mt-4 text-sm font-bold text-slate-600">' + escapeHtml(feedback) + '</p>' +
+        '</div>';
+}
+
 // Choisit le niveau et le monde de départ / déblocage à partir de l'analyse IA
 async function submitPlacementTest() {
     const submitButton = document.querySelector('#placement-test-box button[onclick="submitPlacementTest()"]');
@@ -788,11 +802,11 @@ async function submitPlacementTest() {
         authState.child = { ...(authState.child || {}), avatar: avatarRecord.image, has_taken_test: true };
         authState.hasTakenTest = true;
         saveAuthSession();
-        await loadExistingPlacementResult();
-        await refreshWorldsFromServer();
-        showBanner('Test terminé ! Bienvenue dans la Forêt Verte 🌲', '🎯');
-        // Après le test, afficher la carte illustrée : l'enfant choisit lui-même son monde.
-        switchView('view-map');
+        const savedResult = await loadExistingPlacementResult();
+        try { await refreshWorldsFromServer(); } catch (worldError) { /* Le résultat du test reste affichable. */ }
+        renderPlacementResultPage(savedResult || result);
+        showBanner('Test terminé ! Bravo ! 🎉', '🎯');
+        switchView('view-placement-result');
     } catch (error) {
         if (error.status === 409) {
             try {
@@ -806,8 +820,9 @@ async function submitPlacementTest() {
                     appState.currentPlacementResult = savedResult;
                     appState.level = savedResult.level || appState.level;
                     appState.cefr = savedResult.cefr || appState.cefr;
-                    await continueChildJourney({ child: authState.child, nextStep: saved.nextStep || 'learning' });
-                    showBanner('Ton test de niveau était déjà enregistré. Reprenons ton aventure !', '🎯');
+                    renderPlacementResultPage(savedResult);
+                    switchView('view-placement-result');
+                    showBanner('Ton résultat est prêt ! 🎉', '🎯');
                     return;
                 }
             } catch (readError) {
@@ -1560,9 +1575,18 @@ function setLumiMessage(message, mood = 'happy') {
     }
 }
 
-function switchView(id) {
+function switchView(id, options = {}) {
     if (id === 'view-parent-dashboard' && (!authState.isAuthenticated || authState.role !== 'parent')) { showBanner('Espace réservé au parent.', '🔐'); return; }
-    ['view-intro','view-avatar','view-placement','view-quiz','view-map','view-world-hub','view-story','view-oral','view-games','view-lesson','view-parent-dashboard'].forEach(view => {
+
+    // Chaque écran devient une étape de navigation : la flèche du navigateur
+    // revient à l'écran CurioFun précédent au lieu de quitter le site.
+    if (options.history !== false && window.history && window.history.state?.curiofunView !== id) {
+        const routeUrl = new URL(window.location.href);
+        routeUrl.hash = id.replace(/^view-/, '') || 'home';
+        window.history.pushState({ curiofunView: id }, '', routeUrl);
+    }
+
+    ['view-intro','view-avatar','view-placement','view-placement-result','view-quiz','view-map','view-world-hub','view-story','view-oral','view-games','view-lesson','view-parent-dashboard'].forEach(view => {
         document.getElementById(view)?.classList.add('hidden');
     });
     document.getElementById(id)?.classList.remove('hidden');
@@ -1794,6 +1818,15 @@ function initMiniMemoryGame() {
 }
 
 document.addEventListener('DOMContentLoaded', async function () {
+    // Garde une entrée CurioFun dans l'historique : Retour reste dans l'application.
+    const initialRouteUrl = new URL(window.location.href);
+    initialRouteUrl.hash = 'home';
+    window.history.replaceState({ curiofunView: 'view-intro' }, '', initialRouteUrl);
+    window.addEventListener('popstate', event => {
+        const previousView = event.state?.curiofunView || 'view-intro';
+        switchView(previousView, { history: false });
+    });
+
     loadAuthSession();
     selectUserRole(authState.isAuthenticated ? authState.role : 'child');
     renderCharacterAvatars();
