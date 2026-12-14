@@ -388,3 +388,116 @@ h1, h2, h3, h4, .font-game {
 .course-card__microcopy{margin:0 3px;color:#7c6aa7;font-size:11px;font-weight:900}
 @media(max-width:520px){.lumi-companion{right:7px;bottom:8px}.lumi-companion__button{width:76px;height:76px}.lumi-companion__bubble{font-size:11px;max-width:210px}.hub-lumi-guide .lumi-mascot{width:78px}}
 @media(prefers-reduced-motion:reduce){.lumi-companion__button svg,.lumi-companion__spark,.lesson-lumi-sticker .lumi-mascot{animation:none}.lumi-companion__bubble{animation:none}}
+
+
+/* Child-first visual polish — navigation and avatar picker */
+header.relative.z-20{
+  padding:clamp(12px,1.8vw,20px)!important;
+  gap:14px!important;
+  border-radius:28px!important;
+}
+header.relative.z-20 > div:last-child{
+  gap:9px!important;
+}
+header.relative.z-20 > div:last-child > button{
+  min-height:48px;
+  padding:11px 16px!important;
+  border-radius:17px!important;
+  border-width:2px!important;
+  font-family:'Fredoka',sans-serif!important;
+  font-size:14px!important;
+  font-weight:700!important;
+  letter-spacing:.01em;
+  box-shadow:0 4px 0 rgba(35,75,110,.09),0 7px 16px rgba(45,95,140,.08);
+  transition:transform .18s ease,box-shadow .18s ease,filter .18s ease;
+}
+header.relative.z-20 > div:last-child > button:hover{
+  transform:translateY(-3px);
+  filter:saturate(1.08);
+  box-shadow:0 6px 0 rgba(35,75,110,.08),0 12px 22px rgba(45,95,140,.13);
+}
+header.relative.z-20 > div:last-child > button:active{
+  transform:translateY(1px);
+  box-shadow:0 2px 0 rgba(35,75,110,.08);
+}
+#top-avatar-display{width:58px!important;height:58px!important;border-radius:19px!important}
+#view-avatar .surface-card{padding:clamp(20px,4vw,38px)!important}
+.avatar-screen-title{
+  display:inline-block;
+  padding:10px 22px;
+  border-radius:20px;
+  color:#344b88;
+  background:linear-gradient(110deg,#eff6ff,#f5f0ff);
+  box-shadow:inset 0 0 0 2px #dce7ff;
+}
+#avatar-characters-grid{
+  gap:clamp(12px,2vw,20px)!important;
+}
+#avatar-characters-grid > button{
+  position:relative;
+  min-height:clamp(150px,19vw,205px);
+  padding:clamp(12px,2vw,20px)!important;
+  border:3px solid rgba(255,255,255,.9)!important;
+  border-radius:25px!important;
+  box-shadow:0 7px 0 rgba(44,67,105,.13),0 12px 24px rgba(60,80,130,.12)!important;
+  overflow:hidden;
+  transition:transform .2s ease,box-shadow .2s ease,filter .2s ease!important;
+}
+#avatar-characters-grid > button:hover{
+  transform:translateY(-5px) scale(1.015)!important;
+  box-shadow:0 9px 0 rgba(44,67,105,.10),0 18px 28px rgba(60,80,130,.16)!important;
+}
+#avatar-characters-grid > button[aria-pressed="true"]{
+  outline:4px solid #8b7cf6;
+  outline-offset:2px;
+  filter:saturate(1.08);
+}
+#avatar-characters-grid .character-portrait{
+  height:clamp(105px,13vw,145px);
+}
+#avatar-characters-grid .character-image--card{
+  object-fit:contain;
+  filter:drop-shadow(0 8px 7px rgba(40,50,90,.15));
+}
+.avatar-choice-check{
+  position:absolute;
+  top:9px;
+  right:10px;
+  display:grid;
+  place-items:center;
+  width:29px;
+  height:29px;
+  border-radius:50%;
+  color:#fff;
+  background:#26a887;
+  font-size:17px;
+  font-weight:1000;
+  opacity:0;
+  transform:scale(.7);
+  transition:opacity .18s ease,transform .18s ease;
+}
+#avatar-characters-grid > button[aria-pressed="true"] .avatar-choice-check{
+  opacity:1;
+  transform:scale(1);
+}
+@media(max-width:760px){
+  header.relative.z-20{align-items:stretch}
+  header.relative.z-20 > div:last-child{
+    display:grid!important;
+    grid-template-columns:repeat(4,minmax(0,1fr));
+    width:100%;
+  }
+  header.relative.z-20 > div:last-child > button{
+    justify-content:center;
+    min-height:46px;
+    padding:9px 7px!important;
+    font-size:12px!important;
+  }
+}
+@media(max-width:420px){
+  header.relative.z-20 > div:last-child{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #avatar-characters-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(prefers-reduced-motion:reduce){
+  header.relative.z-20 > div:last-child > button,#avatar-characters-grid > button{transition:none!important}
+}
