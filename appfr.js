@@ -575,8 +575,7 @@ function renderCharacterAvatars() {
                 onclick="setAvatar('${char.emoji}', '${char.name}', '${char.vibe.replace(/'/g, "\\'")}')"
                 aria-pressed="${isSelected}" class="btn-3d ${colors[idx % colors.length]} ${activeRing} p-3.5 flex flex-col items-center transition-all">
                 <div class="character-portrait">${avatarImage(char.emoji, 'card')}</div>
-                <div class="text-base font-bold mt-2">${char.name}</div>
-                <div class="text-[11px] opacity-95 mt-0.5">${char.vibe}</div>
+                <span class="avatar-choice-check" aria-hidden="true">✓</span>
             </button>
         `;
     }).join('');
