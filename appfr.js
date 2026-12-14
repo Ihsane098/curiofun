@@ -573,10 +573,8 @@ function renderCharacterAvatars() {
         return `
             <button type="button"
                 onclick="setAvatar('${char.emoji}', '${char.name}', '${char.vibe.replace(/'/g, "\\'")}')"
-                aria-pressed="${isSelected}" class="btn-3d ${colors[idx % colors.length]} ${activeRing} p-3.5 flex flex-col items-center transition-all">
+                aria-label="Avatar ${idx + 1}" aria-pressed="${isSelected}" class="btn-3d ${colors[idx % colors.length]} ${activeRing} p-3.5 flex flex-col items-center transition-all">
                 <div class="character-portrait">${avatarImage(char.emoji, 'card')}</div>
-                <div class="text-base font-bold mt-2">${char.name}</div>
-                <div class="text-[11px] opacity-95 mt-0.5">${char.vibe}</div>
             </button>
         `;
     }).join('');
@@ -587,7 +585,7 @@ function setAvatar(emoji, name, vibe = '') {
     updateTopBar();
     renderCharacterAvatars();
     renderInteractiveAdventureMap();
-    showBanner('Avatar choisi ! ' + (name || ''), '🌟');
+    showBanner('Avatar choisi !', '✓');
 }
 
 function setPet(petText) {
@@ -791,8 +789,8 @@ async function submitPlacementTest() {
         await loadExistingPlacementResult();
         await refreshWorldsFromServer();
         showBanner('Test terminé ! Bienvenue dans la Forêt Verte 🌲', '🎯');
-        // Après le test, afficher la carte illustrée : l'enfant choisit lui-même son monde.
-        switchView('view-map');
+        // Garder le résultat visible jusqu'à l'action explicite de l'enfant.
+        switchView('view-placement');
     } catch (error) {
         if (error.status === 409) {
             try {
@@ -833,7 +831,12 @@ async function enterAdventureAfterPlacement() {
         return;
     }
     await refreshWorldsFromServer();
-    switchView('view-map');
+    const nextWorld = mapWorldsConfig.find(world => {
+        const status = (appState.worlds || []).find(item => item.id === world.key)?.status;
+        return status === 'unlocked' || status === 'in_progress';
+    });
+    if (nextWorld) await openWorld(nextWorld.id);
+    else switchView('view-map');
 }
 
 function worldIllustration(worldId) {
@@ -1472,14 +1475,21 @@ function showSavedLevel() {
 function renderSavedPlacementResult(result) {
     const container = document.getElementById('placement-test-box');
     if (!container || !result) return;
+    const instruction = document.getElementById('placement-instruction');
+    if (instruction) instruction.textContent = 'Ton aventure commence maintenant !';
     const weaknesses = Array.isArray(result.weaknesses) ? result.weaknesses.slice(0, 2) : [];
-    container.innerHTML = '<div class="placement-saved-card">' +
-        '<span>🌟 Ton niveau</span><strong>' + escapeHtml(result.level || appState.level || 'Starter') + '</strong>' +
-        '<small>' + escapeHtml(result.cefr || appState.cefr || 'A1') + '</small>' +
-        (result.score !== undefined ? '<p>' + escapeHtml(result.score) + ' / 11</p>' : '') +
-        (weaknesses.length ? '<p>À renforcer : ' + weaknesses.map(escapeHtml).join(' · ') + '</p>' : '<p>Bravo !</p>') +
-        '</div>';
+    const max = Number(result.maxScore) || 11;
+    container.innerHTML = '<div class="placement-celebration" role="status">' +
+        '<img src="./assets/Petit%20dragon%20pastel%20au%20pendentif%20%C3%A9toil%C3%A9.png" alt="Lumi te félicite">' +
+        '<div><h3>Bravo ! Test terminé !</h3><p>Tu as découvert ton niveau d’anglais.</p>' +
+        '<strong class="placement-level">' + escapeHtml(result.level || appState.level || 'Starter') + '</strong>' +
+        '<span class="placement-pill">' + escapeHtml(result.cefr || appState.cefr || 'A1') + '</span>' +
+        (result.score != null ? '<span class="placement-pill">' + escapeHtml(result.score) + ' / ' + max + '</span>' : '') +
+        (weaknesses.length ? '<p>À renforcer : ' + weaknesses.map(escapeHtml).join(' · ') + '</p>' : '') +
+        '<p>Lumi va t’accompagner dans tes prochains cours.</p></div>' +
+        '<button type="button" class="cta-primary" onclick="enterAdventureAfterPlacement()">Découvrir mes cours →</button></div>';
 }
+
 
 function lumiMascotSvg(mood = 'happy') {
     const eyes = mood === 'thinking'
@@ -1560,19 +1570,77 @@ function setLumiMessage(message, mood = 'happy') {
     }
 }
 
-function switchView(id) {
+// Navigation interne : les entrées ne contiennent ni JWT ni données de formulaire.
+const curioViews = new Set(['view-intro','view-avatar','view-placement','view-quiz','view-map','view-world-hub','view-story','view-oral','view-games','view-lesson','view-parent-dashboard']);
+let curioNavigationReady = false;
+let curioCurrentView = 'view-intro';
+function curioViewState(view) {
+    return { curioView: view, world: appState.activeWorldId, role: authState.isAuthenticated ? authState.role : null, account: authState.isAuthenticated ? authState.userId : null };
+}
+function curioRecordView(view, restore) {
+    curioCurrentView = view;
+    document.body.dataset.curioView = view;
+    const active = view === 'view-world-hub' || view === 'view-lesson' ? 'view-map' : view;
+    document.querySelectorAll('[data-nav-view]').forEach(button => {
+        if (button.dataset.navView === active) button.setAttribute('aria-current', 'page');
+        else button.removeAttribute('aria-current');
+    });
+    if (restore) return;
+    const state = curioViewState(view);
+    const url = new URL(location.href);
+    url.hash = view.replace('view-', '');
+    const previous = history.state;
+    const same = previous?.curioView === view && previous?.world === state.world && previous?.account === state.account && previous?.role === state.role;
+    try {
+        if (!curioNavigationReady || same) history.replaceState(state, '', url);
+        else history.pushState(state, '', url);
+    } catch (_) { /* La navigation reste utilisable si history est indisponible. */ }
+}
+function curioRestoreView(event) {
+    const state = event.state;
+    if (!state || !curioViews.has(state.curioView)) return switchView('view-intro', { restore: true });
+    let view = state.curioView;
+    const current = curioViewState(view);
+    if (view !== 'view-intro' && (!authState.isAuthenticated || current.account !== state.account || current.role !== state.role)) view = 'view-intro';
+    if (view === 'view-parent-dashboard' && authState.role !== 'parent') view = 'view-intro';
+    if (view !== 'view-intro' && view !== 'view-parent-dashboard' && authState.role !== 'child') view = 'view-intro';
+    if (['view-map','view-world-hub','view-story','view-oral','view-games','view-lesson','view-quiz'].includes(view) && !authState.hasTakenTest) view = 'view-avatar';
+    // Ne pas rouvrir un contenu d'un autre monde ni régénérer un contenu IA sur Retour.
+    if (['view-world-hub','view-story','view-oral','view-games','view-lesson','view-quiz'].includes(view) && state.world !== appState.activeWorldId) view = 'view-map';
+    if (['view-story','view-oral','view-games','view-lesson','view-quiz'].includes(view)) {
+        const world = mapWorldsConfig.find(item => item.id === appState.activeWorldId);
+        const permitted = (appState.worlds || []).some(item => item.id === world?.key && ['unlocked','in_progress','completed'].includes(item.status));
+        if (!permitted) view = 'view-map';
+        else if (view === 'view-oral') view = 'view-world-hub'; // le micro se réactive seulement via l'activité.
+    }
+    switchView(view, { restore: true });
+    if (view !== state.curioView) {
+        const url = new URL(location.href);
+        url.hash = view.replace('view-', '');
+        try { history.replaceState(curioViewState(view), '', url); } catch (_) {}
+    }
+}
+window.addEventListener('popstate', curioRestoreView);
+
+function switchView(id, navigation = {}) {
+    if (!curioViews.has(id)) return;
     if (id === 'view-parent-dashboard' && (!authState.isAuthenticated || authState.role !== 'parent')) { showBanner('Espace réservé au parent.', '🔐'); return; }
     ['view-intro','view-avatar','view-placement','view-quiz','view-map','view-world-hub','view-story','view-oral','view-games','view-lesson','view-parent-dashboard'].forEach(view => {
         document.getElementById(view)?.classList.add('hidden');
     });
     document.getElementById(id)?.classList.remove('hidden');
+    curioRecordView(id, navigation.restore === true);
     updateLumiCompanion(id);
+    window.scrollTo(0, 0);
     if (id === 'view-lesson') { const guide = document.querySelector('.lumi-lesson-guide__svg'); if (guide) guide.innerHTML = lumiMascotSvg('happy'); }
     if (id === 'view-avatar') { renderCharacterAvatars(); renderInteractiveAdventureMap(); }
     if (id === 'view-placement') {
         if (authState.hasTakenTest) {
-            loadExistingPlacementResult().then(result => renderSavedPlacementResult(result));
+            if (appState.currentPlacementResult?.level) renderSavedPlacementResult(appState.currentPlacementResult);
+            else loadExistingPlacementResult().then(result => renderSavedPlacementResult(result));
         } else if (!PLACEMENT_TEST_QUESTIONS.length) {
+            const instruction = document.getElementById('placement-instruction');
+            if (instruction) instruction.textContent = 'Une question à la fois.';
             loadPlacementQuestions();
         } else {
             renderPlacementTest();
@@ -1582,8 +1650,8 @@ function switchView(id) {
     if (id === 'view-oral') setLumiMessage('Je t’écoute. Prononce les mots doucement !', 'listen');
     if (id === 'view-games') setLumiMessage('Un défi surprise t’attend. Bonne chance !', 'celebrate');
     if (id === 'view-story') setLumiMessage('Écoutons cette histoire ensemble.', 'happy');
-    if (id === 'view-story') generateNewAIStory();
-    if (id === 'view-games') generateAIMiniGame();
+    if (id === 'view-story' && !navigation.restore) generateNewAIStory();
+    if (id === 'view-games' && !navigation.restore) generateAIMiniGame();
 }
 
 
@@ -1795,6 +1863,8 @@ function initMiniMemoryGame() {
 
 document.addEventListener('DOMContentLoaded', async function () {
     loadAuthSession();
+    curioRecordView('view-intro', false);
+    try {
     selectUserRole(authState.isAuthenticated ? authState.role : 'child');
     renderCharacterAvatars();
     renderInteractiveAdventureMap();
@@ -1805,4 +1875,5 @@ document.addEventListener('DOMContentLoaded', async function () {
     } else if (authState.isAuthenticated && authState.role === 'parent') {
         await openParentDashboard();
     }
+    } finally { curioNavigationReady = true; }
 });
