@@ -38,7 +38,7 @@ async function generateLesson(context) {
 
     for (let attempt = 0; attempt < 2; attempt++) {
       const raw = await ai.generateAIResponse(
-        instructions + correction, user
+        instructions + correction, user, null, 3000
       );
 
       try {

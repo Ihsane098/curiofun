@@ -181,7 +181,7 @@ async function guidedPractice(ctx) {
             attempt: ctx.attempt,
             transcript: ctx.transcript,
             helperLanguage: LANGUAGES[ctx.helperLanguage]
-        }));
+        }), null, 1500);
         const statuses = ["correct", "partially_correct", "incorrect", "off_topic", "unclear"];
         if (!raw || !statuses.includes(raw.answerStatus)) throw new Error("Évaluation sémantique invalide");
         const reply = safeOutput(raw.reply, 240, "reply");

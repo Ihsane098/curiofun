@@ -127,3 +127,32 @@ test("Pas de boucle infinie en cas d'erreurs JSON", async (t) => {
 
     assert.equal(calls(), 2);
 });
+test("Schema et plafond identiques apres retry", async t=>{
+    const original=globalThis.fetch;
+    const oldKey=process.env.API_KEY,oldModel=process.env.AI_MODEL;
+    process.env.API_KEY="fake-test-key";process.env.AI_MODEL="openai/gpt-oss-20b";
+    t.after(()=>{if(oldKey===undefined)delete process.env.API_KEY;else process.env.API_KEY=oldKey;
+        if(oldModel===undefined)delete process.env.AI_MODEL;else process.env.AI_MODEL=oldModel;});
+    const schema={type:"object",properties:{success:{type:"boolean"}},required:["success"],additionalProperties:false};
+    const requests=[];
+    t.mock.method(globalThis,"fetch",async(_,opts)=>{
+        requests.push(JSON.parse(opts.body));
+        return requests.length===1?failure(400,"json_validate_failed"):success();
+    });
+    await generateAIResponse("Test","Test",schema,4000);
+    assert.equal(requests.length,2);
+    assert.deepEqual(requests[0],requests[1]);
+    assert.equal(requests[0].max_completion_tokens,4000);
+    assert.equal(requests[0].response_format.json_schema.strict,true);
+    assert.deepEqual(requests[0].response_format.json_schema.schema,schema);
+});
+test("JSON tronque puis succes",async t=>{
+    const calls=mockGroq(t,[Response.json({choices:[{message:{content:'{"partial":'},finish_reason:"length"}]}),success()]);
+    assert.equal((await generateAIResponse("Test","Test")).success,true);
+    assert.equal(calls(),2);
+});
+test("429 sans Retry-After ne relance pas",async t=>{
+    const calls=mockGroq(t,[failure(429,"rate_limit_exceeded")]);
+    await assert.rejects(generateAIResponse("Test","Test"),{status:429});
+    assert.equal(calls(),1);
+});

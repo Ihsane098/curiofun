@@ -1,13 +1,13 @@
 const { generateExercises } = require("./services/exercise.service");
 
 const context = {
-    level: "Explorer",
+    level: "Adventurer",
     worldId: "prairie-soleil",
     schoolYear: 5,
     helperLanguage: "fr",
     objectives: [
         {
-            id: "comparatives-test",
+            id: "prairie-soleil-adventurer-g1-rev2",
             title: "Comparer deux animaux",
             category: "Grammar",
             description: "Use comparative adjectives to compare animals."
@@ -19,9 +19,9 @@ const context = {
 
 const lesson = {
     title: "Comparing Animals",
-    level: "Explorer",
+    level: "Adventurer",
     worldId: "prairie-soleil",
-    objectiveIds: ["comparatives-test"],
+    objectiveIds: ["prairie-soleil-adventurer-g1-rev2"],
     introduction: "Apprenons à comparer les animaux.",
     explanation: "Pour comparer deux animaux, on utilise un adjectif comparatif suivi de than.",
     vocabulary: [

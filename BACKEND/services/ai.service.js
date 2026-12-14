@@ -23,6 +23,9 @@ async function generateAIResponseOnce(
     schema = null,
     maxTokens = 1500
 ) {
+    if (!Number.isSafeInteger(maxTokens) || maxTokens < 1 || maxTokens > 4000) {
+        throw new Error('Plafond de tokens invalide');
+    }
     if (!process.env.API_KEY) {
         console.error("[Groq] API key is missing");
         throw new Error("Cle API manquante");
@@ -130,6 +133,9 @@ async function generateAIResponseOnce(
         )
     });
 
+    if (data.choices?.[0]?.finish_reason === 'length') {
+        throw Object.assign(new Error('Reponse IA tronquee'), { code: 'AI_TRUNCATED_RESPONSE' });
+    }
     const content = data.choices?.[0]?.message?.content;
 
     if (!content) {
@@ -137,7 +143,7 @@ async function generateAIResponseOnce(
             "[Groq] Provider returned empty content"
         );
 
-        throw new Error("Reponse IA vide");
+        throw Object.assign(new Error("Reponse IA vide"), { code: 'AI_INVALID_JSON' });
     }
 
     try {
@@ -148,7 +154,7 @@ async function generateAIResponseOnce(
             "[Groq] Provider returned invalid JSON"
         );
 
-        throw error;
+        throw Object.assign(new Error('JSON IA invalide'), { code: 'AI_INVALID_JSON' });
     }
 }
 
@@ -172,8 +178,9 @@ async function generateAIResponse(
 
         // Erreur de validation JSON
         if (
-            error.status === 400 &&
-            error.providerCode === "json_validate_failed"
+            (error.status === 400 &&
+            error.providerCode === "json_validate_failed") ||
+            ['AI_INVALID_JSON', 'AI_TRUNCATED_RESPONSE'].includes(error.code)
         ) {
             delay = 500;
 
@@ -184,7 +191,8 @@ async function generateAIResponse(
                 throw error;
             }
 
-            const seconds = Number(error.retryAfter);
+            const seconds = /^\d+(?:\.\d+)?$/.test(error.retryAfter.trim())
+                ? Number(error.retryAfter) : NaN;
 
             delay = Number.isFinite(seconds)
                 ? seconds * 1000

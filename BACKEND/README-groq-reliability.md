@@ -1,0 +1,7 @@
+# Groq reliability — review checklist
+
+- Keep GPT-OSS 20B, low reasoning, strict schemas for exercises and repair. Plafonds per request: 4000 exercises, 3000 lesson/story, 1500 placement/explanation/guided oral. These are provisional.
+- One provider retry on JSON failure or short Retry-After (<= 3 s); a longer 429 goes to existing fallback. One content-level repair may also occur. Do not interpret the token ceiling as a guaranteed cost.
+- Exercise answer positions are balanced after validation without changing option IDs or the answer key.
+- For the real Adventurer comparative objective, a deterministic grammar-format check rejects ambiguous options and answer leakage. Curated French comparative fallback is formative only (not mastery evidence); other contexts retain existing scope checks. This is not a general semantic correctness guarantee or a full fallback catalogue.
+- Before merge: npm ci; npm test; run node test-groq-exercises.js once with local credentials (never commit .env); test course/exercises in production-like app; verify actual usage and 429 behavior. Review quality for all worlds/levels and languages. Do not enable AI_ASSESSMENT_ENABLED as part of this change.

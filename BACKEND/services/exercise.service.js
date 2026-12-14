@@ -3,6 +3,7 @@ const ai = require('./ai.service');
 const { exercisesSchema, repairSchema } = require('./ai-schemas');
 const { validateContext, validateLesson, validateExercises, unavailable, promptContext, COMMON_PROMPT, LEVEL_GUIDE } = require('./ai-content-validation.service');
 const { fallbackExercises } = require('../data/fallback-exercises');
+const {validateExerciseQuality,balanceOptions,COMPARATIVE_ID}=require('./exercise-quality.service');
 
 function duplicateRepairPlan(raw, ctx, lesson) {
   let data = raw;
@@ -210,7 +211,10 @@ async function generateExercises(context, lesson, difficultyPlan) {
       ...(target ? { difficultyPlan: target } : {})
     });
 
-    const instructions = system +
+    const comparativeInstructions = checked.objectiveIds.includes(COMPARATIVE_ID)
+      ? ' For objective '+COMPARATIVE_ID+', use a sentence with ___ than and the base adjective in parentheses at the very end, e.g. A whale is ___ than a dolphin. (big). Use one correct comparative and two incorrect forms of the SAME adjective; never use two different adjectives. Explanations must not refer to option letters.'
+      : '';
+    const instructions = system + comparativeInstructions +
       (target
         ? ' Follow difficultyPlan for every question. easy=Easy, medium=Medium, hard=Hard. Difficulty is relative to the CEFR and objective.'
         : '') +
@@ -253,7 +257,7 @@ async function generateExercises(context, lesson, difficultyPlan) {
           'Check that both distractors are incorrect.',
           'Explain the answer in the helper language.',
           'Return only JSON: {questions:[{id,objectiveId,category,difficulty,question,options:[{id,label}],correctOptionId,explanation}]}'
-        ].join(' ');
+        ].join(' ') + comparativeInstructions;
 
         const repaired = await ai.generateAIResponse(
           repairPrompt,
@@ -264,7 +268,8 @@ async function generateExercises(context, lesson, difficultyPlan) {
             reservedQuestions: repairPlan.reservedQuestions,
             ...(target ? { difficultyPlan: target } : {})
           }),
-          repairSchema
+          repairSchema,
+          4000
         );
 
         raw = mergeRepairedQuestions(repairPlan, repaired);
@@ -272,12 +277,13 @@ async function generateExercises(context, lesson, difficultyPlan) {
         raw = await ai.generateAIResponse(
           instructions + correction,
           user,
-          exercisesSchema
+          exercisesSchema,
+          4000
         );
       }
 
       try {
-        const validated = validateExercises(raw, ctx, checked);
+        const validated = validateExerciseQuality(validateExercises(raw, ctx, checked));
 
         if (target && validated.questions.some(
           q => q.difficulty.toLowerCase() !== target[q.objectiveId]
@@ -289,7 +295,7 @@ async function generateExercises(context, lesson, difficultyPlan) {
         }
 
         return {
-          ...validated,
+          ...balanceOptions(validated),
           source: 'ai'
         };
       } catch (error) {
@@ -306,7 +312,7 @@ async function generateExercises(context, lesson, difficultyPlan) {
         }
 
         correction =
-          ' The previous exercise set failed validation.' +
+          ' The previous exercise set failed validation: ' + error.message + '.' +
           ' Regenerate all five questions.' +
           ' Check unique IDs, distinct options,' +
           ' correct answers, objective IDs and field lengths.';
@@ -325,7 +331,7 @@ async function generateExercises(context, lesson, difficultyPlan) {
     }
   } catch {
     const fallback = fallbackExercises(ctx, checked);
-    if (fallback) return { ...validateExercises(fallback, ctx, checked), source: 'fallback' };
+    if (fallback) return { ...balanceOptions(validateExerciseQuality(validateExercises(fallback, ctx, checked))), source: 'fallback', ...(fallback.formativeOnly ? {formativeOnly:true} : {}) };
     return unavailable();
   }
 }

@@ -1,7 +1,10 @@
 'use strict';
 // Contenu editorial cible : Explorer, monde 1, present simple, assistance FR.
 // Aucun fallback generique qui invente un objectif ou change le niveau.
+const {comparativeLesson}=require('./fallback-comparatives');
 function fallbackLesson(ctx) {
+  const comparative=comparativeLesson(ctx);
+  if(comparative)return comparative;
   if(ctx.worldId!=='prairie-soleil'||ctx.level!=='Explorer'||ctx.helperLanguage!=='fr'||
     !['animals and nature','forest and animals','animaux et nature'].includes(ctx.topic.toLowerCase())) return null;
   const o=ctx.objectives.find(o=>o.category==='Grammar' && (

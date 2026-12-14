@@ -138,7 +138,7 @@ test('Retry cible : deux questions corrigees et trois conservees', async t => {
 
   assert.equal(out.source, 'ai');
   assert.equal(calls, 2);
-  assert.deepEqual(out.questions, expected.questions);
+  assert.deepEqual(out.questions.map(q=>({...q,options:[...q.options].sort((a,b)=>a.id.localeCompare(b.id))})), expected.questions);
 });
 
 
@@ -186,7 +186,7 @@ test('Retry cible : enonces dupliques', async t => {
 
   assert.equal(out.source, 'ai');
   assert.equal(calls, 2);
-  assert.deepEqual(out.questions, expected.questions);
+  assert.deepEqual(out.questions.map(q=>({...q,options:[...q.options].sort((a,b)=>a.id.localeCompare(b.id))})), expected.questions);
 });
 
 test('Retry cible : doublon persistant refuse', async t => {
