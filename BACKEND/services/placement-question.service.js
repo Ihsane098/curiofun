@@ -4,9 +4,8 @@ const { randomInt } = require("node:crypto");
 const questionBank = require("../data/level-test.questions");
 
 const QUESTION_QUOTAS = Object.freeze({
-    Vocabulary: 4,
-    Grammar: 4,
-    Reading: 3
+    Vocabulary: 5,
+    Grammar: 6
 });
 const TEST_QUESTION_COUNT = Object.values(QUESTION_QUOTAS)
     .reduce((total, count) => total + count, 0);

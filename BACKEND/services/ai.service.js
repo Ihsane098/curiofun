@@ -21,7 +21,8 @@ async function generateAIResponseOnce(
     systemPrompt,
     userPrompt,
     schema = null,
-    maxTokens = 1500
+    maxTokens = 1500,
+    jsonMode = true
 ) {
     if (!Number.isSafeInteger(maxTokens) || maxTokens < 1 || maxTokens > 4000) {
         throw new Error('Plafond de tokens invalide');
@@ -76,9 +77,9 @@ async function generateAIResponseOnce(
                             schema: schema
                         }
                     }
-                    : {
+                    : jsonMode ? {
                         type: "json_object"
-                    }
+                    } : undefined
             }),
 
             signal: AbortSignal.timeout(30000)
@@ -222,7 +223,8 @@ async function generateAIResponse(
             systemPrompt,
             userPrompt,
             schema,
-            maxTokens
+            maxTokens,
+            !(error.status === 400 && error.providerCode === "json_validate_failed" && !schema)
         );
     }
 }

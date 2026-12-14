@@ -282,22 +282,10 @@ body[data-world="chateau-nuages"] #view-story .story-scene{background:linear-gra
 
         <!-- Test de niveau IA avant l'entrée dans les mondes -->
         <section id="view-placement" class="hidden w-full max-w-3xl mx-auto">
-            <div class="surface-card p-6 sm:p-8 text-center">
-                <div class="inline-block bg-sky-100 text-sky-800 border border-sky-300 font-extrabold text-xs sm:text-sm px-4 py-1 rounded-full mb-3">
-                    🎯 Étape 2 • Évaluation IA avant les Mondes
-                </div>
-                <h2 class="text-3xl sm:text-4xl font-game font-bold text-slate-900 mb-1">
-                    Quel est ton niveau d'anglais ?
-                </h2>
-                <p class="text-slate-600 text-sm sm:text-base font-bold mb-5">
-                    L'IA analyse tes réponses pour choisir ton point de départ et renforcer tes points faibles.
-                </p>
-
+            <div class="surface-card p-4 sm:p-6 text-center">
+                <h2 class="font-game text-2xl sm:text-3xl font-bold text-slate-900 mb-1">Ton niveau d’anglais ⭐</h2>
+                <p class="text-slate-500 text-sm mb-4">Une question à la fois.</p>
                 <div id="placement-test-box"></div>
-
-                <button type="button" onclick="enterAdventureAfterPlacement()" class="w-full cta-primary font-game font-bold py-4 rounded-2xl text-xl">
-                    🗺️ Entrer dans l'Aventure selon mon Niveau ➡️
-                </button>
             </div>
         </section>
 
@@ -326,16 +314,12 @@ body[data-world="chateau-nuages"] #view-story .story-scene{background:linear-gra
         <!-- Carte des 4 Mondes -->
         <section id="view-map" class="hidden w-full max-w-5xl mx-auto">
             <div class="surface-card p-6 sm:p-8">
-                <div class="flex flex-wrap items-center justify-between gap-3 mb-6">
+                <div class="flex items-center justify-between gap-3 mb-4">
                     <div>
-                        <h2 class="text-3xl sm:text-4xl font-game font-bold text-slate-900">🗺️ Les 4 Mondes</h2>
-                        <p id="map-level-banner" class="text-sm font-bold text-sky-800 mt-1">
-                            Niveau : Débutant • Monde assigné : 🌲 Forêt Verte
-                        </p>
+                        <h2 class="text-2xl sm:text-3xl font-game font-bold text-slate-900">🌍 Choisis un monde</h2>
+                        <p id="map-level-banner" class="text-xs font-bold text-sky-800 mt-1">Niveau Starter</p>
                     </div>
-                    <div class="flex items-center gap-2">
-                        <span class="tile-sun border-2 px-4 py-2.5 rounded-2xl font-bold text-sm">🔥 Série : <span id="top-streak-map">0</span></span>
-                    </div>
+                    <span class="tile-sun border-2 px-3 py-2 rounded-2xl font-bold text-sm">🔥 <span id="top-streak-map">0</span></span>
                 </div>
 
                 <div id="world-cards-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5"></div>
@@ -343,26 +327,22 @@ body[data-world="chateau-nuages"] #view-story .story-scene{background:linear-gra
         </section>
 
         <section id="view-world-hub" class="hidden w-full max-w-5xl mx-auto">
-<div class="surface-card p-6 sm:p-8">
-<div class="flex flex-wrap items-center justify-between gap-3 mb-5"><div><p id="hub-world-kicker" class="text-sm font-extrabold uppercase tracking-wide text-sky-700">Ton aventure continue</p><h2 id="hub-world-title" class="font-game text-3xl sm:text-4xl text-slate-900">Bienvenue dans ton monde !</h2><p id="hub-world-description" class="text-slate-600 mt-1">Choisis ton activité.</p></div><button type="button" onclick="switchView('view-map')" class="tile-sky px-4 py-2 rounded-xl font-bold">← Carte des mondes</button></div>
-<div id="hub-world-visual" class="world-hub-visual mb-5 overflow-hidden rounded-3xl border-4 border-white shadow-xl" role="img" aria-label="Illustration du monde sélectionné"></div>
-<div id="hub-world-progress" class="mb-5"></div>
-<div class="mb-5"><div class="flex flex-wrap items-end justify-between gap-2 mb-3"><div><h3 class="font-game text-2xl text-slate-900">🧭 Les missions de ce monde</h3><p class="text-sm text-slate-600">Choisis une mission pour apprendre avec Lumi.</p></div><span class="text-xs font-bold text-sky-700">Chaque mission a sa propre progression</span></div><div id="hub-courses-grid" class="course-grid"></div></div>
-<h3 class="font-game text-xl text-slate-900 mb-3">🎮 Autres activités</h3>
-<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-<button type="button" onclick="openWorldActivity('learn')" class="tile-choice tile-sky"><span class="text-4xl">📚</span><strong class="font-game text-2xl mt-2">Learn</strong><span class="text-sm">Cours personnalisé</span></button>
-<button type="button" onclick="openWorldActivity('practice')" class="tile-choice tile-mint"><span class="text-4xl">✏️</span><strong class="font-game text-2xl mt-2">Practice</strong><span class="text-sm">Exercices adaptés</span></button>
-<button type="button" onclick="openWorldActivity('story')" class="tile-choice tile-peach"><span class="text-4xl">📖</span><strong class="font-game text-2xl mt-2">Short Stories</strong><span class="text-sm">Histoires et compréhension</span></button>
-<button type="button" onclick="openWorldActivity('speaking')" class="tile-choice tile-berry"><span class="text-4xl">🎤</span><strong class="font-game text-2xl mt-2">Speaking</strong><span class="text-sm">Parler avec Lumi</span></button>
-<button type="button" onclick="openWorldActivity('games')" class="tile-choice tile-sun sm:col-span-2"><span class="text-4xl">🎮</span><strong class="font-game text-2xl mt-2">Mini-games</strong><span class="text-sm">Défis du monde</span></button>
-</div><div id="hub-lumi-card" class="mt-5"></div></div></section>
+<div class="surface-card p-4 sm:p-6">
+<div class="flex items-center justify-between gap-3 mb-4">
+<div><p id="hub-world-kicker" class="text-xs font-extrabold uppercase tracking-wide text-sky-700">Monde 1</p><h2 id="hub-world-title" class="font-game text-2xl sm:text-3xl text-slate-900">Forêt Verte</h2><p id="hub-world-description" class="text-slate-600 text-sm mt-1">Choisis ta mission !</p></div>
+<button type="button" onclick="switchView('view-map')" class="tile-sky px-3 py-2 rounded-xl font-bold">← Mondes</button></div>
+<div id="hub-world-visual" class="world-hub-visual mb-4 overflow-hidden rounded-3xl border-4 border-white shadow-xl" role="img" aria-label="Paysage du monde"></div>
+<div id="hub-world-progress" class="mb-4"></div>
+<div class="mb-4"><h3 class="font-game text-xl text-slate-900 mb-3">🧭 Missions</h3><div id="hub-courses-grid" class="course-grid"></div></div>
+<h3 class="font-game text-lg text-slate-900 mb-3">🎮 Jeux</h3>
+<div id="hub-activity-grid" class="activity-scene-grid" aria-label="Activités du monde"></div><div id="hub-lumi-card" class="mt-5"></div></div></section>
 <section id="view-lesson" class="hidden w-full max-w-3xl mx-auto">
             <div class="surface-card p-6 sm:p-8">
                 <div class="flex items-center justify-between gap-3 mb-4">
                     <span class="bg-sky-100 text-sky-800 border border-sky-300 font-extrabold text-sm px-4 py-1 rounded-full">📚 Mission de Lumi</span><strong id="lesson-course-title" class="font-game text-lg text-slate-800 ml-2">Ta mission</strong>
                     <button type="button" onclick="returnToCurrentWorldHub()" class="tile-sky px-4 py-2 rounded-xl font-bold">← Missions du monde</button>
                 </div>
-                <div class="lumi-lesson-guide"><img src="./assets/Petit%20dragon%20pastel%20au%20pendentif%20%C3%A9toil%C3%A9.png" alt="Lumi, ton assistant IA" class="lumi-lesson-guide__image"><div><strong class="font-game text-lg">Lumi est avec toi !</strong><p class="text-sm">Je vais t’expliquer la leçon pas à pas. N’hésite pas à me poser tes questions !</p></div></div><div id="lesson-content" class="min-h-48">Lumi prépare ton cours personnalisé…</div>
+                <div class="lumi-lesson-guide"><div class="lumi-lesson-guide__image lumi-lesson-guide__svg" aria-hidden="true"></div><div><strong class="font-game text-lg">Lumi est avec toi !</strong><p class="text-sm">On avance pas à pas !</p></div></div><div id="lesson-content" class="min-h-48">Lumi prépare ton cours personnalisé…</div>
             </div>
         </section>
         <!-- Histoire interactive (sans boutons Happy/Sleepy hors contexte) -->

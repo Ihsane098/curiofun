@@ -64,7 +64,7 @@ function fixture({ completed = false, aiFailure = false, hold = null } = {}) {
     };
 }
 
-test("correction serveur, scores 4/4/3 et refus du second test", async () => {
+test("correction serveur, scores 5/6 et refus du second test", async () => {
     const f = fixture();
     const res = f.response();
     await f.controller.evaluateLevelTest(f.req, res);
@@ -73,9 +73,8 @@ test("correction serveur, scores 4/4/3 et refus du second test", async () => {
     assert.equal(res.body.maxScore, TEST_QUESTION_COUNT);
     assert.equal(f.saved().parentId, 7);
     assert.deepEqual(res.body.skillResults, {
-        Vocabulary: { correct: 4, total: 4 },
-        Grammar: { correct: 4, total: 4 },
-        Reading: { correct: 3, total: 3 }
+        Vocabulary: { correct: 5, total: 5 },
+        Grammar: { correct: 6, total: 6 }
     });
     assert.deepEqual(f.saved().skillResults, res.body.skillResults);
     const retry = f.response();
@@ -170,7 +169,7 @@ test("les scores fournis par le client ne changent pas la correction", async () 
     await f.controller.evaluateLevelTest(f.req, res);
     assert.equal(res.code, 200);
     assert.equal(res.body.score, TEST_QUESTION_COUNT - 1);
-    assert.equal(res.body.skillResults.Vocabulary.correct, 3);
-    assert.equal(f.saved().skillResults.Vocabulary.correct, 3);
+    assert.equal(res.body.skillResults.Vocabulary.correct, 4);
+    assert.equal(f.saved().skillResults.Vocabulary.correct, 4);
     assert.equal(f.calls(), 1);
 });

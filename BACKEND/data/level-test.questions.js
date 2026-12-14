@@ -127,7 +127,72 @@ const questions = [
         id: "p24", category: "Reading", difficulty: "Advanced",
         question: "A fox looked for food near a farm. It found no food, so it went back to the forest before sunset. Where did the fox go?",
         options: ["To the river", "To the forest", "To the school", "To the station"], correctAnswer: "To the forest"
+    },
+
+    // VOCABULARY — mots courts et concrets
+    {
+        id: "p25", category: "Vocabulary", difficulty: "Easy",
+        question: "Choose the fruit.",
+        options: ["Apple", "Bird", "Chair", "Window"], correctAnswer: "Apple"
+    },
+    {
+        id: "p26", category: "Vocabulary", difficulty: "Easy",
+        question: "Choose the animal.",
+        options: ["Tiger", "Table", "School", "Cloud"], correctAnswer: "Tiger"
+    },
+    {
+        id: "p27", category: "Vocabulary", difficulty: "Medium",
+        question: "Opposite of fast?",
+        options: ["Slow", "Strong", "Tall", "Clean"], correctAnswer: "Slow"
+    },
+    {
+        id: "p28", category: "Vocabulary", difficulty: "Medium",
+        question: "What does tiny mean?",
+        options: ["Very small", "Very loud", "Very late", "Very cold"], correctAnswer: "Very small"
+    },
+    {
+        id: "p29", category: "Vocabulary", difficulty: "Advanced",
+        question: "Which word means begin?",
+        options: ["Start", "Finish", "Forget", "Carry"], correctAnswer: "Start"
+    },
+    {
+        id: "p30", category: "Vocabulary", difficulty: "Advanced",
+        question: "Which word means quiet?",
+        options: ["Silent", "Noisy", "Busy", "Early"], correctAnswer: "Silent"
+    },
+
+    // GRAMMAR — conjugaison et formes verbales
+    {
+        id: "p31", category: "Grammar", difficulty: "Easy",
+        question: "She ___ happy.",
+        options: ["is", "am", "are", "be"], correctAnswer: "is"
+    },
+    {
+        id: "p32", category: "Grammar", difficulty: "Easy",
+        question: "They ___ football.",
+        options: ["play", "plays", "playing", "played"], correctAnswer: "play"
+    },
+    {
+        id: "p33", category: "Grammar", difficulty: "Medium",
+        question: "I ___ reading now.",
+        options: ["am", "is", "are", "be"], correctAnswer: "am"
+    },
+    {
+        id: "p34", category: "Grammar", difficulty: "Medium",
+        question: "We ___ at home yesterday.",
+        options: ["were", "was", "are", "be"], correctAnswer: "were"
+    },
+    {
+        id: "p35", category: "Grammar", difficulty: "Advanced",
+        question: "He ___ his homework every day.",
+        options: ["does", "do", "did", "doing"], correctAnswer: "does"
+    },
+    {
+        id: "p36", category: "Grammar", difficulty: "Advanced",
+        question: "They ___ the museum last week.",
+        options: ["visited", "visit", "visits", "visiting"], correctAnswer: "visited"
     }
+
 ];
 
 module.exports = questions;

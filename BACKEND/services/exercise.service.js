@@ -329,7 +329,8 @@ async function generateExercises(context, lesson, difficultyPlan) {
         }
       }
     }
-  } catch {
+  } catch (error) {
+    console.error("[Exercises] Generation failed:", error?.status || error?.code || error?.name || "unknown_error");
     const fallback = fallbackExercises(ctx, checked);
     if (fallback) return { ...balanceOptions(validateExerciseQuality(validateExercises(fallback, ctx, checked))), source: 'fallback', ...(fallback.formativeOnly ? {formativeOnly:true} : {}) };
     return unavailable();
