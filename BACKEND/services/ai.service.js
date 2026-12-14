@@ -1,47 +1,32 @@
+
+"use strict";
+
 require("dotenv").config();
 
-const API_URL = "https://api.groq.com/openai/v1/chat/completions";
+const API_URL =
+    "https://api.groq.com/openai/v1/chat/completions";
 
+// Recuperation securisee du code d'erreur Groq
 function safeProviderCode(payload) {
     const code = payload?.error?.code || payload?.error?.type;
-    return typeof code === "string" && /^[a-zA-Z0-9_.-]{1,80}$/.test(code)
+
+    return typeof code === "string" &&
+        /^[a-zA-Z0-9_.-]{1,80}$/.test(code)
         ? code
         : "provider_error";
 }
 
-async function readProviderError(response) {
-    try {
-        return safeProviderCode(await response.json());
-    } catch {
-        return "provider_error";
+// Envoi d'une requete unique a Groq
+async function generateAIResponseOnce(
+    systemPrompt,
+    userPrompt,
+    schema = null,
+    maxTokens = 1500,
+    jsonMode = true
+) {
+    if (!Number.isSafeInteger(maxTokens) || maxTokens < 1 || maxTokens > 4000) {
+        throw new Error('Plafond de tokens invalide');
     }
-}
-
-async function sendCompletion(systemPrompt, userPrompt, jsonMode = true) {
-    const body = {
-        model: process.env.AI_MODEL,
-        messages: [
-            { role: "system", content: systemPrompt },
-            { role: "user", content: userPrompt }
-        ],
-        temperature: 0.2,
-        max_completion_tokens: 2400
-    };
-
-    if (jsonMode) body.response_format = { type: "json_object" };
-
-    return fetch(API_URL, {
-        method: "POST",
-        headers: {
-            "Authorization": "Bearer " + process.env.API_KEY,
-            "Content-Type": "application/json"
-        },
-        body: JSON.stringify(body),
-        signal: AbortSignal.timeout(30000)
-    });
-}
-
-async function generateAIResponse(systemPrompt, userPrompt) {
     if (!process.env.API_KEY) {
         console.error("[Groq] API key is missing");
         throw new Error("Cle API manquante");
@@ -53,58 +38,197 @@ async function generateAIResponse(systemPrompt, userPrompt) {
     }
 
     let response;
+
     try {
-        response = await sendCompletion(systemPrompt, userPrompt, true);
+        response = await fetch(API_URL, {
+            method: "POST",
+
+            headers: {
+                "Authorization": `Bearer ${process.env.API_KEY}`,
+                "Content-Type": "application/json"
+            },
+
+            body: JSON.stringify({
+                model: process.env.AI_MODEL,
+
+                messages: [
+                    {
+                        role: "system",
+                        content: systemPrompt
+                    },
+                    {
+                        role: "user",
+                        content: userPrompt
+                    }
+                ],
+
+                temperature: 0.2,
+
+                reasoning_effort: "low",
+
+                max_completion_tokens: maxTokens,
+
+                response_format: schema
+                    ? {
+                        type: "json_schema",
+                        json_schema: {
+                            name: "curiofun_content",
+                            strict: true,
+                            schema: schema
+                        }
+                    }
+                    : jsonMode ? {
+                        type: "json_object"
+                    } : undefined
+            }),
+
+            signal: AbortSignal.timeout(30000)
+        });
+
     } catch (error) {
-        console.error("[Groq] Request failed:", error?.name || "NetworkError");
+        console.error(
+            "[Groq] Request failed:",
+            error?.name || "NetworkError"
+        );
+
         throw error;
     }
 
+    // Gestion des erreurs HTTP
     if (!response.ok) {
-        const providerCode = await readProviderError(response);
+        let providerCode = "provider_error";
 
-        // Retry once without JSON mode if the provider rejects JSON-mode validation.
-        // CurioFun prompts already demand JSON and the app validates every response itself.
-        if (response.status === 400 && providerCode === "json_validate_failed") {
-            console.warn("[Groq] JSON-mode validation failed; retrying without response_format");
-            try {
-                response = await sendCompletion(systemPrompt, userPrompt, false);
-            } catch (error) {
-                console.error("[Groq] JSON fallback request failed:", error?.name || "NetworkError");
-                throw error;
-            }
-        } else {
-            console.error("[Groq] HTTP " + response.status + " (" + providerCode + ")");
-            const error = new Error("Erreur API Groq : " + response.status);
-            error.status = response.status;
-            error.providerCode = providerCode;
-            throw error;
+        try {
+            providerCode = safeProviderCode(
+                await response.json()
+            );
+        } catch {
+            // Le statut HTTP reste disponible.
         }
-    }
 
-    if (!response.ok) {
-        const providerCode = await readProviderError(response);
-        console.error("[Groq] HTTP " + response.status + " after JSON fallback (" + providerCode + ")");
-        const error = new Error("Erreur API Groq : " + response.status);
+        console.error(
+            `[Groq] HTTP ${response.status} (${providerCode})`
+        );
+
+        const error = new Error(
+            `Erreur API Groq : ${response.status}`
+        );
+
         error.status = response.status;
         error.providerCode = providerCode;
+        error.retryAfter = response.headers.get("retry-after");
+
         throw error;
     }
 
     const data = await response.json();
+
+    // Suivi de la consommation des tokens
+    console.log("[Groq] Usage:", {
+        input_tokens: data.usage?.prompt_tokens,
+        output_tokens: data.usage?.completion_tokens,
+        total_tokens: data.usage?.total_tokens,
+        finish_reason: data.choices?.[0]?.finish_reason,
+        remaining_tokens: response.headers.get(
+            "x-ratelimit-remaining-tokens"
+        )
+    });
+
+    if (data.choices?.[0]?.finish_reason === 'length') {
+        throw Object.assign(new Error('Reponse IA tronquee'), { code: 'AI_TRUNCATED_RESPONSE' });
+    }
     const content = data.choices?.[0]?.message?.content;
 
     if (!content) {
-        console.error("[Groq] Provider returned empty content");
-        throw new Error("Reponse IA vide");
+        console.error(
+            "[Groq] Provider returned empty content"
+        );
+
+        throw Object.assign(new Error("Reponse IA vide"), { code: 'AI_INVALID_JSON' });
     }
 
     try {
         return JSON.parse(content);
+
     } catch (error) {
-        console.error("[Groq] Provider returned invalid JSON");
-        throw error;
+        console.error(
+            "[Groq] Provider returned invalid JSON"
+        );
+
+        throw Object.assign(new Error('JSON IA invalide'), { code: 'AI_INVALID_JSON' });
     }
 }
 
-module.exports = { generateAIResponse };
+// Gestion des nouvelles tentatives automatiques
+async function generateAIResponse(
+    systemPrompt,
+    userPrompt,
+    schema = null,
+    maxTokens = 1500
+) {
+    try {
+        return await generateAIResponseOnce(
+            systemPrompt,
+            userPrompt,
+            schema,
+            maxTokens
+        );
+
+    } catch (error) {
+        let delay = 0;
+
+        // Erreur de validation JSON
+        if (
+            (error.status === 400 &&
+            error.providerCode === "json_validate_failed") ||
+            ['AI_INVALID_JSON', 'AI_TRUNCATED_RESPONSE'].includes(error.code)
+        ) {
+            delay = 500;
+
+        // Limitation temporaire de Groq
+        } else if (error.status === 429) {
+
+            if (!error.retryAfter) {
+                throw error;
+            }
+
+            const seconds = /^\d+(?:\.\d+)?$/.test(error.retryAfter.trim())
+                ? Number(error.retryAfter) : NaN;
+
+            delay = Number.isFinite(seconds)
+                ? seconds * 1000
+                : Date.parse(error.retryAfter) - Date.now();
+
+            if (!Number.isFinite(delay) || delay > 3000) {
+                throw error;
+            }
+
+            delay = Math.max(500, delay);
+
+        } else {
+            throw error;
+        }
+
+        console.warn("[Groq] Retry:", {
+            status: error.status,
+            delay_ms: delay
+        });
+
+        await new Promise(
+            resolve => setTimeout(resolve, delay)
+        );
+
+        // Une seule nouvelle tentative
+        return generateAIResponseOnce(
+            systemPrompt,
+            userPrompt,
+            schema,
+            maxTokens,
+            !(error.status === 400 && error.providerCode === "json_validate_failed" && !schema)
+        );
+    }
+}
+
+module.exports = {
+    generateAIResponse
+};

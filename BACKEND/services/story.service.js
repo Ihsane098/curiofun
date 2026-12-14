@@ -369,7 +369,7 @@ async function generateStory(input, recommendedDifficulty) {
   });
 
   try {
-    const generated = await generateAIResponse(systemPrompt, userPrompt);
+    const generated = await generateAIResponse(systemPrompt, userPrompt, null, 3000);
     return validateStoryOutput(generated, context);
   } catch (error) {
     // Aucun texte reçu de l'enfant ni secret n'est ajouté au journal.

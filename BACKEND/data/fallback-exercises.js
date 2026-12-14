@@ -1,7 +1,10 @@
 'use strict';
 const {isDeepStrictEqual}=require('node:util');
 const {fallbackLesson}=require('./fallback-lessons');
+const {comparativeExercises}=require('./fallback-comparatives');
 function fallbackExercises(ctx,lesson) {
+  const comparative=comparativeExercises(ctx,lesson);
+  if(comparative)return comparative;
   const expected=fallbackLesson(ctx);
   // Ne jamais proposer ce QCM pour un cours IA different.
   if(!expected||!isDeepStrictEqual(expected,lesson)) return null;

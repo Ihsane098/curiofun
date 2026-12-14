@@ -1,9 +1,14 @@
 'use strict';
-const ai=require('./ai.service');
-const {validateContext,validateLesson,validateExercises,unavailable,promptContext,COMMON_PROMPT,LEVEL_GUIDE}=require('./ai-content-validation.service');
-const {fallbackExercises}=require('../data/fallback-exercises');
+const ai = require('./ai.service');
+const { exercisesSchema, repairSchema, withDifficulty } = require('./ai-schemas');
+const { validateContext, validateLesson, validateExercises, unavailable, promptContext, COMMON_PROMPT, LEVEL_GUIDE } = require('./ai-content-validation.service');
+const { fallbackExercises } = require('../data/fallback-exercises');
+const {validateExerciseQuality,balanceOptions,COMPARATIVE_ID}=require('./exercise-quality.service');
+const {COMPARATIVE_STEMS,trustedComparativeContent}=require('../data/comparative-content');
 
-function duplicateRepairPlan(raw, ctx, lesson) {
+const difficultyLabel = value => value.charAt(0).toUpperCase() + value.slice(1);
+
+function duplicateRepairPlan(raw, ctx, lesson, difficultyPlan) {
   let data = raw;
 
   if (typeof raw === 'string') {
@@ -16,7 +21,7 @@ function duplicateRepairPlan(raw, ctx, lesson) {
   }
 
   if (!data || !Array.isArray(data.questions) ||
-      data.questions.length !== 5) {
+    data.questions.length !== 5) {
     return null;
   }
 
@@ -25,8 +30,8 @@ function duplicateRepairPlan(raw, ctx, lesson) {
 
   for (const q of data.questions) {
     if (!q || typeof q.id !== 'string' ||
-        !/^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/.test(q.id) ||
-        ids.has(q.id)) {
+      !/^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/.test(q.id) ||
+      ids.has(q.id)) {
       return null;
     }
 
@@ -37,31 +42,36 @@ function duplicateRepairPlan(raw, ctx, lesson) {
     );
 
     if (!objective ||
-        !lesson.objectiveIds.includes(q.objectiveId) ||
-        q.category !== objective.category ||
-        !['Easy','Medium','Hard'].includes(q.difficulty)) {
+      !lesson.objectiveIds.includes(q.objectiveId) ||
+      q.category !== objective.category ||
+      !['Easy', 'Medium', 'Hard'].includes(q.difficulty)) {
       return null;
     }
 
     if (!Array.isArray(q.options) ||
-        q.options.length !== 3 ||
-        q.options.some(o => !o || typeof o.label !== 'string')) {
+      q.options.length !== 3 ||
+      q.options.some(o => !o || typeof o.label !== 'string')) {
       return null;
     }
 
     const labels = q.options.map(o =>
       o.label.normalize('NFKC')
         .toLowerCase()
-        .replace(/\s+/gu,' ')
+        .replace(/\s+/gu, ' ')
         .trim()
     );
 
-    if (new Set(labels).size !== 3) {
+    const expectedDifficulty = difficultyPlan
+      ? difficultyLabel(difficultyPlan[q.objectiveId])
+      : q.difficulty;
+    // Structural validation may fail on duplicate options before the global
+    // difficulty check runs. Do not keep any off-plan questions in the set.
+    if (new Set(labels).size !== 3 || q.difficulty !== expectedDifficulty) {
       targets.push({
         id: q.id,
         objectiveId: q.objectiveId,
         category: q.category,
-        difficulty: q.difficulty
+        difficulty: expectedDifficulty
       });
     }
   }
@@ -74,7 +84,7 @@ function duplicateRepairPlan(raw, ctx, lesson) {
     if (targetIds.has(q.id)) continue;
 
     if (typeof q.question !== 'string' ||
-        q.question.length > 200) {
+      q.question.length > 200) {
       return null;
     }
 
@@ -101,7 +111,7 @@ function duplicateRepairPlan(raw, ctx, lesson) {
   }
 
   return targets.length
-    ? {data, targets, reservedQuestions}
+    ? { data, targets, reservedQuestions }
     : null;
 }
 
@@ -111,7 +121,7 @@ function mergeRepairedQuestions(plan, response) {
     : response;
 
   if (!data || !Array.isArray(data.questions) ||
-      data.questions.length !== plan.targets.length) {
+    data.questions.length !== plan.targets.length) {
     throw new Error('Nombre de corrections incorrect');
   }
 
@@ -121,9 +131,9 @@ function mergeRepairedQuestions(plan, response) {
     const target = q && plan.targets.find(x => x.id === q.id);
 
     if (!target || replacements.has(q.id) ||
-        q.objectiveId !== target.objectiveId ||
-        q.category !== target.category ||
-        q.difficulty !== target.difficulty) {
+      q.objectiveId !== target.objectiveId ||
+      q.category !== target.category ||
+      q.difficulty !== target.difficulty) {
       throw new Error('Correction incompatible');
     }
 
@@ -139,8 +149,8 @@ function mergeRepairedQuestions(plan, response) {
 }
 
 async function generateExercises(context, lesson, difficultyPlan) {
-  const ctx=validateContext(context);
-  const checked=validateLesson(lesson,ctx,'VALIDATION');
+  const ctx = validateContext(context);
+  const checked = validateLesson(lesson, ctx, 'VALIDATION');
 
   let target;
 
@@ -152,12 +162,12 @@ async function generateExercises(context, lesson, difficultyPlan) {
       Object.keys(difficultyPlan).length !== checked.objectiveIds.length ||
       checked.objectiveIds.some(id =>
         !Object.hasOwn(difficultyPlan, id) ||
-        !['easy','medium','hard'].includes(difficultyPlan[id])
+        !['easy', 'medium', 'hard'].includes(difficultyPlan[id])
       )
     ) {
       throw Object.assign(
         new Error('Plan de difficulte invalide'),
-        {code:'VALIDATION'}
+        { code: 'VALIDATION' }
       );
     }
 
@@ -176,6 +186,13 @@ async function generateExercises(context, lesson, difficultyPlan) {
     "Use explicit instructions for sentence completion or sentence selection.",
     "Each question must contain exactly three distinct options with IDs A, B, C and exactly one correct answer.",
     "Use plausible but clearly incorrect distractors.",
+    "For grammar questions, test the target grammatical rule rather than general knowledge.",
+    "For comparative adjectives, provide the base adjective explicitly in the question.",
+    "For comparative formation exercises, all three options must use different grammatical forms of the same adjective.",
+    "Never use different valid adjectives as distractors in comparative formation exercises.",
+    "Never use subjective or scientifically uncertain comparisons.",
+    "Verify that exactly one option is grammatically and contextually correct.",
+    "Never include the correct answer directly in the question.",
     "Distribute correct answers across A, B and C.",
     "Use accurate English grammar rules in explanations written in the helper language.",
     "For negation with do or does, use auxiliary + not + base verb.",
@@ -199,10 +216,13 @@ async function generateExercises(context, lesson, difficultyPlan) {
     const user = JSON.stringify({
       context: promptContext(ctx),
       lesson: checked,
-      ...(target ? {difficultyPlan: target} : {})
+      ...(target ? { difficultyPlan: target } : {})
     });
 
-    const instructions = system +
+    const comparativeInstructions = checked.objectiveIds.includes(COMPARATIVE_ID)
+      ? ' For objective '+COMPARATIVE_ID+', use a sentence with ___ than and the base adjective in parentheses at the very end, e.g. A whale is ___ than a dolphin. (big). Use exactly the base adjective, its comparative and its superlative as the three options. For big: big, bigger, biggest. For dangerous: dangerous, more dangerous, most dangerous. Never use more + short adjective as a distractor. Use measurable comparisons such as big, fast, tall, heavy, long, or dangerous in a specific factual context. Avoid subjective comparisons such as friendly, smart, beautiful, brave. Do not claim that an answer is wrong if it is another accepted comparative. Explanations must not refer to option letters. Select distinct question stems EXACTLY from this editorial list, without changing the text or adjective: '+JSON.stringify(COMPARATIVE_STEMS)+'. Do not invent animal comparisons. The server supplies the definitive grammar explanation.'
+      : '';
+    const instructions = system + comparativeInstructions +
       (target
         ? ' Follow difficultyPlan for every question. easy=Easy, medium=Medium, hard=Hard. Difficulty is relative to the CEFR and objective.'
         : '') +
@@ -237,15 +257,15 @@ async function generateExercises(context, lesson, difficultyPlan) {
           'Use different subjects and concrete situations.',
           'Generate replacements ONLY for the supplied targets.',
           'Return exactly the requested number of questions.',
-          'Preserve each target id, objectiveId, category and difficulty.',
-          'Respect difficultyPlan when provided.',
+          'Preserve each target id, objectiveId and category.',
+          'Generate a question at the exact difficulty requested by each target. The target difficulty is authoritative, not the previous question difficulty. Respect difficultyPlan when provided.',
           'Use a new question with one unambiguous correct answer.',
           'For grammar, prefer a sentence with one blank.',
           'Provide three different options with IDs A, B and C.',
           'Check that both distractors are incorrect.',
           'Explain the answer in the helper language.',
           'Return only JSON: {questions:[{id,objectiveId,category,difficulty,question,options:[{id,label}],correctOptionId,explanation}]}'
-        ].join(' ');
+        ].join(' ') + comparativeInstructions;
 
         const repaired = await ai.generateAIResponse(
           repairPrompt,
@@ -254,41 +274,53 @@ async function generateExercises(context, lesson, difficultyPlan) {
             lesson: checked,
             targets: repairPlan.targets,
             reservedQuestions: repairPlan.reservedQuestions,
-            ...(target ? {difficultyPlan: target} : {})
-          })
+            ...(target ? { difficultyPlan: target } : {})
+          }),
+          withDifficulty(repairSchema, repairPlan.targets.map(q => q.difficulty)),
+          4000
         );
 
         raw = mergeRepairedQuestions(repairPlan, repaired);
       } else {
         raw = await ai.generateAIResponse(
-          instructions + correction, user
+          instructions + correction,
+          user,
+          withDifficulty(exercisesSchema, target ? Object.values(target).map(difficultyLabel) : []),
+          4000
         );
       }
 
       try {
-        const validated = validateExercises(raw,ctx,checked);
+        const validated = trustedComparativeContent(validateExerciseQuality(validateExercises(raw, ctx, checked)), ctx.helperLanguage);
 
         if (target && validated.questions.some(
           q => q.difficulty.toLowerCase() !== target[q.objectiveId]
         )) {
           throw Object.assign(
             new Error('Difficulte hors plan'),
-            {code:'AI_INVALID_RESPONSE'}
+            { code: 'AI_INVALID_RESPONSE' }
           );
         }
 
         return {
-          ...validated,
-          source:'ai'
+          ...balanceOptions(validated),
+          source: 'ai'
         };
       } catch (error) {
+        if (error.code === 'AI_INVALID_RESPONSE') {
+          console.warn("[Exercises] Validation:", {
+            attempt: attempt + 1,
+            reason: error.message
+          });
+        }
+
         if (error.code !== 'AI_INVALID_RESPONSE' ||
-            attempt === 1) {
+          attempt === 1) {
           throw error;
         }
 
         correction =
-          ' The previous exercise set failed validation.' +
+          ' The previous exercise set failed validation: ' + error.message + '.' +
           ' Regenerate all five questions.' +
           ' Check unique IDs, distinct options,' +
           ' correct answers, objective IDs and field lengths.';
@@ -297,27 +329,30 @@ async function generateExercises(context, lesson, difficultyPlan) {
           error.message === 'options.label : doublon' ||
           error.message === 'questions.question : doublon'
         ) {
-          repairPlan = duplicateRepairPlan(raw, ctx, checked);
+          repairPlan = duplicateRepairPlan(raw, ctx, checked, target);
 
           correction +=
             ' Duplicate option labels were detected.' +
-            ' Every question must have three different options.';
+            ' Every question must have three different options.' +
+            ' Regenerate every off-plan question at the requested difficulty.';
         }
       }
     }
   } catch (error) {
-    // Keep the log useful without exposing prompts, generated text, or child data.
-    console.error("[Exercises] Generation failed:",
-      error?.status || error?.code || error?.name || "unknown_error");
-    const fallback=fallbackExercises(ctx,checked);
-    if(fallback) return {...validateExercises(fallback,ctx,checked),source:'fallback'};
+    console.error("[Exercises] Generation failed:", error?.status || error?.code || error?.name || "unknown_error");
+    const fallback = fallbackExercises(ctx, checked);
+    if (fallback) return { ...balanceOptions(trustedComparativeContent(validateExerciseQuality(validateExercises(fallback, ctx, checked)), ctx.helperLanguage)), source: 'fallback', ...(fallback.formativeOnly ? {formativeOnly:true} : {}) };
     return unavailable();
   }
 }
 // Retour public facultatif : le backend doit conserver la version integrale cote serveur.
 function toPublicExercises(exercises) {
-  return {title:exercises.title,level:exercises.level,worldId:exercises.worldId,source:exercises.source,
-    questions:exercises.questions.map(q=>({id:q.id,objectiveId:q.objectiveId,category:q.category,difficulty:q.difficulty,question:q.question,
-      options:q.options.map(o=>({id:o.id,label:o.label}))}))};
+  return {
+    title: exercises.title, level: exercises.level, worldId: exercises.worldId, source: exercises.source,
+    questions: exercises.questions.map(q => ({
+      id: q.id, objectiveId: q.objectiveId, category: q.category, difficulty: q.difficulty, question: q.question,
+      options: q.options.map(o => ({ id: o.id, label: o.label }))
+    }))
+  };
 }
-module.exports={generateExercises,toPublicExercises};
+module.exports = { generateExercises, toPublicExercises };

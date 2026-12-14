@@ -125,7 +125,9 @@ le niveau pedagogique le plus adapte.
     // Appel de l'API Groq
     const result = await generateAIResponse(
         systemPrompt,
-        userPrompt
+        userPrompt,
+        null,
+        1500
     );
 
     return validatePlacementReport(result);

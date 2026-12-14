@@ -246,7 +246,7 @@ async function generateExplanation(input) {
   });
 
   try {
-    const generated = await generateAIResponse(systemPrompt, userPrompt);
+    const generated = await generateAIResponse(systemPrompt, userPrompt, null, 1500);
     return validateExplanationOutput(generated, context);
   } catch (error) {
     console.warn("Lumi explanation fallback:", error?.code || error?.status || error?.name || "Error", error?.message || "No error details");
