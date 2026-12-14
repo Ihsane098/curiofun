@@ -9,6 +9,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Nunito:wght@700;800;900&display=swap" rel="stylesheet">
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="./styles.css">
+    <link rel="stylesheet" href="./games-fonts.css">
 
     <style>
         /* Carte magique globale : toutes les vues partagent ce décor fixe. */
@@ -28,6 +29,30 @@
             min-height: 100vh;
             background: linear-gradient(155deg, #bae6fd 0%, #e0f2fe 42%, #cffafe 75%, #dbeafe 100%);
             color: #0f172a;
+        }
+
+        /* La vue des jeux fournit sa propre navigation et son propre guide. */
+        body.sky-theme.games-active {
+            display: block;
+            margin: 0;
+            padding: 0;
+            background: #f4f7ff;
+        }
+        body.games-active > header,
+        body.games-active > .curiofun-world-background,
+        body.games-active > #lumi-companion,
+        body.games-active > #ui-banner-msg,
+        body.games-active > main > :not(#view-games),
+        #view-games.hidden { display: none; }
+        body.games-active > main { display: block; max-width: none; }
+        #cf-games-status:not([hidden]) {
+            min-height: 100vh;
+            display: grid;
+            align-content: center;
+            justify-items: center;
+            gap: 1rem;
+            padding: 1rem;
+            text-align: center;
         }
 
         .font-game {
@@ -440,14 +465,15 @@ body[data-world="chateau-nuages"] #view-story .story-scene{background:linear-gra
             </div>
         </section>
 
-        <!-- Mini-jeux IA -->
-        <section id="view-games" class="hidden w-full max-w-3xl mx-auto">
-            <div class="surface-card p-6 sm:p-8 text-center">
-                <h2 class="text-3xl sm:text-4xl font-game font-bold text-slate-900 mb-5">🎮 Mini-Jeux Magiques</h2>
-                <div id="mini-memory-grid" class="grid grid-cols-2 sm:grid-cols-4 gap-3 max-w-xl mx-auto"></div>
+        <!-- Mini-jeux d’entraînement -->
+        <section id="view-games" class="hidden" aria-label="Mini-jeux">
+            <div id="cf-games-status">
+                <p role="status" class="font-game text-xl">Chargement des jeux…</p>
+                <button type="button" hidden class="cta-primary rounded-xl px-5 py-3 font-bold" onclick="switchView('view-games')">Réessayer</button>
+                <button type="button" class="tile-sky rounded-xl px-5 py-3 font-bold" onclick="switchView('view-map')">← Retour aux mondes</button>
             </div>
+            <div id="cf-games"></div>
         </section>
-
 
         <!-- Tableau de bord parent : données lues avec le JWT parent -->
         <section id="view-parent-dashboard" class="hidden w-full max-w-6xl mx-auto">
@@ -485,6 +511,8 @@ body[data-world="chateau-nuages"] #view-story .story-scene{background:linear-gra
     <script src="./auth.js"></script>
     <script src="./ai-service.js"></script>
     <script src="./voice-service.js"></script>
+    <script src="./games-sound.js"></script>
+    <script src="./games.js"></script>
     <script src="./appfr.js"></script>
     <script src="./lumi-voice.js"></script>
 </body>

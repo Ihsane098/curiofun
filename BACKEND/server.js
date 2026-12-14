@@ -15,6 +15,7 @@ const levelTestRoutes = require("./routes/level-test.routes");
 const learningRoutes = require("./routes/learning.routes");
 const lumiRoutes = require("./routes/lumi.routes");
 const worldRoutes = require("./routes/world.routes");
+const gamesRoutes = require("./routes/games.routes");
 const database = require("./config/db");
 
 // Initialisation du serveur
@@ -110,6 +111,7 @@ app.use("/api/children", childrenRoutes);
 app.use("/api/level-test", levelTestRoutes);
 app.use("/api/learning", learningRoutes);
 app.use("/api/worlds", worldRoutes);
+app.use("/api/games", gamesRoutes);
 app.use("/api/lumi", lumiRoutes);
 
 // Le chat libre n'est pas proposé aux enfants : utiliser la pratique guidée.
