@@ -886,7 +886,7 @@ function renderWorldCards() {
         const mastery = Math.max(0, Math.min(100, Number(serverWorld?.mastery || 0)));
         return '<article class="world-card rounded-3xl border-4 p-3 sm:p-4 shadow-xl text-center ' + (unlocked ? 'is-unlocked' : 'is-locked') + '">' +
             '<div class="world-card__top"><span class="world-card__number">ÎLE ' + world.badge + '</span><span class="world-card__state">' + (completed ? '⭐' : unlocked ? '✨' : '🔒') + '</span></div>' +
-            '<div class="world-illustration ' + (unlocked ? '' : 'world-illustration--locked') + '">' + worldIllustration(world.id) + (!unlocked ? '<span class="world-lock-overlay">🔒</span>' : '') + '</div>' +
+            '<div class="world-illustration world-photo ' + (unlocked ? '' : 'world-illustration--locked') + '"><img src="' + escapeHtml(world.imageUrl) + '" alt="' + escapeHtml(world.title) + '" loading="lazy" style="object-position:' + escapeHtml(world.imagePosition || 'center') + ';">' + (!unlocked ? '<span class="world-lock-overlay">🔒</span>' : '') + '</div>' +
             '<h3 class="font-game font-bold text-2xl mt-3">' + world.title + '</h3>' +
             '<p class="world-card__topic">' + world.topic + '</p>' +
             '<div class="world-card__progress"><div class="flex justify-between text-xs font-bold mb-1"><span>Étoiles de maîtrise</span><span>' + mastery + '%</span></div><div class="mastery-track"><div class="mastery-fill" style="width:' + mastery + '%"></div></div></div>' +
@@ -925,7 +925,7 @@ async function openWorld(worldId) {
 
 function renderWorldHub(world) {
     const visual = document.getElementById('hub-world-visual');
-    if (visual) visual.innerHTML = worldIllustration(world.id);
+    if (visual) visual.innerHTML = '<img class="world-photo__image" src="' + escapeHtml(world.imageUrl) + '" alt="' + escapeHtml(world.title) + '" loading="eager" style="object-position:' + escapeHtml(world.imagePosition || 'center') + ';">';
     const title = document.getElementById('hub-world-title');
     const description = document.getElementById('hub-world-description');
     const kicker = document.getElementById('hub-world-kicker');
@@ -1291,11 +1291,17 @@ function renderSubmissionFeedback(result, questions = [], activityType = 'exerci
         const question = questions.find(item => String(item.id) === String(correction.questionId));
         const selected = question?.options?.find(option => String(option.id) === String(correction.selectedOptionId));
         const correct = question?.options?.find(option => String(option.id) === String(correction.correctOptionId));
+        const lumiMood = correction.isCorrect ? 'celebrate' : 'thinking';
+        const lumiLine = correction.isCorrect
+            ? ['Bravo ! Tu as trouvé ! 🎉', 'Super réponse ! Continue ! ⭐', 'Ouiii ! Je suis fier de toi ! 💚']
+            : ['Pas grave ! On apprend ensemble. 💜', 'Presque ! Regarde bien la correction. 🌱', 'Courage ! Tu vas y arriver ! ✨'];
+        const lumiMessage = lumiLine[corrections.indexOf(correction) % lumiLine.length];
         return '<div class="rounded-xl border p-3 ' + (correction.isCorrect ? 'bg-emerald-50 border-emerald-200' : 'bg-rose-50 border-rose-200') + '">' +
             '<strong>' + (correction.isCorrect ? '✅ Bonne réponse' : '💡 À corriger') + '</strong>' +
             '<p class="text-sm mt-1">Ta réponse : ' + escapeHtml(selected?.label || correction.selectedOptionId) + '</p>' +
             '<p class="text-sm">Bonne réponse : ' + escapeHtml(correct?.label || correction.correctOptionId) + '</p>' +
-            '<p class="text-sm mt-1">' + escapeHtml(correction.explanation || '') + '</p></div>';
+            '<p class="text-sm mt-1">' + escapeHtml(correction.explanation || '') + '</p>' +
+            '<div class="lumi-answer-reaction">' + lumiMascotSvg(lumiMood) + '<p>' + escapeHtml(lumiMessage) + '</p></div></div>';
     }).join('');
     const progressHtml = objectiveProgress.map(item =>
         '<div class="rounded-lg bg-white border p-2 text-sm"><strong>' + escapeHtml(getObjectiveDisplayTitle(item.objectiveId)) + '</strong> — ' +
