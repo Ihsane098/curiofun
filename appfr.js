@@ -918,7 +918,7 @@ async function refreshWorldsFromServer() {
         const data = await learningApi.getWorlds();
         appState.worlds = Array.isArray(data.worlds) ? data.worlds : [];
         const current = appState.worlds.find(world => world.id === data.currentWorldId);
-        if (current) appState.activeWorldId = mapWorldsConfig.find(world => world.key === current.id)?.id || 1;
+        if (current && !gamesView) appState.activeWorldId = mapWorldsConfig.find(world => world.key === current.id)?.id || 1;
         renderWorldCards(); renderInteractiveAdventureMap();
     } catch (error) { showBanner(error.message, '⚠️'); }
 }
@@ -955,6 +955,7 @@ function renderWorldHub(world) {
         if (kicker) kicker.textContent = 'Monde ' + world.badge + ' • ' + world.topic;
     }
     if (progress) progress.textContent = 'Chargement de ta progression…';
+    document.getElementById('hub-courses-grid')?.replaceChildren();
     const activityGrid = document.getElementById('hub-activity-grid');
     if (activityGrid) activityGrid.innerHTML = renderActivitySceneCards();
     const lumi = document.getElementById('hub-lumi-card');
@@ -1071,14 +1072,19 @@ function returnToCurrentWorldHub() {
     refreshCurrentWorldProgress(world);
 }
 
+// Un changement de monde dans Jeux peut précéder la fin du chargement des missions.
+let worldProgressRevision = 0;
 async function refreshCurrentWorldProgress(world) {
+    const revision = ++worldProgressRevision;
     const progress = document.getElementById('hub-world-progress');
     const courses = document.getElementById('hub-courses-grid');
     try {
         const data = await learningApi.getWorldProgress(world.key);
-        appState.currentWorldProgress = data.world || null;
+        if (revision !== worldProgressRevision) return null;
         let plan = null;
         try { plan = await learningApi.getWorldPlan(world.key); } catch (_) {}
+        if (revision !== worldProgressRevision) return null;
+        appState.currentWorldProgress = data.world || null;
         const mastery = Math.max(0, Math.min(100, Number(data.world?.mastery || 0)));
         const learningProgress = Math.max(0, Math.min(100, Number(data.world?.learningProgress || 0)));
         const canComplete = data.world?.canComplete === true;
@@ -1114,6 +1120,7 @@ async function refreshCurrentWorldProgress(world) {
         renderObjectiveCourseCards(objectives, priorityIds, world);
         return data;
     } catch (error) {
+        if (revision !== worldProgressRevision) return null;
         if (progress) progress.textContent = error.message;
         if (courses) courses.innerHTML = '<div class="course-empty-state">Impossible de charger les missions. Vérifie ta connexion et réessaie.</div>';
         return null;
@@ -1538,12 +1545,11 @@ const lumiMessages = {
     'view-world-hub':['Regarde autour de toi… une mission t’attend !', 'curious'],
     'view-lesson':['On apprend ensemble, une petite étape à la fois.', 'thinking'],
     'view-story':['Ouvre grand tes oreilles : notre histoire commence !', 'happy'],
-    'view-oral':['À toi de parler ! Je t’écoute.', 'listen'],
-    'view-games':['Prêt(e) pour un défi ? À toi de jouer !', 'celebrate']
+    'view-oral':['À toi de parler ! Je t’écoute.', 'listen']
 };
 
 function updateLumiCompanion(viewId) {
-    if (viewId === 'view-parent-dashboard') {
+    if (viewId === 'view-parent-dashboard' || viewId === 'view-games') {
         document.getElementById('lumi-companion')?.classList.add('hidden');
         return;
     }
@@ -1600,6 +1606,19 @@ function switchView(id, options = {}) {
         return;
     }
 
+    if (id === 'view-games') {
+        if (!authState.isAuthenticated || authState.role !== 'child' || !authState.accessToken) {
+            return showBanner('Connecte-toi avec ton profil enfant pour jouer.', '🔐');
+        }
+        if (!authState.hasTakenTest) return showBanner('Fais d’abord ton test de niveau pour jouer.', '🎯');
+    }
+    if (gamesView) {
+        gamesView.controller.abort();
+        gamesView.instance?.destroy();
+        gamesView = null;
+    }
+    document.body.classList.toggle('games-active', id === 'view-games');
+
     // Chaque écran est une étape de navigation. L'URL et l'état history
     // restent synchronisés pour que Retour restaure exactement l'écran précédent.
     const routeHash = '#' + id.replace(/^view-/, '');
@@ -1628,10 +1647,9 @@ function switchView(id, options = {}) {
     }
     if (id === 'view-map') refreshWorldsFromServer();
     if (id === 'view-oral') setLumiMessage('Je t’écoute. Prononce les mots doucement !', 'listen');
-    if (id === 'view-games') setLumiMessage('Un défi surprise t’attend. Bonne chance !', 'celebrate');
     if (id === 'view-story') setLumiMessage('Écoutons cette histoire ensemble.', 'happy');
     if (id === 'view-story') generateNewAIStory();
-    if (id === 'view-games') generateAIMiniGame();
+    if (id === 'view-games') openGamesView();
 }
 
 
@@ -1831,14 +1849,68 @@ function startOralVoiceExchange() {
 }
 
 
-async function generateAIMiniGame() {
-    const grid = document.getElementById('mini-memory-grid');
-    if (grid) grid.textContent = 'Les mini-jeux adaptatifs seront proposés par le contenu du monde.';
-}
+let gamesView = null;
 
+async function openGamesView() {
+    const controller = new AbortController();
+    const { signal } = controller;
+    gamesView = { controller };
+    const status = document.getElementById('cf-games-status');
+    const retry = status.querySelector('button');
+    const message = status.querySelector('p');
+    status.hidden = false;
+    retry.hidden = true;
+    message.textContent = 'Chargement des jeux…';
+    window.scrollTo(0, 0);
 
-function initMiniMemoryGame() {
-    generateAIMiniGame();
+    // Le client commun invalide la session et revient à l’accueil sur une réponse 401.
+    async function request(path, body) {
+        try {
+            return await apiRequest(path, body ? { method: 'POST', body, signal } : { signal });
+        } catch (error) {
+            if (error.status === 401) showBanner(error.message, '🔐');
+            throw error;
+        }
+    }
+
+    try {
+        const data = await request(APP_CONFIG.endpoints.worlds);
+        if (signal.aborted) return;
+        appState.worlds = Array.isArray(data.worlds) ? data.worlds : [];
+        const available = mapWorldsConfig.filter(world => appState.worlds.some(item =>
+            item.id === world.key && ['unlocked', 'in_progress', 'completed'].includes(item.status)));
+        const current = available.find(world => world.id === appState.activeWorldId) || available[0];
+        if (!current) throw new Error('Aucun monde accessible pour le moment. Retourne à la carte.');
+        if (!window.CurioGames?.mount) throw new Error('Les jeux n’ont pas pu se charger. Actualise la page.');
+
+        function selectWorld(key) {
+            const world = available.find(item => item.key === key);
+            if (!world || signal.aborted) return;
+            appState.activeWorldId = world.id;
+            document.body.dataset.world = key;
+        }
+
+        selectWorld(current.key);
+        gamesView.instance = window.CurioGames.mount(document.getElementById('cf-games'), {
+            userId: authState.userId,
+            name: appState.username,
+            avatar: resolveAvatar(appState.avatar).image,
+            level: appState.level,
+            worldId: current.key,
+            openWorlds: available.map(world => world.key),
+            onWorld: selectWorld,
+            exit: returnToCurrentWorldHub,
+            api: {
+                start: ({ game, worldId }) => request(APP_CONFIG.endpoints.gameStart, { game, worldId }),
+                answer: ({ sessionId, step, answer }) => request(APP_CONFIG.endpoints.gameAnswer, { sessionId, step, answer })
+            }
+        });
+        status.hidden = true;
+    } catch (error) {
+        if (signal.aborted) return;
+        message.textContent = error.message || 'Les jeux sont indisponibles pour le moment.';
+        retry.hidden = false;
+    }
 }
 
 document.addEventListener('DOMContentLoaded', async function () {
@@ -1861,6 +1933,7 @@ document.addEventListener('DOMContentLoaded', async function () {
         const previousView = CURIOFUN_VIEW_IDS.includes(stateView)
             ? stateView
             : getCurioFunViewFromUrl();
+        if (gamesView && previousView === 'view-world-hub') return returnToCurrentWorldHub();
         switchView(previousView, { history: false });
     });
 

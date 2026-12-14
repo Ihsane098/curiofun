@@ -27,6 +27,8 @@ const APP_CONFIG = Object.freeze({
         placementResult: '/api/level-test/result',
         learningPreferences: '/api/learning/preferences',
         worlds: '/api/worlds',
+        gameStart: '/api/games/start',
+        gameAnswer: '/api/games/answer',
         worldProgress: id => `/api/worlds/${encodeURIComponent(id)}/progress`,
         worldComplete: id => `/api/worlds/${encodeURIComponent(id)}/complete`,
         learningPlan: id => `/api/learning/worlds/${encodeURIComponent(id)}/plan`,

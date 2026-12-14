@@ -1,0 +1,322 @@
+{
+  "prairie-soleil": {
+    "Starter": {
+      "pairs": [
+        ["cat", "chat"],
+        ["dog", "chien"],
+        ["rabbit", "lapin"],
+        ["bird", "oiseau"],
+        ["fish", "poisson"],
+        ["horse", "cheval"]
+      ],
+      "mystery": [
+        {"prompt": "This ___ a cat.", "choices": ["is", "are", "am"], "hint": "On présente un seul chat. Quelle forme de « be » va avec « this » ?", "fr": "C’est un chat."},
+        {"prompt": "It is ___ rabbit.", "choices": ["a", "an", "two"], "hint": "Écoute le premier son de « rabbit » dans ta tête. C’est une consonne.", "fr": "C’est un lapin."},
+        {"prompt": "A fish can ___ in the river.", "choices": ["swim", "write", "read"], "hint": "Comment un poisson se déplace-t-il dans l’eau ?", "fr": "Un poisson peut nager dans la rivière."},
+        {"prompt": "A horse ___ fly.", "choices": ["cannot", "can", "is"], "hint": "Un cheval n’a pas d’ailes. Peut-il voler ?", "fr": "Un cheval ne peut pas voler."},
+        {"prompt": "A bird can sit in a ___.", "choices": ["tree", "grass", "sunny"], "hint": "Cherche une plante avec des branches où se poser.", "fr": "Un oiseau peut se poser dans un arbre."},
+        {"prompt": "A rabbit eats ___.", "choices": ["grass", "stones", "socks"], "hint": "Que peut grignoter un lapin dans un pré ?", "fr": "Un lapin mange de l’herbe."}
+      ],
+      "sentence": [
+        {"en": "This is a dog.", "fr": "C’est un chien."},
+        {"en": "A rabbit can jump.", "fr": "Un lapin peut sauter."},
+        {"en": "The bird sings.", "fr": "L’oiseau chante."},
+        {"en": "It is a flower.", "fr": "C’est une fleur."},
+        {"en": "The horse runs.", "fr": "Le cheval court."},
+        {"en": "Cats can climb.", "fr": "Les chats savent grimper."}
+      ]
+    },
+    "Explorer": {
+      "pairs": [
+        ["in the forest", "dans la forêt"],
+        ["by the pond", "près de l’étang"],
+        ["on the farm", "à la ferme"],
+        ["in the ocean", "dans l’océan"],
+        ["in a nest", "dans un nid"],
+        ["under a tree", "sous un arbre"]
+      ],
+      "mystery": [
+        {"prompt": "A rabbit ___ grass every day.", "choices": ["eats", "eat", "eating"], "hint": "Il y a un seul lapin. Au présent, quelle fin prend le verbe ?", "fr": "Un lapin mange de l’herbe tous les jours."},
+        {"prompt": "My two cats ___ on the sofa.", "choices": ["sleep", "sleeps", "sleeping"], "hint": "« Two cats » désigne plusieurs chats. Pense à la forme qui va avec « they ».", "fr": "Mes deux chats dorment sur le canapé."},
+        {"prompt": "A little bird ___ over the pond.", "choices": ["flies", "flys", "fly"], "hint": "Pour un seul oiseau, le « y » de « fly » change après une consonne.", "fr": "Un petit oiseau vole au-dessus de l’étang."},
+        {"prompt": "An owl ___ two big eyes.", "choices": ["has", "have", "having"], "hint": "Une seule chouette possède ces yeux. Choisis la forme qui va avec « it ».", "fr": "Une chouette a deux grands yeux."},
+        {"prompt": "Horses ___ four legs.", "choices": ["have", "has", "having"], "hint": "« Horses » est au pluriel. Imagine que tu remplaces ce mot par « they ».", "fr": "Les chevaux ont quatre pattes."},
+        {"prompt": "The fox ___ its face with a paw.", "choices": ["washes", "washs", "wash"], "hint": "Après « sh », il faut deux lettres de plus pour parler d’un seul renard au présent.", "fr": "Le renard se lave le museau avec une patte."}
+      ],
+      "sentence": [
+        {"en": "My cat climbs a tree.", "fr": "Mon chat grimpe à un arbre."},
+        {"en": "Ducks swim in the pond.", "fr": "Les canards nagent dans l’étang."},
+        {"en": "The little owl has soft feathers.", "fr": "La petite chouette a des plumes douces."},
+        {"en": "Rabbits have two long ears.", "fr": "Les lapins ont deux longues oreilles."},
+        {"en": "A whale lives in the ocean.", "fr": "Une baleine vit dans l’océan."},
+        {"en": "Birds build nests in trees.", "fr": "Les oiseaux construisent des nids dans les arbres."}
+      ]
+    },
+    "Adventurer": {
+      "pairs": [
+        ["habitat", "lieu de vie"],
+        ["shelter", "lieu où se protéger"],
+        ["wild", "qui vit en liberté"],
+        ["to migrate", "partir selon la saison"],
+        ["to feed", "donner à manger"],
+        ["to hide", "se mettre hors de vue"]
+      ],
+      "mystery": [
+        {"prompt": "An elephant is ___ than a mouse.", "choices": ["bigger", "big", "biggest"], "hint": "Le mot « than » te dit qu’on compare deux animaux. Pense à doubler le « g ».", "fr": "Un éléphant est plus grand qu’une souris."},
+        {"prompt": "A hare can run ___ than a tortoise.", "choices": ["faster", "fastest", "more fast"], "hint": "Pour comparer avec un adjectif court comme « fast », on ajoute deux lettres.", "fr": "Un lièvre peut courir plus vite qu’une tortue."},
+        {"prompt": "A lion is ___ than a kitten.", "choices": ["more dangerous", "dangerouser", "most dangerous"], "hint": "« Dangerous » est un mot long. Place le mot qui signifie « plus » devant lui.", "fr": "Un lion est plus dangereux qu’un chaton."},
+        {"prompt": "The rabbit hides ___ it hears a fox.", "choices": ["because", "or", "than"], "hint": "La deuxième partie explique pourquoi le lapin se cache.", "fr": "Le lapin se cache parce qu’il entend un renard."},
+        {"prompt": "The squirrel saves nuts ___ it needs food in winter.", "choices": ["because", "during", "than"], "hint": "La suite donne la raison de ces réserves de nourriture.", "fr": "L’écureuil fait des réserves de noix parce qu’il a besoin de nourriture en hiver."},
+        {"prompt": "The chicks are hungry, ___ their mother feeds them.", "choices": ["so", "than", "or"], "hint": "La faim des oisillons entraîne une action. Quel mot introduit ce qui se passe ensuite ?", "fr": "Les oisillons ont faim, alors leur mère les nourrit."}
+      ],
+      "sentence": [
+        {"en": "A giraffe is taller than a zebra.", "fr": "Une girafe est plus grande qu’un zèbre."},
+        {"en": "The frog jumps because it sees a fly.", "fr": "La grenouille saute parce qu’elle voit une mouche."},
+        {"en": "Some birds migrate because winter is cold.", "fr": "Certains oiseaux migrent parce que l’hiver est froid."},
+        {"en": "The fox needs shelter because it is raining.", "fr": "Le renard a besoin d’un abri parce qu’il pleut."},
+        {"en": "A snail moves more slowly than a rabbit.", "fr": "Un escargot se déplace plus lentement qu’un lapin."},
+        {"en": "We protect forests because animals need a home.", "fr": "Nous protégeons les forêts parce que les animaux ont besoin d’un abri."}
+      ]
+    }
+  },
+  "cascade-cristal": {
+    "Starter": {
+      "pairs": [
+        ["red", "rouge"],
+        ["blue", "bleu"],
+        ["green", "vert"],
+        ["yellow", "jaune"],
+        ["black", "noir"],
+        ["white", "blanc"]
+      ],
+      "mystery": [
+        {"prompt": "It ___ sunny today.", "choices": ["is", "am", "are"], "hint": "On parle du temps avec « it ». Quelle forme de « be » va avec ce mot ?", "fr": "Il y a du soleil aujourd’hui."},
+        {"prompt": "___ is cold outside.", "choices": ["It", "I", "We"], "hint": "Quel pronom utilise-t-on pour parler du temps en anglais ?", "fr": "Il fait froid dehors."},
+        {"prompt": "The sun is shining. It is ___.", "choices": ["sunny", "rain", "wind"], "hint": "Cherche le mot qui décrit le temps quand le soleil brille.", "fr": "Le soleil brille. Il fait beau."},
+        {"prompt": "I have a ___.", "choices": ["red hat", "hat red", "red hats"], "hint": "En anglais, la couleur se place avant l’objet. Il y a un seul chapeau.", "fr": "J’ai un chapeau rouge."},
+        {"prompt": "Look at my ___.", "choices": ["blue coat", "coat blue", "blue a coat"], "hint": "Place la couleur juste avant le nom du manteau.", "fr": "Regarde mon manteau bleu."},
+        {"prompt": "The sky is full of clouds. It is ___.", "choices": ["cloudy", "sun", "snow"], "hint": "Observe le mot « clouds ». Quel mot de la même famille décrit le ciel ?", "fr": "Le ciel est plein de nuages. Le temps est nuageux."}
+      ],
+      "sentence": [
+        {"en": "It is windy.", "fr": "Il y a du vent."},
+        {"en": "It is hot.", "fr": "Il fait chaud."},
+        {"en": "My boots are yellow.", "fr": "Mes bottes sont jaunes."},
+        {"en": "The sky is blue.", "fr": "Le ciel est bleu."},
+        {"en": "I like green hats.", "fr": "J’aime les chapeaux verts."},
+        {"en": "It is rainy today.", "fr": "Il pleut aujourd’hui."}
+      ]
+    },
+    "Explorer": {
+      "pairs": [
+        ["a warm coat", "un manteau chaud"],
+        ["wet boots", "des bottes mouillées"],
+        ["a wool scarf", "une écharpe en laine"],
+        ["an umbrella", "un parapluie"],
+        ["a white T-shirt", "un tee-shirt blanc"],
+        ["thick fog", "un épais brouillard"]
+      ],
+      "mystery": [
+        {"prompt": "Look at the drops! It is ___.", "choices": ["raining", "rains", "rain"], "hint": "Tu vois des gouttes en ce moment. Après « is », cherche la terminaison d’une action en cours.", "fr": "Regarde les gouttes ! Il pleut."},
+        {"prompt": "White flakes are falling. It ___ snowing.", "choices": ["is", "are", "am"], "hint": "Quel mot faut-il entre « it » et un verbe en « -ing » ?", "fr": "Des flocons blancs tombent. Il neige."},
+        {"prompt": "The sun is out. It is ___.", "choices": ["sunny", "sun", "suns"], "hint": "Cherche l’adjectif qui décrit un temps ensoleillé.", "fr": "Le soleil est sorti. Il y a du soleil."},
+        {"prompt": "It is freezing. You ___ wear a coat.", "choices": ["should", "are", "has"], "hint": "Comment donner un conseil à ton ami qui a froid ?", "fr": "Il gèle. Tu devrais mettre un manteau."},
+        {"prompt": "You should ___ your boots in the snow.", "choices": ["wear", "wears", "wearing"], "hint": "Après « should », garde la forme la plus simple du verbe.", "fr": "Tu devrais porter tes bottes dans la neige."},
+        {"prompt": "There is a storm. We should ___ inside.", "choices": ["stay", "stays", "staying"], "hint": "Pour donner un conseil, on place le verbe sans terminaison après « should ».", "fr": "Il y a un orage. Nous devrions rester à l’intérieur."}
+      ],
+      "sentence": [
+        {"en": "It is snowing on the mountain.", "fr": "Il neige sur la montagne."},
+        {"en": "You should wear a warm scarf.", "fr": "Tu devrais mettre une écharpe chaude."},
+        {"en": "My boots are wet from the rain.", "fr": "Mes bottes sont mouillées à cause de la pluie."},
+        {"en": "The wind is blowing through the trees.", "fr": "Le vent souffle dans les arbres."},
+        {"en": "Lumi should take an umbrella.", "fr": "Lumi devrait prendre un parapluie."},
+        {"en": "The fog is hiding the waterfall.", "fr": "Le brouillard cache la cascade."}
+      ]
+    },
+    "Adventurer": {
+      "pairs": [
+        ["forecast", "temps prévu"],
+        ["temperature", "mesure de la chaleur"],
+        ["degrees", "unités du thermomètre"],
+        ["showers", "courtes pluies"],
+        ["thunderstorm", "orage avec tonnerre"],
+        ["to clear up", "s’éclaircir"]
+      ],
+      "mystery": [
+        {"prompt": "It was 10°C yesterday. It is 20°C now. Today is ___ than yesterday.", "choices": ["warmer", "colder", "cooler"], "hint": "Compare les deux nombres. Est-ce qu’il fait plus chaud ou plus froid aujourd’hui ?", "fr": "Il faisait 10 °C hier. Il fait 20 °C maintenant. Il fait plus chaud aujourd’hui qu’hier."},
+        {"prompt": "The mountain is ___ than the beach.", "choices": ["colder", "cold", "coldest"], "hint": "« Than » indique une comparaison entre deux lieux. Quelle forme de « cold » faut-il ?", "fr": "Il fait plus froid à la montagne qu’à la plage."},
+        {"prompt": "It is ___ here than in the forest.", "choices": ["windier", "windy", "windiest"], "hint": "En comparant deux lieux, le « y » de « windy » devient un « i » avant la terminaison.", "fr": "Il y a plus de vent ici que dans la forêt."},
+        {"prompt": "We are ___ to fly our kite tomorrow.", "choices": ["going", "go", "went"], "hint": "Repère « are » et « to ». On annonce un projet pour demain.", "fr": "Nous allons faire voler notre cerf-volant demain."},
+        {"prompt": "Take your umbrella ___ heavy rain is coming.", "choices": ["because", "than", "during"], "hint": "La fin de la phrase explique pourquoi tu dois prendre ton parapluie.", "fr": "Prends ton parapluie parce qu’une forte pluie arrive."},
+        {"prompt": "___ it snows, we will build a snowman.", "choices": ["If", "During", "Than"], "hint": "La neige est une condition pour faire un bonhomme de neige.", "fr": "S’il neige, nous ferons un bonhomme de neige."}
+      ],
+      "sentence": [
+        {"en": "The beach is warmer than the mountain.", "fr": "Il fait plus chaud à la plage qu’à la montagne."},
+        {"en": "We are going to skate on Sunday.", "fr": "Nous allons faire du patin dimanche."},
+        {"en": "I need boots because the path is wet.", "fr": "J’ai besoin de bottes parce que le chemin est mouillé."},
+        {"en": "The forecast says it will rain tomorrow.", "fr": "Les prévisions annoncent de la pluie pour demain."},
+        {"en": "We will go swimming if it gets warmer.", "fr": "Nous irons nager s’il fait plus chaud."},
+        {"en": "Lumi is going to check the temperature.", "fr": "Lumi va vérifier la température."}
+      ]
+    }
+  },
+  "sommets-etoiles": {
+    "Starter": {
+      "pairs": [
+        ["happy", "content"],
+        ["sad", "triste"],
+        ["angry", "en colère"],
+        ["scared", "effrayé"],
+        ["tired", "fatigué"],
+        ["please", "s’il te plaît"]
+      ],
+      "mystery": [
+        {"prompt": "I ___ happy.", "choices": ["am", "is", "are"], "hint": "Choisis la forme de « be » qui va avec « I ».", "fr": "Je suis content."},
+        {"prompt": "She ___ sad.", "choices": ["is", "am", "are"], "hint": "On parle d’une seule fille. Regarde le pronom « she ».", "fr": "Elle est triste."},
+        {"prompt": "We ___ tired.", "choices": ["are", "is", "am"], "hint": "« We » désigne plusieurs personnes. Quelle forme de « be » faut-il ?", "fr": "Nous sommes fatigués."},
+        {"prompt": "How ___ you?", "choices": ["are", "is", "am"], "hint": "Pour demander comment va un ami, choisis le verbe qui va avec « you ».", "fr": "Comment vas-tu ?"},
+        {"prompt": "How are you? I am ___, thank you.", "choices": ["fine", "please", "hello"], "hint": "Choisis le mot qui dit que tout va bien.", "fr": "Comment vas-tu ? Je vais bien, merci."},
+        {"prompt": "___ you for the gift!", "choices": ["Thank", "Goodbye", "Please"], "hint": "Quel mot dit-on pour remercier un ami qui offre un cadeau ?", "fr": "Merci pour le cadeau !"}
+      ],
+      "sentence": [
+        {"en": "He is angry.", "fr": "Il est en colère."},
+        {"en": "I am scared.", "fr": "J’ai peur."},
+        {"en": "How are you today?", "fr": "Comment vas-tu aujourd’hui ?"},
+        {"en": "I am sorry.", "fr": "Je suis désolé."},
+        {"en": "Lumi is happy.", "fr": "Lumi est content."},
+        {"en": "You are kind.", "fr": "Tu es gentil."}
+      ]
+    },
+    "Explorer": {
+      "pairs": [
+        ["very excited", "très enthousiaste"],
+        ["a bit worried", "un peu inquiet"],
+        ["very proud", "très fier"],
+        ["very surprised", "très surpris"],
+        ["I need help", "j’ai besoin d’aide"],
+        ["I don’t understand", "je ne comprends pas"]
+      ],
+      "mystery": [
+        {"prompt": "I am proud ___ I won a medal.", "choices": ["because", "than", "during"], "hint": "La médaille explique pourquoi tu ressens de la fierté.", "fr": "Je suis fier parce que j’ai gagné une médaille."},
+        {"prompt": "Lumi is bored ___ there is nothing to do.", "choices": ["because", "please", "can"], "hint": "La fin de la phrase explique pourquoi Lumi s’ennuie.", "fr": "Lumi s’ennuie parce qu’il n’y a rien à faire."},
+        {"prompt": "___ you help me, please?", "choices": ["Can", "Is", "Are"], "hint": "Choisis le mot qui sert à demander à quelqu’un s’il peut t’aider.", "fr": "Peux-tu m’aider, s’il te plaît ?"},
+        {"prompt": "Could you ___ that again, please?", "choices": ["say", "says", "saying"], "hint": "Après « Could you », choisis le verbe sans terminaison.", "fr": "Pourrais-tu répéter cela, s’il te plaît ?"},
+        {"prompt": "Can you help me? Yes, I ___.", "choices": ["can", "am", "is"], "hint": "Dans une réponse courte, reprends le verbe qui commence la question.", "fr": "Peux-tu m’aider ? Oui, je peux."},
+        {"prompt": "I need ___ with this puzzle.", "choices": ["help", "please", "worried"], "hint": "Il te manque un coup de main pour finir le puzzle. Quel nom faut-il ?", "fr": "J’ai besoin d’aide pour ce puzzle."}
+      ],
+      "sentence": [
+        {"en": "Could you open the door?", "fr": "Pourrais-tu ouvrir la porte ?"},
+        {"en": "Lumi is excited about the trip.", "fr": "Lumi a hâte de partir en voyage."},
+        {"en": "I am worried because Max is late.", "fr": "Je suis inquiet parce que Max est en retard."},
+        {"en": "Can you show me the way?", "fr": "Peux-tu me montrer le chemin ?"},
+        {"en": "My friend is proud of me.", "fr": "Mon ami est fier de moi."},
+        {"en": "I need help with my homework.", "fr": "J’ai besoin d’aide pour mes devoirs."}
+      ]
+    },
+    "Adventurer": {
+      "pairs": [
+        ["nervous", "qui a le trac"],
+        ["relieved", "qui n’est plus inquiet"],
+        ["disappointed", "déçu du résultat"],
+        ["confused", "qui ne comprend plus"],
+        ["confident", "sûr de soi"],
+        ["Let’s try again!", "On réessaie !"]
+      ],
+      "mystery": [
+        {"prompt": "Yesterday I ___ nervous before the show.", "choices": ["was", "am", "were"], "hint": "Regarde « yesterday ». Il faut « be » au passé avec « I ».", "fr": "Hier, j’avais le trac avant le spectacle."},
+        {"prompt": "My friends ___ relieved when the test ended.", "choices": ["were", "was", "are"], "hint": "Le test est fini et le sujet est au pluriel. Choisis « be » au passé.", "fr": "Mes amis ont été soulagés quand le contrôle s’est terminé."},
+        {"prompt": "Lumi ___ confused when he saw the map yesterday.", "choices": ["felt", "feels", "feeling"], "hint": "Cherche le passé de « feel » pour raconter ce que Lumi a ressenti hier.", "fr": "Lumi ne comprenait plus rien quand il a vu la carte hier."},
+        {"prompt": "My friend is sad. I should ___ to her.", "choices": ["listen", "listens", "listening"], "hint": "Après « should », le verbe garde sa forme de base.", "fr": "Mon amie est triste. Je devrais l’écouter."},
+        {"prompt": "I lost my key. You could ___ me look for it.", "choices": ["help", "helps", "helped"], "hint": "Après « could », choisis le verbe sans terminaison.", "fr": "J’ai perdu ma clé. Tu pourrais m’aider à la chercher."},
+        {"prompt": "Don’t ___! I can help you.", "choices": ["worry", "worried", "worries"], "hint": "Pour rassurer un ami, utilise le verbe sans terminaison après « don’t ».", "fr": "Ne t’inquiète pas ! Je peux t’aider."}
+      ],
+      "sentence": [
+        {"en": "I felt relieved when my dog came home.", "fr": "Je me suis senti soulagé quand mon chien est rentré."},
+        {"en": "Lumi was disappointed because he missed the bus.", "fr": "Lumi était déçu parce qu’il a raté le bus."},
+        {"en": "We could ask our teacher for help.", "fr": "Nous pourrions demander de l’aide à notre professeur."},
+        {"en": "You should talk to someone you trust.", "fr": "Tu devrais parler à quelqu’un en qui tu as confiance."},
+        {"en": "My friends were nervous before the show.", "fr": "Mes amis avaient le trac avant le spectacle."},
+        {"en": "She felt confident because she knew the answer.", "fr": "Elle était sûre d’elle parce qu’elle connaissait la réponse."}
+      ]
+    }
+  },
+  "chateau-nuages": {
+    "Starter": {
+      "pairs": [
+        ["tree", "arbre"],
+        ["flower", "fleur"],
+        ["forest", "forêt"],
+        ["sunny", "ensoleillé"],
+        ["windy", "venteux"],
+        ["hello", "bonjour"]
+      ],
+      "mystery": [
+        {"prompt": "I ___ happy in the castle.", "choices": ["am", "is", "are"], "hint": "Cherche la forme de « be » qui va avec « I ».", "fr": "Je suis heureux au château."},
+        {"prompt": "The sky ___ blue.", "choices": ["is", "am", "are"], "hint": "Le ciel est au singulier. Quelle forme de « be » va avec « it » ?", "fr": "Le ciel est bleu."},
+        {"prompt": "The rabbits ___ tired.", "choices": ["are", "is", "am"], "hint": "Il y a plusieurs lapins. Pense à la forme qui va avec « they ».", "fr": "Les lapins sont fatigués."},
+        {"prompt": "I see a ___ in the garden.", "choices": ["red flower", "flower red", "red flowers"], "hint": "Place la couleur avant le nom et regarde le petit mot « a ».", "fr": "Je vois une fleur rouge dans le jardin."},
+        {"prompt": "A fish ___ swim.", "choices": ["can", "is", "has"], "hint": "Quel mot indique ce que le poisson sait faire ?", "fr": "Un poisson sait nager."},
+        {"prompt": "How ___ you today, Lumi?", "choices": ["are", "am", "is"], "hint": "Cherche la forme de « be » qui va avec « you ».", "fr": "Comment vas-tu aujourd’hui, Lumi ?"}
+      ],
+      "sentence": [
+        {"en": "The cat is tired.", "fr": "Le chat est fatigué."},
+        {"en": "Birds can fly.", "fr": "Les oiseaux savent voler."},
+        {"en": "I see white rabbits.", "fr": "Je vois des lapins blancs."},
+        {"en": "Is Lumi happy?", "fr": "Lumi est-il content ?"},
+        {"en": "The grass is green.", "fr": "L’herbe est verte."},
+        {"en": "Can you swim?", "fr": "Sais-tu nager ?"}
+      ]
+    },
+    "Explorer": {
+      "pairs": [
+        ["a snowy forest", "une forêt enneigée"],
+        ["a frozen pond", "un étang gelé"],
+        ["in the rain", "sous la pluie"],
+        ["a worried friend", "un ami inquiet"],
+        ["Can you help me?", "Peux-tu m’aider ?"],
+        ["Thank you so much!", "Merci beaucoup !"]
+      ],
+      "mystery": [
+        {"prompt": "Every morning, the rabbit ___ grass near the castle.", "choices": ["eats", "eat", "eating"], "hint": "C’est une habitude et il y a un seul lapin.", "fr": "Chaque matin, le lapin mange de l’herbe près du château."},
+        {"prompt": "The birds ___ in the trees every night.", "choices": ["sleep", "sleeps", "sleeping"], "hint": "Pour une habitude, regarde si le sujet est au singulier ou au pluriel.", "fr": "Les oiseaux dorment dans les arbres chaque nuit."},
+        {"prompt": "Look! It is ___ in the castle garden.", "choices": ["snowing", "snows", "snow"], "hint": "Après « is », cherche la forme qui décrit une action en cours.", "fr": "Regarde ! Il neige dans le jardin du château."},
+        {"prompt": "Lumi is ___ over the river right now.", "choices": ["flying", "flies", "fly"], "hint": "Lumi est en pleine action. Quelle terminaison faut-il après « is » ?", "fr": "Lumi survole la rivière en ce moment."},
+        {"prompt": "I am excited ___ I can visit the castle today.", "choices": ["because", "should", "can"], "hint": "Quel mot introduit la raison de cette émotion ?", "fr": "Je suis ravi parce que je peux visiter le château aujourd’hui."},
+        {"prompt": "It is cold. You ___ wear a scarf.", "choices": ["should", "are", "because"], "hint": "Choisis le mot qui sert à donner un conseil.", "fr": "Il fait froid. Tu devrais porter une écharpe."}
+      ],
+      "sentence": [
+        {"en": "The horse eats grass every morning.", "fr": "Le cheval mange de l’herbe chaque matin."},
+        {"en": "Lumi is climbing the tower.", "fr": "Lumi est en train de monter dans la tour."},
+        {"en": "The birds are building a nest.", "fr": "Les oiseaux sont en train de construire un nid."},
+        {"en": "We should wear boots outside.", "fr": "Nous devrions mettre des bottes pour sortir."},
+        {"en": "I am happy because you are here.", "fr": "Je suis heureux parce que tu es là."},
+        {"en": "Can you help the little fox?", "fr": "Peux-tu aider le petit renard ?"}
+      ]
+    },
+    "Adventurer": {
+      "pairs": [
+        ["to protect", "garder à l’abri"],
+        ["to migrate", "partir selon la saison"],
+        ["showers", "pluies de courte durée"],
+        ["warmer", "plus chaud"],
+        ["relieved", "rassuré après une peur"],
+        ["Let’s try again!", "On fait un autre essai !"]
+      ],
+      "mystery": [
+        {"prompt": "Yesterday, we ___ a fox near the castle gate.", "choices": ["saw", "see", "seeing"], "hint": "« Yesterday » indique que la rencontre a déjà eu lieu.", "fr": "Hier, nous avons vu un renard près de la porte du château."},
+        {"prompt": "Lumi ___ relieved when the storm ended last night.", "choices": ["felt", "feels", "feeling"], "hint": "L’orage est terminé. Cherche la forme passée du verbe qui exprime une émotion.", "fr": "Lumi s’est senti soulagé quand l’orage a pris fin hier soir."},
+        {"prompt": "Tomorrow, we are ___ to build a shelter for the rabbits.", "choices": ["going", "went", "go"], "hint": "Repère « are » et « to ». Quelle forme annonce un projet ?", "fr": "Demain, nous allons construire un abri pour les lapins."},
+        {"prompt": "The castle tower is ___ than the tallest tree.", "choices": ["higher", "high", "highest"], "hint": "« Than » indique qu’on compare deux hauteurs.", "fr": "La tour du château est plus haute que le plus grand arbre."},
+        {"prompt": "The owl hid ___ it heard a loud noise.", "choices": ["because", "during", "than"], "hint": "La deuxième partie explique pourquoi le hibou s’est caché.", "fr": "Le hibou s’est caché parce qu’il a entendu un grand bruit."},
+        {"prompt": "The path was wet, ___ we put on our boots.", "choices": ["so", "than", "during"], "hint": "La deuxième partie indique ce que nous avons fait en conséquence.", "fr": "Le chemin était mouillé, alors nous avons mis nos bottes."}
+      ],
+      "sentence": [
+        {"en": "We found a tiny rabbit near the castle.", "fr": "Nous avons trouvé un tout petit lapin près du château."},
+        {"en": "Lumi is going to feed the birds.", "fr": "Lumi va nourrir les oiseaux."},
+        {"en": "The fox was scared because it heard thunder.", "fr": "Le renard a eu peur parce qu’il a entendu le tonnerre."},
+        {"en": "The tower is taller than an oak tree.", "fr": "La tour est plus haute qu’un chêne."},
+        {"en": "I was nervous but my friends helped me.", "fr": "J’avais le trac mais mes amis m’ont aidé."},
+        {"en": "The horses were tired after the long trip.", "fr": "Les chevaux étaient fatigués après le long voyage."}
+      ]
+    }
+  }
+}
