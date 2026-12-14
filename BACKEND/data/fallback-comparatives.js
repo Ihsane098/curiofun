@@ -20,7 +20,7 @@ function comparativeExercises(ctx,lesson){
     ["A cheetah is ___ than a tortoise. (fast)",["fastest","fast","faster"],"C","Fast devient faster devant than."],
     ["A giraffe is ___ than a zebra. (tall)",["taller","tall","tallest"],"A","Tall devient taller pour comparer."],
     ["An elephant is ___ than a rabbit. (heavy)",["heavy","heaviest","heavier"],"C","On remplace y par i avant -er : heavier."],
-    ["A lion is ___ than a rabbit. (dangerous)",["dangerous","more dangerous","most dangerous"],"B","Pour dangerous, utilise more dangerous."]
+    ["For a rabbit, a hunting fox is ___ than another rabbit. (dangerous)",["dangerous","more dangerous","most dangerous"],"B","Pour dangerous, utilise more dangerous."]
   ];
   return {title:"Practise comparing animals",level:ctx.level,worldId:ctx.worldId,formativeOnly:true,
     questions:items.map(([question,labels,correctOptionId,explanation],i)=>({

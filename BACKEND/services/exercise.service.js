@@ -4,6 +4,7 @@ const { exercisesSchema, repairSchema, withDifficulty } = require('./ai-schemas'
 const { validateContext, validateLesson, validateExercises, unavailable, promptContext, COMMON_PROMPT, LEVEL_GUIDE } = require('./ai-content-validation.service');
 const { fallbackExercises } = require('../data/fallback-exercises');
 const {validateExerciseQuality,balanceOptions,COMPARATIVE_ID}=require('./exercise-quality.service');
+const {COMPARATIVE_STEMS,trustedComparativeContent}=require('../data/comparative-content');
 
 const difficultyLabel = value => value.charAt(0).toUpperCase() + value.slice(1);
 
@@ -219,7 +220,7 @@ async function generateExercises(context, lesson, difficultyPlan) {
     });
 
     const comparativeInstructions = checked.objectiveIds.includes(COMPARATIVE_ID)
-      ? ' For objective '+COMPARATIVE_ID+', use a sentence with ___ than and the base adjective in parentheses at the very end, e.g. A whale is ___ than a dolphin. (big). Use exactly the base adjective, its comparative and its superlative as the three options. For big: big, bigger, biggest. For dangerous: dangerous, more dangerous, most dangerous. Never use more + short adjective as a distractor. Use measurable comparisons such as big, fast, tall, heavy, long, or dangerous in a specific factual context. Avoid subjective comparisons such as friendly, smart, beautiful, brave. Do not claim that an answer is wrong if it is another accepted comparative. Explanations must not refer to option letters.'
+      ? ' For objective '+COMPARATIVE_ID+', use a sentence with ___ than and the base adjective in parentheses at the very end, e.g. A whale is ___ than a dolphin. (big). Use exactly the base adjective, its comparative and its superlative as the three options. For big: big, bigger, biggest. For dangerous: dangerous, more dangerous, most dangerous. Never use more + short adjective as a distractor. Use measurable comparisons such as big, fast, tall, heavy, long, or dangerous in a specific factual context. Avoid subjective comparisons such as friendly, smart, beautiful, brave. Do not claim that an answer is wrong if it is another accepted comparative. Explanations must not refer to option letters. Select distinct question stems EXACTLY from this editorial list, without changing the text or adjective: '+JSON.stringify(COMPARATIVE_STEMS)+'. Do not invent animal comparisons. The server supplies the definitive grammar explanation.'
       : '';
     const instructions = system + comparativeInstructions +
       (target
@@ -290,7 +291,7 @@ async function generateExercises(context, lesson, difficultyPlan) {
       }
 
       try {
-        const validated = validateExerciseQuality(validateExercises(raw, ctx, checked));
+        const validated = trustedComparativeContent(validateExerciseQuality(validateExercises(raw, ctx, checked)), ctx.helperLanguage);
 
         if (target && validated.questions.some(
           q => q.difficulty.toLowerCase() !== target[q.objectiveId]
@@ -340,7 +341,7 @@ async function generateExercises(context, lesson, difficultyPlan) {
   } catch (error) {
     console.error("[Exercises] Generation failed:", error?.status || error?.code || error?.name || "unknown_error");
     const fallback = fallbackExercises(ctx, checked);
-    if (fallback) return { ...balanceOptions(validateExerciseQuality(validateExercises(fallback, ctx, checked))), source: 'fallback', ...(fallback.formativeOnly ? {formativeOnly:true} : {}) };
+    if (fallback) return { ...balanceOptions(trustedComparativeContent(validateExerciseQuality(validateExercises(fallback, ctx, checked)), ctx.helperLanguage)), source: 'fallback', ...(fallback.formativeOnly ? {formativeOnly:true} : {}) };
     return unavailable();
   }
 }

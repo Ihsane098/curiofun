@@ -75,3 +75,27 @@ test("Comparatifs : accepte les distracteurs base et superlatif, y compris more 
   q.correctOptionId="B";
   assert.doesNotThrow(()=>validateExerciseQuality(data));
 });
+
+test("Comparatifs : refus du fait animal errone et correction editoriale des explications",()=>{
+  const {trustedComparativeContent}=require("../data/comparative-content");
+  const data=raw();
+  data.questions[0].question="A tiger is ___ than a cheetah. (fast)";
+  assert.throws(()=>trustedComparativeContent(data,"fr"),{code:"AI_INVALID_RESPONSE"});
+  const valid=raw();
+  valid.questions[4].explanation="Pour les adjectifs courts, on écrit more.";
+  for(const language of ["fr","en","ar","es"]){
+    const corrected=trustedComparativeContent(valid,language);
+    assert.match(corrected.questions[4].explanation,/more dangerous than/);
+    assert.notEqual(corrected.questions[4].explanation,valid.questions[4].explanation);
+    assert.deepEqual(corrected.questions[4].options,valid.questions[4].options);
+  }
+  assert.match(trustedComparativeContent(valid,"fr").questions[0].explanation,/Double/);
+});
+test("Comparatifs : generation IA conserve la source et utilise les explications editoriales",async t=>{
+  const data=raw();
+  data.questions[4].explanation="Pour les adjectifs courts, on écrit more.";
+  t.mock.method(ai,"generateAIResponse",async()=>data);
+  const result=await generateExercises(ctx,lesson,{[COMPARATIVE_ID]:"medium"});
+  assert.equal(result.source,"ai");
+  assert.match(result.questions[4].explanation,/Avec dangerous, utilise more/);
+});

@@ -9,3 +9,5 @@
 - Follow-up after live tests: only base adjective and superlative are accepted as comparative distractors. Alternative `more + adjective` forms must not be treated as wrong; subjective adjectives such as friendly are excluded from the targeted validator. This checks grammar form, not every factual claim or difficulty label.
 
 - Follow-up on combined duplicate/difficulty failure: repair targets include all off-plan questions when a duplicate triggers targeted repair; replacement difficulty comes from the requested plan, not the rejected AI content. Homogeneous plans constrain the schema enum for initial generation and repair. The backend still validates the output; this does not certify actual cognitive difficulty.
+
+- Comparative mission only: Groq selects among approved distinct animal-comparison stems; the backend rejects unlisted stems and supplies editorial grammar explanations in the four supported helper languages. This deliberately trades unlimited novelty for reliability. It does not validate the entire lesson or certify cognitive difficulty. Existing formative fallback remains available in French.
