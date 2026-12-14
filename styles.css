@@ -270,3 +270,53 @@ h1, h2, h3, h4, .font-game {
 .reward-card>span{font-size:30px}
 .reward-card strong{font-family:'Fredoka',sans-serif}
 .reward-card p{font-size:11px;color:#a16207;text-transform:capitalize}
+
+
+/* CurioFun illustrated adventure refresh — original SVG scenes, compact copy */
+.world-card{position:relative;overflow:hidden;border-color:rgba(255,255,255,.88)!important;background:linear-gradient(155deg,#fff 0%,#f6fbff 58%,#f7f2ff 100%)!important;color:#23304a!important;border-radius:28px!important;box-shadow:0 15px 34px rgba(36,65,112,.13)!important;transition:transform .22s ease,box-shadow .22s ease}
+.world-card:hover{transform:translateY(-6px) rotate(-.25deg);box-shadow:0 22px 42px rgba(36,65,112,.2)!important}
+.world-card__top{display:flex;align-items:center;justify-content:space-between;margin-bottom:9px}
+.world-card__number{padding:6px 11px;border-radius:999px;background:#e0f2fe;color:#075985;font-size:10px;font-weight:1000;letter-spacing:.12em}
+.world-card__state{font-size:23px}
+.world-card .world-illustration{border:0;border-radius:20px;box-shadow:inset 0 -10px 22px rgba(28,47,78,.08)}
+.world-card .world-illustration svg{width:100%;display:block;min-height:145px}
+.world-card__topic{margin-top:3px;color:#64748b;font-size:12px;font-weight:900;text-transform:uppercase;letter-spacing:.06em}
+.world-card__progress{margin-top:14px;padding:10px 12px;border-radius:15px;background:#f1f5f9}
+.world-card__status{margin-top:10px;color:#64748b;font-size:11px;font-weight:900}
+.world-card.is-locked{background:linear-gradient(155deg,#f8fafc,#e2e8f0)!important}
+.world-card.is-locked .world-illustration{filter:grayscale(.6);opacity:.75}
+.world-card.is-unlocked{border-color:#fff!important}
+.world-card .btn-3d{border-radius:15px!important;box-shadow:0 4px 0 rgba(15,23,42,.17)!important}
+
+.activity-scene-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px}
+.activity-scene-card{position:relative;display:flex;min-width:0;flex-direction:column;align-items:stretch;overflow:hidden;padding:8px 8px 13px;border:2px solid rgba(255,255,255,.9);border-radius:22px;background:#fff;color:#24334b;text-align:left;box-shadow:0 9px 22px rgba(40,60,100,.1);transition:transform .2s ease,box-shadow .2s ease;cursor:pointer}
+.activity-scene-card:hover{transform:translateY(-5px);box-shadow:0 15px 28px rgba(40,60,100,.16)}
+.activity-scene-card__art{display:block;overflow:hidden;border-radius:15px}
+.activity-scene-card__art svg{display:block;width:100%;height:auto;min-height:105px}
+.activity-scene-card__title{padding:9px 7px 0;font-family:'Fredoka',sans-serif;font-size:clamp(15px,1.7vw,20px);font-weight:700}
+.activity-scene-card__hint{padding:0 7px;color:#64748b;font-size:11px;font-weight:800}
+.activity-scene-card__arrow{position:absolute;right:13px;bottom:14px;color:#64748b;font-weight:900}
+.activity-scene-card--learn{background:#f5f8ff}.activity-scene-card--practice{background:#f1fbf4}.activity-scene-card--story{background:#fff7ed}.activity-scene-card--speaking{background:#faf5ff}.activity-scene-card--games{background:#fffbeb}
+.hub-lumi-guide{display:flex;align-items:center;gap:14px;padding:10px 16px;border:2px solid #e5d7ff;border-radius:22px;background:linear-gradient(105deg,#fff,#f5f0ff 55%,#eef8ff);color:#334155;text-align:left}
+.hub-lumi-guide img{width:76px;height:76px;object-fit:contain;filter:drop-shadow(0 5px 7px rgba(76,29,149,.15))}
+.hub-lumi-guide strong{font-family:'Fredoka',sans-serif;font-size:20px;color:#6d28d9}
+.hub-lumi-guide p{font-size:13px;font-weight:800}
+.hub-lumi-spark{margin-left:auto;color:#eab308;font-size:27px;animation:voiceTwinkle 2.5s ease-in-out infinite}
+.course-card{overflow:hidden;padding:12px;border-color:#d9e8fb;background:linear-gradient(155deg,#fff 0%,#f6f9ff 100%)}
+.course-card__art{overflow:hidden;margin:-12px -12px 12px;border-radius:20px 20px 15px 15px}
+.course-card__art svg{display:block;width:100%;height:auto;min-height:125px}
+.course-card__top{padding:0 3px}
+.course-card h3{padding:0 3px;margin:8px 0 4px;font-size:20px}
+.course-card__progress-label{padding:8px 4px 0;font-size:11px}
+.course-card__priority{margin:5px 3px 0;min-height:15px}
+.course-card__button{border-radius:14px;background:linear-gradient(135deg,#6558c9,#9b7ce8);box-shadow:0 4px 0 #5746ad}
+.lesson-adventure-art{position:relative;overflow:hidden;margin:0 auto 17px;border-radius:24px;max-width:520px}
+.lesson-adventure-art svg{display:block;width:100%;height:auto;max-height:190px}
+.lesson-adventure-art img{position:absolute;right:12px;bottom:3px;width:clamp(74px,16vw,112px);height:clamp(74px,16vw,112px);object-fit:contain;filter:drop-shadow(0 7px 8px rgba(50,40,90,.2));animation:floatSlow 3s ease-in-out infinite}
+#hub-world-description{display:none}
+#view-world-hub .surface-card{padding:clamp(14px,3vw,28px)}
+#view-world-hub .world-hub-visual{overflow:hidden;border:0!important;border-radius:25px!important;box-shadow:0 12px 25px rgba(35,65,100,.12)}
+#view-world-hub .world-hub-visual svg{min-height:180px;max-height:280px}
+@media(max-width:800px){.activity-scene-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.activity-scene-card__art svg{min-height:90px}}
+@media(max-width:520px){.activity-scene-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.activity-scene-card:last-child{grid-column:1/-1}.activity-scene-card__art svg{min-height:100px}.world-card .world-illustration svg{min-height:120px}.hub-lumi-guide img{width:62px;height:62px}}
+@media(prefers-reduced-motion:reduce){.world-card,.activity-scene-card,.lesson-adventure-art img{animation:none;transition:none}}
