@@ -335,20 +335,14 @@ body[data-world="chateau-nuages"] #view-story .story-scene{background:linear-gra
 <div id="hub-world-progress" class="mb-4"></div>
 <div class="mb-4"><h3 class="font-game text-xl text-slate-900 mb-3">🧭 Missions</h3><div id="hub-courses-grid" class="course-grid"></div></div>
 <h3 class="font-game text-lg text-slate-900 mb-3">🎮 Jeux</h3>
-<div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
-<button type="button" onclick="openWorldActivity('learn')" class="tile-choice tile-sky"><span class="text-3xl">📚</span><strong class="font-game mt-1">Learn</strong></button>
-<button type="button" onclick="openWorldActivity('practice')" class="tile-choice tile-mint"><span class="text-3xl">✏️</span><strong class="font-game mt-1">Practice</strong></button>
-<button type="button" onclick="openWorldActivity('story')" class="tile-choice tile-peach"><span class="text-3xl">📖</span><strong class="font-game mt-1">Story</strong></button>
-<button type="button" onclick="openWorldActivity('speaking')" class="tile-choice tile-berry"><span class="text-3xl">🎤</span><strong class="font-game mt-1">Speak</strong></button>
-<button type="button" onclick="openWorldActivity('games')" class="tile-choice tile-sun"><span class="text-3xl">🎮</span><strong class="font-game mt-1">Play</strong></button>
-</div><div id="hub-lumi-card" class="mt-4"></div></div></section>
+<div id="hub-activity-grid" class="activity-scene-grid" aria-label="Activités du monde"></div><div id="hub-lumi-card" class="mt-5"></div></div></section>
 <section id="view-lesson" class="hidden w-full max-w-3xl mx-auto">
             <div class="surface-card p-6 sm:p-8">
                 <div class="flex items-center justify-between gap-3 mb-4">
                     <span class="bg-sky-100 text-sky-800 border border-sky-300 font-extrabold text-sm px-4 py-1 rounded-full">📚 Mission de Lumi</span><strong id="lesson-course-title" class="font-game text-lg text-slate-800 ml-2">Ta mission</strong>
                     <button type="button" onclick="returnToCurrentWorldHub()" class="tile-sky px-4 py-2 rounded-xl font-bold">← Missions du monde</button>
                 </div>
-                <div class="lumi-lesson-guide"><img src="./assets/Petit%20dragon%20pastel%20au%20pendentif%20%C3%A9toil%C3%A9.png" alt="Lumi, ton assistant IA" class="lumi-lesson-guide__image"><div><strong class="font-game text-lg">Lumi est avec toi !</strong><p class="text-sm">Je vais t’expliquer la leçon pas à pas. N’hésite pas à me poser tes questions !</p></div></div><div id="lesson-content" class="min-h-48">Lumi prépare ton cours personnalisé…</div>
+                <div class="lumi-lesson-guide"><div class="lumi-lesson-guide__image lumi-lesson-guide__svg" aria-hidden="true"></div><div><strong class="font-game text-lg">Lumi est avec toi !</strong><p class="text-sm">On avance pas à pas !</p></div></div><div id="lesson-content" class="min-h-48">Lumi prépare ton cours personnalisé…</div>
             </div>
         </section>
         <!-- Histoire interactive (sans boutons Happy/Sleepy hors contexte) -->
