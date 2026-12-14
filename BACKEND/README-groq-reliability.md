@@ -5,3 +5,5 @@
 - Exercise answer positions are balanced after validation without changing option IDs or the answer key.
 - For the real Adventurer comparative objective, a deterministic grammar-format check rejects ambiguous options and answer leakage. Curated French comparative fallback is formative only (not mastery evidence); other contexts retain existing scope checks. This is not a general semantic correctness guarantee or a full fallback catalogue.
 - Before merge: npm ci; npm test; run node test-groq-exercises.js once with local credentials (never commit .env); test course/exercises in production-like app; verify actual usage and 429 behavior. Review quality for all worlds/levels and languages. Do not enable AI_ASSESSMENT_ENABLED as part of this change.
+
+- Follow-up after live tests: only base adjective and superlative are accepted as comparative distractors. Alternative `more + adjective` forms must not be treated as wrong; subjective adjectives such as friendly are excluded from the targeted validator. This checks grammar form, not every factual claim or difficulty label.

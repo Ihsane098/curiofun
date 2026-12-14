@@ -51,3 +51,27 @@ test("Panne Groq : exercices comparatifs de secours, sans preuve de maitrise",as
     generateExercises:async()=>result,saveGeneratedContent:async(_,record)=>{assert.equal(record.assessmentEligible,false);return {contentId:1};}});
   assert.deepEqual(await run(1,ctx.worldId,1),{contentId:1});
 });
+
+test("Comparatifs : ne jamais accepter une autre forme comparative comme distracteur",()=>{
+  for(const [base,comparative,superlative,alternative] of [
+    ["big","bigger","biggest","more big"],
+    ["quiet","quieter","quietest","more quiet"],
+    ["fast","faster","fastest","more fast"],
+    ["friendly","friendlier","friendliest","more friendly"]
+  ]){
+    const data=raw(),q=data.questions[0];
+    q.question="Animal A is ___ than animal B. ("+base+")";
+    q.options=[{id:"A",label:alternative},{id:"B",label:comparative},{id:"C",label:superlative}];
+    q.correctOptionId="B";
+    assert.throws(()=>validateExerciseQuality(data),{code:"AI_INVALID_RESPONSE"});
+  }
+});
+test("Comparatifs : accepte les distracteurs base et superlatif, y compris more dangerous",()=>{
+  const data=raw();
+  assert.doesNotThrow(()=>validateExerciseQuality(data));
+  const q=data.questions[0];
+  q.question="The lion is ___ than the rabbit. (dangerous)";
+  q.options=[{id:"A",label:"dangerous"},{id:"B",label:"more dangerous"},{id:"C",label:"most dangerous"}];
+  q.correctOptionId="B";
+  assert.doesNotThrow(()=>validateExerciseQuality(data));
+});

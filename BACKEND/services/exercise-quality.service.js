@@ -4,11 +4,9 @@ const COMPARATIVE_ID="prairie-soleil-adventurer-g1-rev2";
 const forms={
   big:"bigger",small:"smaller",fast:"faster",slow:"slower",tall:"taller",
   short:"shorter",long:"longer",heavy:"heavier",light:"lighter",strong:"stronger",
-  weak:"weaker",young:"younger",old:"older",happy:"happier",easy:"easier",
-  dangerous:"more dangerous",beautiful:"more beautiful",interesting:"more interesting",
-  good:"better",bad:"worse",large:"larger",quiet:"quieter",loud:"louder",
-  quick:"quicker",high:"higher",low:"lower",thin:"thinner",fat:"fatter",
-  brave:"braver",friendly:"friendlier",smart:"smarter",cold:"colder",hot:"hotter"
+  weak:"weaker",young:"younger",old:"older",dangerous:"more dangerous",
+  large:"larger",quiet:"quieter",loud:"louder",quick:"quicker",
+  high:"higher",low:"lower",thin:"thinner",cold:"colder",hot:"hotter"
 };
 const key=s=>s.normalize("NFKC").toLowerCase().replace(/[\p{P}\p{S}]+/gu," ").replace(/\s+/g," ").trim();
 function fail(message){throw Object.assign(new Error(message),{code:"AI_INVALID_RESPONSE"});}
@@ -26,11 +24,11 @@ function validateExerciseQuality(exercises){
       fail("comparatif : adjectif de base ou phrase a trou manquant");
     const expected=forms[base], correctLabel=correct.label.trim().toLowerCase();
     if(correctLabel!==expected)fail("comparatif : correction invalide");
-    // Other choices must be grammatical distractors based on the same adjective.
+    // Only the base and superlative are permitted distractors.
+    // "more friendly", "more quiet", etc. can be valid alternative comparatives.
     const superlative=expected.startsWith("more ")? "most "+base :
-      base==="good"?"best":base==="bad"?"worst":expected.replace(/er$/,"est");
-    const distractors=new Set([base,superlative,"more "+base,"most "+base,
-      "more "+expected,expected+" than",base+"er",base+"est"]);
+      expected.replace(/er$/,"est");
+    const distractors=new Set([base,superlative]);
     if(q.options.some(o=>o.id!==q.correctOptionId&&
       (!distractors.has(o.label.trim().toLowerCase())||o.label.trim().toLowerCase()===expected)))
       fail("comparatif : distracteur ambigu");

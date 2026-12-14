@@ -212,7 +212,7 @@ async function generateExercises(context, lesson, difficultyPlan) {
     });
 
     const comparativeInstructions = checked.objectiveIds.includes(COMPARATIVE_ID)
-      ? ' For objective '+COMPARATIVE_ID+', use a sentence with ___ than and the base adjective in parentheses at the very end, e.g. A whale is ___ than a dolphin. (big). Use one correct comparative and two incorrect forms of the SAME adjective; never use two different adjectives. Explanations must not refer to option letters.'
+      ? ' For objective '+COMPARATIVE_ID+', use a sentence with ___ than and the base adjective in parentheses at the very end, e.g. A whale is ___ than a dolphin. (big). Use exactly the base adjective, its comparative and its superlative as the three options. For big: big, bigger, biggest. For dangerous: dangerous, more dangerous, most dangerous. Never use more + short adjective as a distractor. Use measurable comparisons such as big, fast, tall, heavy, long, or dangerous in a specific factual context. Avoid subjective comparisons such as friendly, smart, beautiful, brave. Do not claim that an answer is wrong if it is another accepted comparative. Explanations must not refer to option letters.'
       : '';
     const instructions = system + comparativeInstructions +
       (target
