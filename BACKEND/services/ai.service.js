@@ -1,16 +1,28 @@
+
+"use strict";
+
 require("dotenv").config();
 
 const API_URL =
     "https://api.groq.com/openai/v1/chat/completions";
 
+// Recuperation securisee du code d'erreur Groq
 function safeProviderCode(payload) {
     const code = payload?.error?.code || payload?.error?.type;
-    return typeof code === "string" && /^[a-zA-Z0-9_.-]{1,80}$/.test(code)
+
+    return typeof code === "string" &&
+        /^[a-zA-Z0-9_.-]{1,80}$/.test(code)
         ? code
         : "provider_error";
 }
 
-async function generateAIResponse(systemPrompt, userPrompt) {
+// Envoi d'une requete unique a Groq
+async function generateAIResponseOnce(
+    systemPrompt,
+    userPrompt,
+    schema = null,
+    maxTokens = 1500
+) {
     if (!process.env.API_KEY) {
         console.error("[Groq] API key is missing");
         throw new Error("Cle API manquante");
@@ -22,59 +34,188 @@ async function generateAIResponse(systemPrompt, userPrompt) {
     }
 
     let response;
+
     try {
         response = await fetch(API_URL, {
             method: "POST",
+
             headers: {
                 "Authorization": `Bearer ${process.env.API_KEY}`,
                 "Content-Type": "application/json"
             },
+
             body: JSON.stringify({
                 model: process.env.AI_MODEL,
+
                 messages: [
-                    { role: "system", content: systemPrompt },
-                    { role: "user", content: userPrompt }
+                    {
+                        role: "system",
+                        content: systemPrompt
+                    },
+                    {
+                        role: "user",
+                        content: userPrompt
+                    }
                 ],
+
                 temperature: 0.2,
-                max_completion_tokens: 1500,
-                response_format: { type: "json_object" }
+
+                reasoning_effort: "low",
+
+                max_completion_tokens: maxTokens,
+
+                response_format: schema
+                    ? {
+                        type: "json_schema",
+                        json_schema: {
+                            name: "curiofun_content",
+                            strict: true,
+                            schema: schema
+                        }
+                    }
+                    : {
+                        type: "json_object"
+                    }
             }),
+
             signal: AbortSignal.timeout(30000)
         });
+
     } catch (error) {
-        // Do not log prompts, credentials, or provider request headers.
-        console.error("[Groq] Request failed:", error?.name || "NetworkError");
+        console.error(
+            "[Groq] Request failed:",
+            error?.name || "NetworkError"
+        );
+
         throw error;
     }
 
+    // Gestion des erreurs HTTP
     if (!response.ok) {
         let providerCode = "provider_error";
+
         try {
-            providerCode = safeProviderCode(await response.json());
+            providerCode = safeProviderCode(
+                await response.json()
+            );
         } catch {
-            // The status remains useful even when the provider body is not JSON.
+            // Le statut HTTP reste disponible.
         }
 
-        console.error(`[Groq] HTTP ${response.status} (${providerCode})`);
-        const error = new Error(`Erreur API Groq : ${response.status}`);
+        console.error(
+            `[Groq] HTTP ${response.status} (${providerCode})`
+        );
+
+        const error = new Error(
+            `Erreur API Groq : ${response.status}`
+        );
+
         error.status = response.status;
         error.providerCode = providerCode;
+        error.retryAfter = response.headers.get("retry-after");
+
         throw error;
     }
 
     const data = await response.json();
+
+    // Suivi de la consommation des tokens
+    console.log("[Groq] Usage:", {
+        input_tokens: data.usage?.prompt_tokens,
+        output_tokens: data.usage?.completion_tokens,
+        total_tokens: data.usage?.total_tokens,
+        finish_reason: data.choices?.[0]?.finish_reason,
+        remaining_tokens: response.headers.get(
+            "x-ratelimit-remaining-tokens"
+        )
+    });
+
     const content = data.choices?.[0]?.message?.content;
 
     if (!content) {
-        console.error("[Groq] Provider returned empty content");
+        console.error(
+            "[Groq] Provider returned empty content"
+        );
+
         throw new Error("Reponse IA vide");
     }
 
     try {
         return JSON.parse(content);
+
     } catch (error) {
-        console.error("[Groq] Provider returned invalid JSON");
+        console.error(
+            "[Groq] Provider returned invalid JSON"
+        );
+
         throw error;
+    }
+}
+
+// Gestion des nouvelles tentatives automatiques
+async function generateAIResponse(
+    systemPrompt,
+    userPrompt,
+    schema = null,
+    maxTokens = 1500
+) {
+    try {
+        return await generateAIResponseOnce(
+            systemPrompt,
+            userPrompt,
+            schema,
+            maxTokens
+        );
+
+    } catch (error) {
+        let delay = 0;
+
+        // Erreur de validation JSON
+        if (
+            error.status === 400 &&
+            error.providerCode === "json_validate_failed"
+        ) {
+            delay = 500;
+
+        // Limitation temporaire de Groq
+        } else if (error.status === 429) {
+
+            if (!error.retryAfter) {
+                throw error;
+            }
+
+            const seconds = Number(error.retryAfter);
+
+            delay = Number.isFinite(seconds)
+                ? seconds * 1000
+                : Date.parse(error.retryAfter) - Date.now();
+
+            if (!Number.isFinite(delay) || delay > 3000) {
+                throw error;
+            }
+
+            delay = Math.max(500, delay);
+
+        } else {
+            throw error;
+        }
+
+        console.warn("[Groq] Retry:", {
+            status: error.status,
+            delay_ms: delay
+        });
+
+        await new Promise(
+            resolve => setTimeout(resolve, delay)
+        );
+
+        // Une seule nouvelle tentative
+        return generateAIResponseOnce(
+            systemPrompt,
+            userPrompt,
+            schema,
+            maxTokens
+        );
     }
 }
 
