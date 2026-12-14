@@ -201,7 +201,7 @@ body[data-world="chateau-nuages"] #view-story .story-scene{background:linear-gra
             <button type="button" onclick="switchView('view-story')" class="tile-peach border px-3 py-1.5 rounded-xl font-bold text-xs sm:text-sm">📖 Story</button>
             <button type="button" onclick="switchView('view-oral')" class="tile-berry border px-3 py-1.5 rounded-xl font-bold text-xs sm:text-sm">🎙️ Lumi</button>
             <button type="button" onclick="switchView('view-games')" class="tile-sun border px-3 py-1.5 rounded-xl font-bold text-xs sm:text-sm">🎮 Jeux</button>
-            <button type="button" onclick="openParentDashboard()" class="tile-peach border px-3 py-1.5 rounded-xl font-bold text-xs sm:text-sm"><img src="./assets/avatars/parents-avatar.webp" alt="" style="display:inline-block;width:1.5em;height:1.5em;object-fit:contain;vertical-align:middle;margin-right:.25em;">Espace Parent</button>
+            <button type="button" onclick="openParentDashboard()" class="tile-peach border px-3 py-1.5 rounded-xl font-bold text-xs sm:text-sm"><span aria-hidden="true" class="mr-1">👨‍👩‍👧‍👦</span>Espace Parent</button>
         </div>
     </header>
 
@@ -227,7 +227,7 @@ body[data-world="chateau-nuages"] #view-story .story-scene{background:linear-gra
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <button type="button" id="btn-role-parent" onclick="selectUserRole('parent')" class="tile-choice tile-peach">
                             <span class="tile-arrow">↗</span>
-                            <div class="w-12 h-12 rounded-2xl bg-orange-100 flex items-center justify-center mb-2 overflow-hidden" aria-hidden="true"><img class="character-image character-image--role" src="./assets/avatars/parents-avatar.webp" alt="Deux parents avec leur enfant"></div>
+                            <div class="w-12 h-12 rounded-2xl bg-orange-100 flex items-center justify-center mb-2 text-3xl" aria-hidden="true">👨‍👩‍👧‍👦</div>
                             <div class="font-game font-bold text-xl text-slate-900">Parent</div>
                             <div class="text-xs sm:text-sm font-bold text-slate-600 mt-0.5">Suivi & progression</div>
                         </button>
