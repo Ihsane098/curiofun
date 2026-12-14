@@ -802,12 +802,31 @@ async function enterAdventureAfterPlacement() {
 
 function worldIllustration(worldId) {
     const scenes = {
-        1: '<svg viewBox="0 0 320 150" role="img" aria-label="Forêt enchantée"><rect width="320" height="150" rx="20" fill="#d9f99d"/><circle cx="260" cy="32" r="18" fill="#fde047"/><path d="M0 112Q70 78 145 112T320 100V150H0Z" fill="#86efac"/><path d="M32 112 66 35 100 112M82 116 124 20 166 116M220 112 252 42 286 112" fill="#15803d"/><path d="M66 35v88M124 20v105M252 42v84" stroke="#854d0e" stroke-width="9"/><circle cx="188" cy="82" r="13" fill="#fda4af"/><circle cx="183" cy="78" r="3" fill="#334155"/><circle cx="193" cy="78" r="3" fill="#334155"/></svg>',
-        2: '<svg viewBox="0 0 320 150" role="img" aria-label="Cascade cristalline"><rect width="320" height="150" rx="20" fill="#bae6fd"/><circle cx="260" cy="30" r="17" fill="#fef08a"/><path d="M0 112 62 40 122 112 188 30 250 112 320 55V150H0Z" fill="#7dd3fc"/><path d="M140 42q-22 32 0 53t0 42M162 42q-22 32 0 53t0 42M184 42q-22 32 0 53t0 42" fill="none" stroke="#0284c7" stroke-width="8" stroke-linecap="round"/><path d="M0 126q60-20 120 0t120 0 80 0v24H0Z" fill="#0ea5e9"/></svg>',
-        3: '<svg viewBox="0 0 320 150" role="img" aria-label="Sommets étoilés"><rect width="320" height="150" rx="20" fill="#c4b5fd"/><circle cx="252" cy="34" r="18" fill="#fef3c7"/><path d="M0 128 82 35 146 128 208 48 280 128 320 83V150H0Z" fill="#6d28d9"/><path d="m82 35 22 32-22-8-20 8zM208 48l18 28-18-7-18 7z" fill="#f8fafc"/><path d="M40 28l4 9 9 4-9 4-4 9-4-9-9-4 9-4zM160 18l3 7 7 3-7 3-3 7-3-7-7-3 7-3zM292 72l3 7 7 3-7 3-3 7-3-7-7-3 7-3z" fill="#fff"/></svg>',
-        4: '<svg viewBox="0 0 320 150" role="img" aria-label="Château dans les nuages"><rect width="320" height="150" rx="20" fill="#fde68a"/><circle cx="265" cy="31" r="19" fill="#fb923c"/><path d="M0 110q28-30 58 0t58 0 58 0 58 0 58 0 58 0v40H0Z" fill="#fef3c7"/><path d="M92 115V62h136v53M112 62V35h28v27M180 62V35h28v27M146 115V84h28v31" fill="#f97316" stroke="#9a3412" stroke-width="5"/><path d="M88 35h36l-18-22zM176 35h36l-18-22z" fill="#dc2626"/><rect x="150" y="94" width="20" height="21" rx="10" fill="#7c2d12"/></svg>'
+        1: '<svg viewBox="0 0 640 270" role="img" aria-label="La forêt vivante"><defs><linearGradient id="forestSky" x2="0" y2="1"><stop stop-color="#b8efff"/><stop offset="1" stop-color="#efffd1"/></linearGradient><linearGradient id="forestHill" x2="0" y2="1"><stop stop-color="#8ee08b"/><stop offset="1" stop-color="#32a66b"/></linearGradient></defs><rect width="640" height="270" rx="26" fill="url(#forestSky)"/><circle cx="520" cy="58" r="31" fill="#ffe58a"/><path d="M0 190Q130 112 270 187T640 165V270H0Z" fill="#a7e58c"/><path d="M0 220Q140 160 290 220T640 200V270H0Z" fill="url(#forestHill)"/><g fill="#237c54"><path d="M34 202 90 65l56 137zM132 210 190 42l58 168zM420 207 480 52l60 155zM510 205 565 83l55 122z"/></g><g stroke="#9a623b" stroke-width="16" stroke-linecap="round"><path d="M90 130v92M190 115v112M480 125v90M565 145v75"/></g><path d="M258 223q30-50 65 0t66 0" fill="none" stroke="#f8e5a5" stroke-width="16" stroke-linecap="round"/><g fill="#ff9ec5"><circle cx="320" cy="100" r="13"/><circle cx="343" cy="91" r="13"/><circle cx="332" cy="114" r="13"/></g><g fill="#fff" opacity=".9"><ellipse cx="120" cy="47" rx="38" ry="13"/><ellipse cx="148" cy="43" rx="25" ry="16"/><ellipse cx="380" cy="54" rx="38" ry="12"/></g><g fill="#f7c85d"><circle cx="270" cy="72" r="5"/><circle cx="405" cy="130" r="5"/><circle cx="590" cy="110" r="5"/></g></svg>',
+        2: '<svg viewBox="0 0 640 270" role="img" aria-label="La cascade des cristaux"><defs><linearGradient id="waterSky" x2="0" y2="1"><stop stop-color="#a9e7ff"/><stop offset="1" stop-color="#e7f9ff"/></linearGradient><linearGradient id="waterfall" x2="0" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#38bdf8"/></linearGradient></defs><rect width="640" height="270" rx="26" fill="url(#waterSky)"/><circle cx="520" cy="52" r="28" fill="#fff0a6"/><path d="M0 190 120 48 235 190 350 38 470 190 570 70 640 170V270H0Z" fill="#8acbe9"/><path d="M120 48 160 95 120 85 82 95zM350 38 394 91 350 80 309 91z" fill="#fff"/><path d="M278 76q-25 48 0 77t0 65M310 76q-25 48 0 77t0 65M342 76q-25 48 0 77t0 65" fill="none" stroke="url(#waterfall)" stroke-width="18" stroke-linecap="round"/><path d="M0 215q85-25 170 0t170 0 170 0 130 0v55H0Z" fill="#22b8dc"/><g fill="#e0fbff" stroke="#4caed4" stroke-width="3"><path d="m78 180 22-28 22 28-22 28z"/><path d="m500 180 18-24 18 24-18 24z"/><path d="m430 90 14-20 14 20-14 20z"/></g><g fill="#fff"><circle cx="230" cy="218" r="5"/><circle cx="380" cy="235" r="4"/><circle cx="560" cy="208" r="5"/></g></svg>',
+        3: '<svg viewBox="0 0 640 270" role="img" aria-label="L'observatoire des étoiles"><defs><linearGradient id="starSky" x2="0" y2="1"><stop stop-color="#28245f"/><stop offset="1" stop-color="#8169c8"/></linearGradient></defs><rect width="640" height="270" rx="26" fill="url(#starSky)"/><circle cx="500" cy="66" r="34" fill="#ffe8a4"/><circle cx="515" cy="56" r="34" fill="#4d438b"/><path d="M0 230 120 78 230 230 350 95 470 230 570 110 640 210V270H0Z" fill="#403b83"/><path d="m120 78 34 48-34-12-34 12zM350 95l33 44-33-10-32 10zM570 110l26 35-26-8-25 8z" fill="#f4f3ff"/><g fill="#fff4bd"><path d="m90 35 6 14 14 6-14 6-6 14-6-14-14-6 14-6z"/><path d="m275 48 5 11 11 5-11 5-5 11-5-11-11-5 11-5z"/><path d="m420 25 4 9 9 4-9 4-4 9-4-9-9-4 9-4z"/><circle cx="190" cy="35" r="4"/><circle cx="590" cy="45" r="4"/></g><path d="M250 218v-52h140v52M270 166v-30h25v30M345 166v-30h25v30" fill="#f2c879" stroke="#694c9a" stroke-width="5"/><path d="M310 166q35-70 70 0" fill="#c7b5ff" stroke="#694c9a" stroke-width="5"/></svg>',
+        4: '<svg viewBox="0 0 640 270" role="img" aria-label="Le palais des découvertes"><defs><linearGradient id="sunSky" x2="0" y2="1"><stop stop-color="#ffdb8c"/><stop offset="1" stop-color="#fff2d1"/></linearGradient></defs><rect width="640" height="270" rx="26" fill="url(#sunSky)"/><circle cx="520" cy="55" r="34" fill="#ffad54"/><g fill="#fff" opacity=".8"><ellipse cx="110" cy="80" rx="55" ry="17"/><ellipse cx="148" cy="76" rx="34" ry="22"/><ellipse cx="420" cy="92" rx="50" ry="15"/></g><path d="M0 220q90-35 180 0t180 0 180 0 100 0v50H0Z" fill="#ffe8a5"/><path d="M190 220V104h260v116M220 104V60h42v44M378 104V60h42v44M280 220v-75q40-65 80 0v75" fill="#f6a84d" stroke="#bd6c35" stroke-width="8"/><path d="M208 60h66l-33-42zM366 60h66l-33-42zM290 104h60l-30-38z" fill="#dc6b53"/><g fill="#f8d879"><rect x="215" y="126" width="24" height="30" rx="12"/><rect x="400" y="126" width="24" height="30" rx="12"/><circle cx="320" cy="110" r="9"/></g><path d="M0 244q90-28 180 0t180 0 180 0 100 0" fill="none" stroke="#f4c96b" stroke-width="7"/></svg>'
     };
     return scenes[worldId] || scenes[1];
+}
+
+function activitySceneIllustration(kind, worldId) {
+    const palettes = { learn:['#dbeafe','#6366f1'], practice:['#dcfce7','#16a34a'], story:['#ffedd5','#ea580c'], speaking:['#f3e8ff','#9333ea'], games:['#fef3c7','#d97706'] };
+    const p = palettes[kind] || palettes.learn;
+    const motifs = {
+        learn:'<path d="M88 65q30-20 60 0v70q-30-20-60 0zM148 65q30-20 60 0v70q-30-20-60 0z" fill="#fff" stroke="#64748b" stroke-width="5"/><path d="M100 82h35M100 96h35M160 82h35M160 96h35" stroke="#93c5fd" stroke-width="5" stroke-linecap="round"/>',
+        practice:'<path d="M70 142 125 58l55 84z" fill="#86efac" stroke="#15803d" stroke-width="5"/><path d="M180 142 225 75l45 67z" fill="#bbf7d0" stroke="#15803d" stroke-width="5"/><circle cx="125" cy="57" r="14" fill="#fde68a"/><path d="m120 58 8 8 16-20" fill="none" stroke="#166534" stroke-width="6" stroke-linecap="round"/>',
+        story:'<path d="M105 60q38-20 76 0v88q-38-20-76 0zM181 60q38-20 76 0v88q-38-20-76 0z" fill="#fff7ed" stroke="#c2410c" stroke-width="5"/><path d="M125 85h34M125 102h34M202 85h34M202 102h34" stroke="#fdba74" stroke-width="5" stroke-linecap="round"/><path d="M150 43q-20-30 5-33t25 22" fill="none" stroke="#f59e0b" stroke-width="7"/>',
+        speaking:'<circle cx="170" cy="92" r="53" fill="#fff" stroke="#a78bfa" stroke-width="6"/><rect x="154" y="48" width="32" height="70" rx="16" fill="#c4b5fd" stroke="#7c3aed" stroke-width="5"/><path d="M135 95q0 48 35 48t35-48M170 143v20M150 163h40" fill="none" stroke="#7c3aed" stroke-width="7" stroke-linecap="round"/>',
+        games:'<rect x="105" y="58" width="130" height="100" rx="18" fill="#fff" stroke="#d97706" stroke-width="6"/><path d="M145 88h50M170 63v50" stroke="#f59e0b" stroke-width="10" stroke-linecap="round"/><circle cx="130" cy="135" r="9" fill="#fb7185"/><circle cx="210" cy="135" r="9" fill="#60a5fa"/>'
+    };
+    return '<svg viewBox="0 0 340 190" aria-hidden="true"><rect width="340" height="190" rx="22" fill="'+p[0]+'"/><circle cx="275" cy="38" r="18" fill="#fff" opacity=".7"/><path d="M0 150q70-35 140 0t200 0v40H0Z" fill="'+p[1]+'" opacity=".18"/>'+motifs[kind]+'</svg>';
+}
+
+function courseSceneIllustration(category, worldId, index) {
+    const key = String(category || '').toLowerCase();
+    const kind = key.includes('speak') || key.includes('oral') ? 'speaking' : key.includes('read') || key.includes('story') ? 'story' : key.includes('gram') || key.includes('practice') ? 'practice' : key.includes('listen') ? 'speaking' : 'learn';
+    return '<div class="course-card__art course-card__art--world-'+worldId+'">'+activitySceneIllustration(kind, worldId)+'</div>';
 }
 
 function renderWorldCards() {
@@ -821,14 +840,14 @@ function renderWorldCards() {
         const unlocked = ['unlocked', 'in_progress', 'completed'].includes(status);
         const completed = status === 'completed';
         const mastery = Math.max(0, Math.min(100, Number(serverWorld?.mastery || 0)));
-        return '<article class="world-card rounded-3xl border-4 p-4 shadow-xl text-center ' + (unlocked ? 'is-unlocked' : 'is-locked') + '">' +
-            '<div class="flex justify-between items-center mb-2"><span class="bg-amber-400 text-amber-950 font-bold px-3 py-1 rounded-full">Monde ' + world.badge + '</span><span>' + (completed ? '⭐' : unlocked ? '🔓' : '🔒') + '</span></div>' +
+        return '<article class="world-card rounded-3xl border-4 p-3 sm:p-4 shadow-xl text-center ' + (unlocked ? 'is-unlocked' : 'is-locked') + '">' +
+            '<div class="world-card__top"><span class="world-card__number">ÎLE ' + world.badge + '</span><span class="world-card__state">' + (completed ? '⭐' : unlocked ? '✨' : '🔒') + '</span></div>' +
             '<div class="world-illustration ' + (unlocked ? '' : 'world-illustration--locked') + '">' + worldIllustration(world.id) + (!unlocked ? '<span class="world-lock-overlay">🔒</span>' : '') + '</div>' +
             '<h3 class="font-game font-bold text-2xl mt-3">' + world.title + '</h3>' +
-            '<p class="text-sm mt-2">' + world.summary + '</p>' +
-            '<div class="mt-3"><div class="flex justify-between text-xs font-bold mb-1"><span>Maîtrise</span><span>' + mastery + '%</span></div><div class="mastery-track"><div class="mastery-fill" style="width:' + mastery + '%"></div></div></div>' +
-            '<p class="text-xs mt-3 font-bold">' + (completed ? 'Terminé' : unlocked ? 'Accessible' : 'Verrouillé') + '</p>' +
-            (unlocked ? '<button class="w-full btn-3d ' + world.btnClass + ' py-3 mt-4" onclick="openWorld(' + world.id + ')">Explorer 🚀</button>' : '<button class="w-full mt-4 py-3 rounded-xl bg-slate-500/20 font-bold" disabled>À débloquer 🔒</button>') +
+            '<p class="world-card__topic">' + world.topic + '</p>' +
+            '<div class="world-card__progress"><div class="flex justify-between text-xs font-bold mb-1"><span>Étoiles de maîtrise</span><span>' + mastery + '%</span></div><div class="mastery-track"><div class="mastery-fill" style="width:' + mastery + '%"></div></div></div>' +
+            '<p class="world-card__status">' + (completed ? 'Monde terminé' : unlocked ? 'Prêt à explorer' : 'À découvrir') + '</p>' +
+            (unlocked ? '<button class="w-full btn-3d ' + world.btnClass + ' py-3 mt-3" onclick="openWorld(' + world.id + ')">Partir à l’aventure →</button>' : '<button class="w-full mt-3 py-3 rounded-xl bg-slate-500/20 font-bold" disabled>Monde verrouillé 🔒</button>') +
             '</article>';
     }).join('');
 }
@@ -871,8 +890,23 @@ function renderWorldHub(world) {
     if (description) description.textContent = world.summary + ' Choisis ton activité !';
     if (kicker) kicker.textContent = 'Monde ' + world.badge + ' • ' + world.topic;
     if (progress) progress.textContent = 'Chargement de ta progression…';
+    const activityGrid = document.getElementById('hub-activity-grid');
+    if (activityGrid) activityGrid.innerHTML = renderActivitySceneCards();
     const lumi = document.getElementById('hub-lumi-card');
-    if (lumi) lumi.innerHTML = '<div class="rounded-2xl bg-amber-50 border-2 border-amber-200 p-4 flex items-center gap-3"><span class="text-4xl">🐉</span><p class="text-slate-800"><strong>Lumi :</strong> Prêt(e) à explorer ' + escapeHtml(world.title) + ' ? Tu peux apprendre, lire, parler et jouer !</p></div>';
+    if (lumi) lumi.innerHTML = '<div class="hub-lumi-guide"><img src="./assets/Petit%20dragon%20pastel%20au%20pendentif%20%C3%A9toil%C3%A9.png" alt="Lumi" /><div><strong>Lumi</strong><p>On explore ' + escapeHtml(world.title) + ' ensemble !</p></div><span class="hub-lumi-spark">✦</span></div>';
+}
+
+function renderActivitySceneCards() {
+    const activities = [
+        {id:'learn',title:'Learn',hint:'Découvrir',art:'learn'},
+        {id:'practice',title:'Practice',hint:'S’entraîner',art:'practice'},
+        {id:'story',title:'Stories',hint:'Écouter',art:'story'},
+        {id:'speaking',title:'Speaking',hint:'Parler avec Lumi',art:'speaking'},
+        {id:'games',title:'Mini-games',hint:'Jouer',art:'games'}
+    ];
+    return activities.map(item => '<button type="button" class="activity-scene-card activity-scene-card--'+item.art+'" onclick="openWorldActivity(\''+item.id+'\')">'+
+        '<span class="activity-scene-card__art">'+activitySceneIllustration(item.art, appState.activeWorldId)+'</span>'+
+        '<span class="activity-scene-card__title">'+item.title+'</span><span class="activity-scene-card__hint">'+item.hint+'</span><span class="activity-scene-card__arrow">↗</span></button>').join('');
 }
 
 function objectiveCourseIcon(objective) {
@@ -899,13 +933,13 @@ function renderObjectiveCourseCards(objectives, priorityIds, world) {
         const status = mastered ? 'Maîtrisé' : (practicedQuestions > 0 ? 'En cours' : 'À découvrir');
         const description = item.description || item.reason || item.category || 'Une mission pour développer ton anglais.';
         return '<article class="course-card">' +
+            courseSceneIllustration(item.category, world.id, index) +
             '<div class="course-card__top"><span class="course-card__icon">' + objectiveCourseIcon(item) + '</span>' +
-            '<span class="course-card__tag">' + (item.isRequired ? 'Mission essentielle' : 'Mission bonus') + '</span></div>' +
+            '<span class="course-card__tag">' + (mastered ? '⭐ Maîtrisé' : item.isRequired ? 'Mission clé' : 'Bonus') + '</span></div>' +
             '<h3>' + escapeHtml(title) + '</h3>' +
-            '<p class="course-card__description">' + escapeHtml(description) + '</p>' +
-            '<div class="course-card__progress-label"><span>' + status + '</span><strong>' + practicedQuestions + ' question(s) pratiquée(s)</strong></div>' +
-            (priorityIds.has(item.id) ? '<p class="course-card__priority">✨ Conseillée par Lumi</p>' : '<p class="course-card__priority">&nbsp;</p>') +
-            '<button type="button" class="course-card__button" data-world-id="' + escapeHtml(world.key) + '" data-objective-id="' + escapeHtml(item.id) + '" data-objective-category="' + escapeHtml(item.category || '') + '" data-course-title="' + escapeHtml(title) + '" onclick="openObjectiveCourseFromCard(this)">Découvrir cette mission →</button>' +
+            '<div class="course-card__progress-label"><span>' + status + '</span><strong>' + practicedQuestions + ' question(s)</strong></div>' +
+            (priorityIds.has(item.id) ? '<p class="course-card__priority">✦ Lumi te conseille cette mission</p>' : '<p class="course-card__priority">&nbsp;</p>') +
+            '<button type="button" class="course-card__button" data-world-id="' + escapeHtml(world.key) + '" data-objective-id="' + escapeHtml(item.id) + '" data-objective-category="' + escapeHtml(item.category || '') + '" data-course-title="' + escapeHtml(title) + '" onclick="openObjectiveCourseFromCard(this)">Jouer cette mission →</button>' +
             '</article>';
     }).join('');
 }
@@ -1118,8 +1152,8 @@ function renderLesson(lesson, showIntroduction = true) {
 
     if (showIntroduction) {
         panel.innerHTML = '<div class="course-intro-card text-center">' +
-            '<div class="course-intro-art" aria-hidden="true">' + (world?.icon || '📚') + '<span>✨</span></div>' +
-            '<p class="course-intro-kicker">TA NOUVELLE AVENTURE</p>' +
+            '<div class="lesson-adventure-art">' + worldIllustration(world?.id || appState.activeWorldId) + '<img src="./assets/Petit%20dragon%20pastel%20au%20pendentif%20%C3%A9toil%C3%A9.png" alt="Lumi" /></div>' +
+            '<p class="course-intro-kicker">NOUVELLE MISSION</p>' +
             '<h2 class="font-game text-3xl sm:text-4xl text-slate-900">' + escapeHtml(title) + '</h2>' +
             '<p class="text-slate-600 mt-2">' + escapeHtml(world?.title || 'CurioFun') + '</p>' +
             '<p class="text-slate-700 mt-4 leading-relaxed">' + escapeHtml(description) + '</p>' +
