@@ -998,16 +998,16 @@ function renderObjectiveCourseCards(objectives, priorityIds, world) {
         const mastered = item.isMastered === true;
         const status = mastered ? 'Maîtrisé' : (practicedQuestions > 0 ? 'En cours' : 'À découvrir');
         const description = item.description || item.reason || item.category || 'Une mission pour développer ton anglais.';
-        return '<article class="course-card">' +
-            courseSceneIllustration(item.category, world.id, index) +
-            '<div class="course-card__top"><span class="course-card__icon">' + objectiveCourseIcon(item) + '</span>' +
-            '<span class="course-card__tag">' + (mastered ? '⭐ Maîtrisé' : item.isRequired ? 'Mission clé' : 'Bonus') + '</span></div>' +
-            '<h3>' + escapeHtml(title) + '</h3>' +
-            '<p class="course-card__microcopy">'+(['Observe','Explore','Discover','Try it'][index % 4])+' avec Lumi</p>' +
-            '<div class="course-card__progress-label"><span>' + status + '</span><strong>' + practicedQuestions + ' question(s)</strong></div>' +
-            (priorityIds.has(item.id) ? '<p class="course-card__priority">✦ Lumi te conseille cette mission</p>' : '<p class="course-card__priority">&nbsp;</p>') +
-            '<button type="button" class="course-card__button" data-world-id="' + escapeHtml(world.key) + '" data-objective-id="' + escapeHtml(item.id) + '" data-objective-category="' + escapeHtml(item.category || '') + '" data-course-title="' + escapeHtml(title) + '" onclick="openObjectiveCourseFromCard(this)">Jouer cette mission →</button>' +
-            '</article>';
+        return '<article class="mission-sign">' +
+            '<button type="button" class="mission-arrow mission-arrow--' + (index % 3) + '" data-world-id="' + escapeHtml(world.key) + '" data-objective-id="' + escapeHtml(item.id) + '" data-objective-category="' + escapeHtml(item.category || '') + '" data-course-title="' + escapeHtml(title) + '" onclick="openObjectiveCourseFromCard(this)">' +
+            '<span class="mission-arrow__icon" aria-hidden="true">' + objectiveCourseIcon(item) + '</span>' +
+            '<span class="mission-arrow__main"><span class="mission-arrow__title">' + escapeHtml(title) + '</span>' +
+            '<span class="mission-arrow__hint">' + (['Observe','Explore','Discover','Try it'][index % 4]) + ' avec Lumi</span>' +
+            '<span class="mission-arrow__progress"><span>' + status + '</span><span class="mission-arrow__dot" aria-hidden="true">•</span><strong>' + practicedQuestions + ' question(s)</strong></span>' +
+            (priorityIds.has(item.id) ? '<span class="mission-arrow__priority">✦ Lumi te conseille cette mission</span>' : '') + '</span>' +
+            '<span class="mission-arrow__side"><span class="mission-arrow__tag">' + (mastered ? '⭐ Maîtrisé' : item.isRequired ? 'Mission clé' : 'Bonus') + '</span>' +
+            '<span class="mission-arrow__play">Jouer cette mission <span aria-hidden="true">→</span></span></span>' +
+            '</button></article>';
     }).join('');
 }
 

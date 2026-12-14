@@ -423,3 +423,143 @@ h1, h2, h3, h4, .font-game {
     aspect-ratio: auto;
     height: clamp(190px, 27vw, 310px);
 }
+
+
+/* CurioFun — panneaux de missions en forme de flèche.
+   Les boutons restent natifs : clavier, lecteur d'écran et navigation existante. */
+#hub-courses-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+    max-width: 850px;
+    margin-inline: auto;
+}
+#hub-courses-grid .mission-sign {
+    min-width: 0;
+}
+#hub-courses-grid .mission-arrow {
+    --point: 38px;
+    --edge: #a84d25;
+    --light: #fff0bc;
+    --mid: #ffc077;
+    --bottom: #f29a54;
+    --ink: #48230e;
+    position: relative;
+    isolation: isolate;
+    display: grid;
+    grid-template-columns: 64px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 15px;
+    width: 100%;
+    min-height: 126px;
+    padding: 17px calc(var(--point) + 16px) 17px 20px;
+    border: 0;
+    border-radius: 22px;
+    background: transparent;
+    color: var(--ink);
+    text-align: left;
+    cursor: pointer;
+    filter: drop-shadow(0 5px 0 rgba(80, 48, 35, .26)) drop-shadow(0 9px 12px rgba(31, 41, 55, .14));
+    transition: transform .18s ease, filter .18s ease;
+}
+#hub-courses-grid .mission-arrow--1 {
+    --edge: #7251af;
+    --light: #f3e4ff;
+    --mid: #d8b8fa;
+    --bottom: #bb94e7;
+    --ink: #34205c;
+}
+#hub-courses-grid .mission-arrow--2 {
+    --edge: #287f69;
+    --light: #e1ffdf;
+    --mid: #b9edc4;
+    --bottom: #82d7ad;
+    --ink: #154537;
+}
+#hub-courses-grid .mission-arrow::before,
+#hub-courses-grid .mission-arrow::after {
+    content: "";
+    position: absolute;
+    pointer-events: none;
+    clip-path: polygon(0 0, calc(100% - var(--point)) 0, 100% 50%, calc(100% - var(--point)) 100%, 0 100%);
+    border-radius: 22px 0 0 22px;
+}
+#hub-courses-grid .mission-arrow::before {
+    inset: 0;
+    z-index: -2;
+    background: var(--edge);
+}
+#hub-courses-grid .mission-arrow::after {
+    inset: 3px 5px 4px 3px;
+    z-index: -1;
+    background:
+        repeating-linear-gradient(0deg, rgba(255,255,255,.07) 0 1px, transparent 1px 25px),
+        linear-gradient(180deg, var(--light), var(--mid) 54%, var(--bottom));
+    box-shadow: inset 0 3px 0 rgba(255,255,255,.7), inset 0 -4px 0 rgba(0,0,0,.08);
+}
+#hub-courses-grid .mission-arrow:hover {
+    transform: translateY(-3px);
+    filter: drop-shadow(0 7px 0 rgba(80,48,35,.22)) drop-shadow(0 10px 14px rgba(31,41,55,.2));
+}
+#hub-courses-grid .mission-arrow:active { transform: translateY(2px); }
+#hub-courses-grid .mission-arrow:focus-visible { outline: 3px solid #1e40af; outline-offset: 5px; }
+#hub-courses-grid .mission-arrow__icon {
+    display: grid;
+    place-items: center;
+    width: 60px;
+    height: 60px;
+    border-radius: 18px;
+    background: rgba(255,255,255,.85);
+    box-shadow: 0 3px 0 rgba(0,0,0,.12), inset 0 2px 0 #fff;
+    font-size: 31px;
+}
+#hub-courses-grid .mission-arrow__main,
+#hub-courses-grid .mission-arrow__side { display: flex; flex-direction: column; min-width: 0; gap: 3px; }
+#hub-courses-grid .mission-arrow__title {
+    font-family: 'Fredoka', sans-serif;
+    font-size: clamp(18px, 2.1vw, 25px);
+    font-weight: 700;
+    line-height: 1.15;
+    overflow-wrap: anywhere;
+}
+#hub-courses-grid .mission-arrow__hint,
+#hub-courses-grid .mission-arrow__progress,
+#hub-courses-grid .mission-arrow__priority { font-size: 12px; font-weight: 800; line-height: 1.35; }
+#hub-courses-grid .mission-arrow__progress { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+#hub-courses-grid .mission-arrow__dot { opacity: .6; }
+#hub-courses-grid .mission-arrow__side { align-items: flex-end; gap: 8px; }
+#hub-courses-grid .mission-arrow__tag {
+    border-radius: 999px;
+    background: rgba(255,255,255,.84);
+    padding: 5px 10px;
+    font-size: 11px;
+    font-weight: 900;
+}
+#hub-courses-grid .mission-arrow__play {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 8px 10px;
+    border-radius: 12px;
+    background: rgba(255,255,255,.88);
+    font-size: 12px;
+    font-weight: 900;
+}
+@media(max-width: 640px) {
+    #hub-courses-grid { gap: 12px; }
+    #hub-courses-grid .mission-arrow {
+        --point: 25px;
+        grid-template-columns: 42px minmax(0, 1fr);
+        gap: 7px 10px;
+        min-height: 0;
+        padding: 14px calc(var(--point) + 9px) 14px 12px;
+    }
+    #hub-courses-grid .mission-arrow__icon { width: 42px; height: 42px; font-size: 23px; border-radius: 13px; align-self: start; }
+    #hub-courses-grid .mission-arrow__title { font-size: 18px; }
+    #hub-courses-grid .mission-arrow__side { grid-column: 2; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 6px; }
+    #hub-courses-grid .mission-arrow__play { padding: 5px 8px; }
+}
+@media(prefers-reduced-motion: reduce) {
+    #hub-courses-grid .mission-arrow { transition: none; }
+    #hub-courses-grid .mission-arrow:hover, #hub-courses-grid .mission-arrow:active { transform: none; }
+}
