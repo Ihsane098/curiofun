@@ -11,3 +11,7 @@
 - Follow-up on combined duplicate/difficulty failure: repair targets include all off-plan questions when a duplicate triggers targeted repair; replacement difficulty comes from the requested plan, not the rejected AI content. Homogeneous plans constrain the schema enum for initial generation and repair. The backend still validates the output; this does not certify actual cognitive difficulty.
 
 - Comparative mission only: Groq selects among approved distinct animal-comparison stems; the backend rejects unlisted stems and supplies editorial grammar explanations in the four supported helper languages. This deliberately trades unlimited novelty for reliability. It does not validate the entire lesson or certify cognitive difficulty. Existing formative fallback remains available in French.
+
+
+## Live non-regression smoke test
+From BACKEND: `node test-ai-regression.js` (real Groq calls using local .env; no MySQL, accounts or audio). Eight scenarios across six features: placement, lesson, grammar and vocabulary exercises, story, explanation, two guided oral outcomes. A 20-second pause separates scenarios. PASS = real validated AI result; FALLBACK is explicitly not a live AI pass; FAIL = failed validation/service. Exit status 1 for any non-PASS. `--only=placement,story` selects scenarios; `--details` prints full synthetic results; `--dry-run` validates fixtures offline and is included in npm test. The script cannot certify pedagogical correctness or production deployment.
