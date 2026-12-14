@@ -11,6 +11,18 @@
     <link rel="stylesheet" href="./styles.css">
 
     <style>
+        /* Carte magique globale : toutes les vues partagent ce décor fixe. */
+        .curiofun-world-background::after {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background-image: url("./assets/curiofun-world-background.webp");
+            background-size: cover;
+            background-position: center;
+            background-repeat: no-repeat;
+            pointer-events: none;
+        }
+
         body.sky-theme {
             font-family: 'Nunito', sans-serif;
             min-height: 100vh;
@@ -138,8 +150,8 @@ body[data-world="chateau-nuages"] #view-story .story-scene{background:linear-gra
 </head>
 <body data-world="prairie-soleil" class="sky-theme relative flex flex-col justify-between p-3 sm:p-5">
 
-    <!-- Arrière-plan bleu ciel lumineux et nuages/cercles doux -->
-    <div class="fixed inset-0 pointer-events-none overflow-hidden z-0" aria-hidden="true">
+    <!-- Arrière-plan global CurioFun (le décor bleu reste en secours si l’image manque) -->
+    <div class="fixed inset-0 pointer-events-none overflow-hidden z-0 curiofun-world-background" aria-hidden="true">
         <svg viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" class="w-full h-full opacity-80">
             <defs>
                 <radialGradient id="skySunGlow" cx="18%" cy="16%" r="48%">
