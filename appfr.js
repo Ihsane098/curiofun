@@ -1587,8 +1587,24 @@ function setLumiMessage(message, mood = 'happy') {
     }
 }
 
+const CURIOFUN_VIEW_IDS = [
+    'view-intro', 'view-avatar', 'view-placement', 'view-placement-result',
+    'view-quiz', 'view-map', 'view-world-hub', 'view-story', 'view-oral',
+    'view-games', 'view-lesson', 'view-parent-dashboard'
+];
+
+function getCurioFunViewFromUrl() {
+    const route = window.location.hash.replace(/^#/, '').trim().replace(/^view-/, '');
+    const candidate = route ? 'view-' + route : 'view-intro';
+    return CURIOFUN_VIEW_IDS.includes(candidate) ? candidate : 'view-intro';
+}
+
 function switchView(id, options = {}) {
-    if (id === 'view-parent-dashboard' && (!authState.isAuthenticated || authState.role !== 'parent')) { showBanner('Espace réservé au parent.', '🔐'); return; }
+    if (!CURIOFUN_VIEW_IDS.includes(id)) return;
+    if (id === 'view-parent-dashboard' && (!authState.isAuthenticated || authState.role !== 'parent')) {
+        showBanner('Espace réservé au parent.', '🔐');
+        return;
+    }
 
     if (id === 'view-games') {
         if (!authState.isAuthenticated || authState.role !== 'child' || !authState.accessToken) {
@@ -1603,15 +1619,17 @@ function switchView(id, options = {}) {
     }
     document.body.classList.toggle('games-active', id === 'view-games');
 
-    // Chaque écran devient une étape de navigation : la flèche du navigateur
-    // revient à l'écran CurioFun précédent au lieu de quitter le site.
-    if (options.history !== false && window.history && window.history.state?.curiofunView !== id) {
+    // Chaque écran est une étape de navigation. L'URL et l'état history
+    // restent synchronisés pour que Retour restaure exactement l'écran précédent.
+    const routeHash = '#' + id.replace(/^view-/, '');
+    if (options.history !== false && window.history &&
+        (window.history.state?.curiofunView !== id || window.location.hash !== routeHash)) {
         const routeUrl = new URL(window.location.href);
-        routeUrl.hash = id.replace(/^view-/, '') || 'home';
-        window.history.pushState({ curiofunView: id }, '', routeUrl);
+        routeUrl.hash = routeHash.slice(1);
+        window.history.pushState({ ...(window.history.state || {}), curiofunView: id }, '', routeUrl);
     }
 
-    ['view-intro','view-avatar','view-placement','view-placement-result','view-quiz','view-map','view-world-hub','view-story','view-oral','view-games','view-lesson','view-parent-dashboard'].forEach(view => {
+    CURIOFUN_VIEW_IDS.forEach(view => {
         document.getElementById(view)?.classList.add('hidden');
     });
     document.getElementById(id)?.classList.remove('hidden');
@@ -1896,13 +1914,25 @@ async function openGamesView() {
 }
 
 document.addEventListener('DOMContentLoaded', async function () {
-    // Garde une entrée CurioFun dans l'historique : Retour reste dans l'application.
+    // Reprend la route présente dans l'URL (ou l'accueil si aucune route n'est définie).
+    // Cela évite de perdre l'écran courant lors d'un rechargement ou d'un retour navigateur.
+    const initialViewFromState = window.history.state?.curiofunView;
+    const initialView = CURIOFUN_VIEW_IDS.includes(initialViewFromState)
+        ? initialViewFromState
+        : getCurioFunViewFromUrl();
     const initialRouteUrl = new URL(window.location.href);
-    initialRouteUrl.hash = 'home';
-    window.history.replaceState({ curiofunView: 'view-intro' }, '', initialRouteUrl);
+    initialRouteUrl.hash = initialView.replace(/^view-/, '');
+    window.history.replaceState(
+        { ...(window.history.state || {}), curiofunView: initialView },
+        '',
+        initialRouteUrl
+    );
+
     window.addEventListener('popstate', event => {
-        const previousView = event.state?.curiofunView || 'view-intro';
-        // Le joueur peut avoir changé de monde dans les mini-jeux.
+        const stateView = event.state?.curiofunView;
+        const previousView = CURIOFUN_VIEW_IDS.includes(stateView)
+            ? stateView
+            : getCurioFunViewFromUrl();
         if (gamesView && previousView === 'view-world-hub') return returnToCurrentWorldHub();
         switchView(previousView, { history: false });
     });
