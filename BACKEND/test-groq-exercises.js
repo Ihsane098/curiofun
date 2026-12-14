@@ -41,19 +41,32 @@ const lesson = {
     summary: "Utilise le comparatif suivi de than."
 };
 
+const requestedDifficulty = process.argv[2];
+if (requestedDifficulty !== undefined && !["easy", "medium", "hard"].includes(requestedDifficulty)) {
+    console.error("Usage: node test-groq-exercises.js [easy|medium|hard]");
+    process.exit(2);
+}
+const difficultyPlan = requestedDifficulty ? { [context.objectives[0].id]: requestedDifficulty } : undefined;
+
 async function test() {
     console.time("Generation");
 
     try {
-        const result = await generateExercises(context, lesson);
+        console.log("DIFFICULTY PLAN:", difficultyPlan ?? "automatic");
+        const result = await generateExercises(context, lesson, difficultyPlan);
 
         console.log("SOURCE:", result.source);
         console.log("QUESTIONS:", result.questions.length);
         console.log(JSON.stringify(result, null, 2));
+        if (result.source !== "ai") {
+            console.warn("Groq smoke test: fallback used, live AI generation not confirmed.");
+            process.exitCode = 1;
+        }
 
     } catch (error) {
         console.error("CODE:", error.code);
         console.error("ERREUR:", error.message);
+        process.exitCode = 1;
     } finally {
         console.timeEnd("Generation");
     }
