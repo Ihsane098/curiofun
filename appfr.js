@@ -837,37 +837,62 @@ async function enterAdventureAfterPlacement() {
 }
 
 function worldIllustration(worldId) {
-    const world = mapWorldsConfig.find(item => item.id === worldId);
-    if (!world || !world.imageUrl) return '<div class="world-photo world-photo--fallback">✨</div>';
-    return '<div class="world-photo" role="img" aria-label="' + escapeHtml(world.title) +
-        '" style="background-image:linear-gradient(180deg,rgba(4,18,38,.02),rgba(4,18,38,.18)),url(&quot;' +
-        escapeHtml(world.imageUrl) + '&quot;);background-position:' + escapeHtml(world.imagePosition || 'center') + ';">' +
-        '<span class="world-photo-emoji" aria-hidden="true">' + world.icon + '</span></div>';
+    const scenes = {
+        1: '<svg viewBox="0 0 640 270" role="img" aria-label="La forêt vivante"><defs><linearGradient id="forestSky" x2="0" y2="1"><stop stop-color="#b8efff"/><stop offset="1" stop-color="#efffd1"/></linearGradient><linearGradient id="forestHill" x2="0" y2="1"><stop stop-color="#8ee08b"/><stop offset="1" stop-color="#32a66b"/></linearGradient></defs><rect width="640" height="270" rx="26" fill="url(#forestSky)"/><circle cx="520" cy="58" r="31" fill="#ffe58a"/><path d="M0 190Q130 112 270 187T640 165V270H0Z" fill="#a7e58c"/><path d="M0 220Q140 160 290 220T640 200V270H0Z" fill="url(#forestHill)"/><g fill="#237c54"><path d="M34 202 90 65l56 137zM132 210 190 42l58 168zM420 207 480 52l60 155zM510 205 565 83l55 122z"/></g><g stroke="#9a623b" stroke-width="16" stroke-linecap="round"><path d="M90 130v92M190 115v112M480 125v90M565 145v75"/></g><path d="M258 223q30-50 65 0t66 0" fill="none" stroke="#f8e5a5" stroke-width="16" stroke-linecap="round"/><g fill="#ff9ec5"><circle cx="320" cy="100" r="13"/><circle cx="343" cy="91" r="13"/><circle cx="332" cy="114" r="13"/></g><g fill="#fff" opacity=".9"><ellipse cx="120" cy="47" rx="38" ry="13"/><ellipse cx="148" cy="43" rx="25" ry="16"/><ellipse cx="380" cy="54" rx="38" ry="12"/></g><g fill="#f7c85d"><circle cx="270" cy="72" r="5"/><circle cx="405" cy="130" r="5"/><circle cx="590" cy="110" r="5"/></g></svg>',
+        2: '<svg viewBox="0 0 640 270" role="img" aria-label="La cascade des cristaux"><defs><linearGradient id="waterSky" x2="0" y2="1"><stop stop-color="#a9e7ff"/><stop offset="1" stop-color="#e7f9ff"/></linearGradient><linearGradient id="waterfall" x2="0" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#38bdf8"/></linearGradient></defs><rect width="640" height="270" rx="26" fill="url(#waterSky)"/><circle cx="520" cy="52" r="28" fill="#fff0a6"/><path d="M0 190 120 48 235 190 350 38 470 190 570 70 640 170V270H0Z" fill="#8acbe9"/><path d="M120 48 160 95 120 85 82 95zM350 38 394 91 350 80 309 91z" fill="#fff"/><path d="M278 76q-25 48 0 77t0 65M310 76q-25 48 0 77t0 65M342 76q-25 48 0 77t0 65" fill="none" stroke="url(#waterfall)" stroke-width="18" stroke-linecap="round"/><path d="M0 215q85-25 170 0t170 0 170 0 130 0v55H0Z" fill="#22b8dc"/><g fill="#e0fbff" stroke="#4caed4" stroke-width="3"><path d="m78 180 22-28 22 28-22 28z"/><path d="m500 180 18-24 18 24-18 24z"/><path d="m430 90 14-20 14 20-14 20z"/></g><g fill="#fff"><circle cx="230" cy="218" r="5"/><circle cx="380" cy="235" r="4"/><circle cx="560" cy="208" r="5"/></g></svg>',
+        3: '<svg viewBox="0 0 640 270" role="img" aria-label="Observatoire des étoiles"><defs><linearGradient id="starSky" x2="0" y2="1"><stop stop-color="#28245f"/><stop offset="1" stop-color="#8169c8"/></linearGradient></defs><rect width="640" height="270" rx="26" fill="url(#starSky)"/><circle cx="500" cy="66" r="34" fill="#ffe8a4"/><circle cx="515" cy="56" r="34" fill="#4d438b"/><path d="M0 230 120 78 230 230 350 95 470 230 570 110 640 210V270H0Z" fill="#403b83"/><path d="m120 78 34 48-34-12-34 12zM350 95l33 44-33-10-32 10zM570 110l26 35-26-8-25 8z" fill="#f4f3ff"/><g fill="#fff4bd"><path d="m90 35 6 14 14 6-14 6-6 14-6-14-14-6 14-6z"/><path d="m275 48 5 11 11 5-11 5-5 11-5-11-11-5 11-5z"/><path d="m420 25 4 9 9 4-9 4-4 9-4-9-9-4 9-4z"/><circle cx="190" cy="35" r="4"/><circle cx="590" cy="45" r="4"/></g><path d="M250 218v-52h140v52M270 166v-30h25v30M345 166v-30h25v30" fill="#f2c879" stroke="#694c9a" stroke-width="5"/><path d="M310 166q35-70 70 0" fill="#c7b5ff" stroke="#694c9a" stroke-width="5"/></svg>',
+        4: '<svg viewBox="0 0 640 270" role="img" aria-label="Le palais des découvertes"><defs><linearGradient id="sunSky" x2="0" y2="1"><stop stop-color="#ffdb8c"/><stop offset="1" stop-color="#fff2d1"/></linearGradient></defs><rect width="640" height="270" rx="26" fill="url(#sunSky)"/><circle cx="520" cy="55" r="34" fill="#ffad54"/><g fill="#fff" opacity=".8"><ellipse cx="110" cy="80" rx="55" ry="17"/><ellipse cx="148" cy="76" rx="34" ry="22"/><ellipse cx="420" cy="92" rx="50" ry="15"/></g><path d="M0 220q90-35 180 0t180 0 180 0 100 0v50H0Z" fill="#ffe8a5"/><path d="M190 220V104h260v116M220 104V60h42v44M378 104V60h42v44M280 220v-75q40-65 80 0v75" fill="#f6a84d" stroke="#bd6c35" stroke-width="8"/><path d="M208 60h66l-33-42zM366 60h66l-33-42zM290 104h60l-30-38z" fill="#dc6b53"/><g fill="#f8d879"><rect x="215" y="126" width="24" height="30" rx="12"/><rect x="400" y="126" width="24" height="30" rx="12"/><circle cx="320" cy="110" r="9"/></g><path d="M0 244q90-28 180 0t180 0 180 0 100 0" fill="none" stroke="#f4c96b" stroke-width="7"/></svg>'
+    };
+    return scenes[worldId] || scenes[1];
+}
+
+function activitySceneIllustration(kind, worldId) {
+    const worldPalettes = {
+        1:{sky:'#e6f8d9',ground:'#75c987',accent:'#28784c',spark:'#ffd66b'},
+        2:{sky:'#dff7ff',ground:'#75d5e8',accent:'#168bb5',spark:'#fff0a6'},
+        3:{sky:'#e9e4ff',ground:'#7e73c8',accent:'#57489c',spark:'#ffe9a1'},
+        4:{sky:'#fff0d2',ground:'#f2bd70',accent:'#b76a3e',spark:'#fff2a1'}
+    };
+    const scene = worldPalettes[worldId] || worldPalettes[1];
+    const palettes = { learn:['#dbeafe','#6366f1'], practice:['#dcfce7','#16a34a'], story:['#ffedd5','#ea580c'], speaking:['#f3e8ff','#9333ea'], games:['#fef3c7','#d97706'] };
+    const p = palettes[kind] || palettes.learn;
+    const motifs = {
+        learn:'<path d="M88 65q30-20 60 0v70q-30-20-60 0zM148 65q30-20 60 0v70q-30-20-60 0z" fill="#fff" stroke="#64748b" stroke-width="5"/><path d="M100 82h35M100 96h35M160 82h35M160 96h35" stroke="#93c5fd" stroke-width="5" stroke-linecap="round"/>',
+        practice:'<path d="M70 142 125 58l55 84z" fill="#86efac" stroke="#15803d" stroke-width="5"/><path d="M180 142 225 75l45 67z" fill="#bbf7d0" stroke="#15803d" stroke-width="5"/><circle cx="125" cy="57" r="14" fill="#fde68a"/><path d="m120 58 8 8 16-20" fill="none" stroke="#166534" stroke-width="6" stroke-linecap="round"/>',
+        story:'<path d="M105 60q38-20 76 0v88q-38-20-76 0zM181 60q38-20 76 0v88q-38-20-76 0z" fill="#fff7ed" stroke="#c2410c" stroke-width="5"/><path d="M125 85h34M125 102h34M202 85h34M202 102h34" stroke="#fdba74" stroke-width="5" stroke-linecap="round"/><path d="M150 43q-20-30 5-33t25 22" fill="none" stroke="#f59e0b" stroke-width="7"/>',
+        speaking:'<circle cx="170" cy="92" r="53" fill="#fff" stroke="#a78bfa" stroke-width="6"/><rect x="154" y="48" width="32" height="70" rx="16" fill="#c4b5fd" stroke="#7c3aed" stroke-width="5"/><path d="M135 95q0 48 35 48t35-48M170 143v20M150 163h40" fill="none" stroke="#7c3aed" stroke-width="7" stroke-linecap="round"/>',
+        games:'<rect x="105" y="58" width="130" height="100" rx="18" fill="#fff" stroke="#d97706" stroke-width="6"/><path d="M145 88h50M170 63v50" stroke="#f59e0b" stroke-width="10" stroke-linecap="round"/><circle cx="130" cy="135" r="9" fill="#fb7185"/><circle cx="210" cy="135" r="9" fill="#60a5fa"/>'
+    };
+    return '<svg viewBox="0 0 340 190" aria-hidden="true"><defs><linearGradient id="activitySky'+worldId+kind+'" x2="0" y2="1"><stop stop-color="'+scene.sky+'"/><stop offset="1" stop-color="'+p[0]+'"/></linearGradient></defs><rect width="340" height="190" rx="22" fill="url(#activitySky'+worldId+kind+')"/><circle cx="275" cy="38" r="18" fill="'+scene.spark+'" opacity=".9"/><path d="M0 150q70-35 140 0t200 0v40H0Z" fill="'+scene.ground+'" opacity=".7"/><path d="M0 155q80-24 155 0t185-3" fill="none" stroke="'+scene.accent+'" stroke-width="4" opacity=".25"/>'+motifs[kind]+'</svg>';
+}
+
+function courseSceneIllustration(category, worldId, index) {
+    const key = String(category || '').toLowerCase();
+    const kind = key.includes('speak') || key.includes('oral') ? 'speaking' : key.includes('read') || key.includes('story') ? 'story' : key.includes('gram') || key.includes('practice') ? 'practice' : key.includes('listen') ? 'speaking' : 'learn';
+    const badges = ['✦','★','●','◆'];
+    return '<div class="course-card__art course-card__art--world-'+worldId+'">'+activitySceneIllustration(kind, worldId)+'<span class="course-card__scene-badge">'+badges[index % badges.length]+'</span></div>';
 }
 
 function renderWorldCards() {
     const grid = document.getElementById('world-cards-grid');
     if (!grid) return;
     const levelBanner = document.getElementById('map-level-banner');
-    if (levelBanner) levelBanner.textContent = 'Niveau ' + (appState.level || 'Starter') + ' · ' + (appState.cefr || 'A1');
-    grid.innerHTML = mapWorldsConfig.map(world => {
+    if (levelBanner) levelBanner.textContent = 'Niveau : ' + (appState.level || 'Starter') + ' (' + (appState.cefr || 'A1') + ') • progression synchronisée';
+    grid.innerHTML = mapWorldsConfig.map((world, index) => {
         const serverWorld = (appState.worlds || []).find(item => item.id === world.key);
         const status = serverWorld?.status || 'locked';
         const unlocked = ['unlocked', 'in_progress', 'completed'].includes(status);
         const completed = status === 'completed';
         const mastery = Math.max(0, Math.min(100, Number(serverWorld?.mastery || 0)));
-        return '<article class="world-card world-card--photo ' + (unlocked ? 'is-unlocked' : 'is-locked') + '">' +
-            '<div class="world-card__image">' + worldIllustration(world.id) +
-                '<span class="world-card__number">Monde ' + world.badge + '</span>' +
-                '<span class="world-card__state">' + (completed ? '⭐' : unlocked ? '✓' : '🔒') + '</span>' +
-            '</div>' +
-            '<div class="world-card__body">' +
-                '<h3 class="font-game">' + escapeHtml(world.title) + '</h3>' +
-                '<div class="world-card__progress"><span>' + mastery + '%</span><div class="mastery-track"><div class="mastery-fill" style="width:' + mastery + '%"></div></div></div>' +
-                (unlocked
-                    ? '<button class="w-full btn-3d ' + world.btnClass + ' py-3 mt-3" onclick="openWorld(' + world.id + ')">Explorer 🚀</button>'
-                    : '<button class="w-full mt-3 py-3 rounded-xl bg-slate-500/20 font-bold" disabled>🔒 Verrouillé</button>') +
-            '</div></article>';
+        return '<article class="world-card rounded-3xl border-4 p-3 sm:p-4 shadow-xl text-center ' + (unlocked ? 'is-unlocked' : 'is-locked') + '">' +
+            '<div class="world-card__top"><span class="world-card__number">ÎLE ' + world.badge + '</span><span class="world-card__state">' + (completed ? '⭐' : unlocked ? '✨' : '🔒') + '</span></div>' +
+            '<div class="world-illustration ' + (unlocked ? '' : 'world-illustration--locked') + '">' + worldIllustration(world.id) + (!unlocked ? '<span class="world-lock-overlay">🔒</span>' : '') + '</div>' +
+            '<h3 class="font-game font-bold text-2xl mt-3">' + world.title + '</h3>' +
+            '<p class="world-card__topic">' + world.topic + '</p>' +
+            '<div class="world-card__progress"><div class="flex justify-between text-xs font-bold mb-1"><span>Étoiles de maîtrise</span><span>' + mastery + '%</span></div><div class="mastery-track"><div class="mastery-fill" style="width:' + mastery + '%"></div></div></div>' +
+            '<p class="world-card__status">' + (completed ? 'Monde terminé' : unlocked ? 'Prêt à explorer' : 'À découvrir') + '</p>' +
+            (unlocked ? '<button class="w-full btn-3d ' + world.btnClass + ' py-3 mt-3" onclick="openWorld(' + world.id + ')">Partir à l’aventure →</button>' : '<button class="w-full mt-3 py-3 rounded-xl bg-slate-500/20 font-bold" disabled>Monde verrouillé 🔒</button>') +
+            '</article>';
     }).join('');
 }
 
@@ -888,7 +913,7 @@ async function openWorld(worldId) {
     const world = mapWorldsConfig.find(item => item.id === worldId);
     if (!world) return;
     const state = (appState.worlds || []).find(item => item.id === world.key);
-    if (!state || !['unlocked', 'completed'].includes(state.status)) {
+    if (!state || !['unlocked', 'in_progress', 'completed'].includes(state.status)) {
         return showBanner('Ce monde est verrouillé par ta progression.', '🔒');
     }
     appState.activeWorldId = worldId;
@@ -900,21 +925,33 @@ async function openWorld(worldId) {
 
 function renderWorldHub(world) {
     const visual = document.getElementById('hub-world-visual');
-    if (visual) {
-        visual.style.backgroundImage = 'linear-gradient(180deg,rgba(4,18,38,.02),rgba(4,18,38,.16)),url("' + world.imageUrl + '")';
-        visual.style.backgroundPosition = world.imagePosition || 'center';
-        visual.innerHTML = '<span class="world-hub-badge">' + world.icon + ' ' + escapeHtml(world.title) + '</span>';
-    }
+    if (visual) visual.innerHTML = worldIllustration(world.id);
     const title = document.getElementById('hub-world-title');
     const description = document.getElementById('hub-world-description');
     const kicker = document.getElementById('hub-world-kicker');
     const progress = document.getElementById('hub-world-progress');
     if (title) title.textContent = world.icon + ' ' + world.title;
-    if (description) description.textContent = 'Choisis ta mission !';
-    if (kicker) kicker.textContent = 'Monde ' + world.badge;
-    if (progress) progress.textContent = 'Ta progression';
+    if (description) description.textContent = world.summary + ' Choisis ton activité !';
+    if (kicker) kicker.textContent = 'Monde ' + world.badge + ' • ' + world.topic;
+    if (progress) progress.textContent = 'Chargement de ta progression…';
+    const activityGrid = document.getElementById('hub-activity-grid');
+    if (activityGrid) activityGrid.innerHTML = renderActivitySceneCards();
     const lumi = document.getElementById('hub-lumi-card');
-    if (lumi) lumi.innerHTML = '<div class="lumi-cheer"><span aria-hidden="true">🐉</span><strong>Lumi est prêt !</strong></div>';
+    if (lumi) lumi.innerHTML = '<div class="hub-lumi-guide">'+lumiMascotSvg('happy')+'<div><strong>Lumi</strong><p>On explore ce monde ensemble !</p></div><span class="hub-lumi-spark">✦</span></div>';
+    setLumiMessage('Je connais un secret dans ce monde… trouvons-le !', 'curious');
+}
+
+function renderActivitySceneCards() {
+    const activities = [
+        {id:'learn',title:'Learn',hint:'Découvrir',art:'learn'},
+        {id:'practice',title:'Practice',hint:'S’entraîner',art:'practice'},
+        {id:'story',title:'Stories',hint:'Écouter',art:'story'},
+        {id:'speaking',title:'Speaking',hint:'Parler avec Lumi',art:'speaking'},
+        {id:'games',title:'Mini-games',hint:'Jouer',art:'games'}
+    ];
+    return activities.map(item => '<button type="button" class="activity-scene-card activity-scene-card--'+item.art+'" onclick="openWorldActivity(\''+item.id+'\')">'+
+        '<span class="activity-scene-card__art">'+activitySceneIllustration(item.art, appState.activeWorldId)+'</span>'+
+        '<span class="activity-scene-card__title">'+item.title+'</span><span class="activity-scene-card__hint">'+item.hint+'</span><span class="activity-scene-card__arrow">↗</span></button>').join('');
 }
 
 function objectiveCourseIcon(objective) {
@@ -931,22 +968,24 @@ function renderObjectiveCourseCards(objectives, priorityIds, world) {
     const grid = document.getElementById('hub-courses-grid');
     if (!grid) return;
     if (!objectives.length) {
-        grid.innerHTML = '<div class="course-empty-state">Lumi prépare les missions…</div>';
+        grid.innerHTML = '<div class="course-empty-state">Lumi prépare les missions de ce monde. Réessaie dans quelques instants.</div>';
         return;
     }
     grid.innerHTML = objectives.map((item, index) => {
         const title = item.title || item.name || ('Mission ' + (index + 1));
         const practicedQuestions = Math.max(0, Number(item.practicedQuestions || 0));
-        const progress = Math.max(0, Math.min(100, Number(item.progressPercent ?? (item.isMastered ? 100 : Math.min(100, practicedQuestions * 20)))));
         const mastered = item.isMastered === true;
-        return '<article class="course-card course-card--compact">' +
+        const status = mastered ? 'Maîtrisé' : (practicedQuestions > 0 ? 'En cours' : 'À découvrir');
+        const description = item.description || item.reason || item.category || 'Une mission pour développer ton anglais.';
+        return '<article class="course-card">' +
+            courseSceneIllustration(item.category, world.id, index) +
             '<div class="course-card__top"><span class="course-card__icon">' + objectiveCourseIcon(item) + '</span>' +
-            '<span class="course-card__tag">' + escapeHtml(item.category || (item.isRequired ? 'Mission' : 'Bonus')) + '</span></div>' +
+            '<span class="course-card__tag">' + (mastered ? '⭐ Maîtrisé' : item.isRequired ? 'Mission clé' : 'Bonus') + '</span></div>' +
             '<h3>' + escapeHtml(title) + '</h3>' +
-            '<div class="course-card__progress-label"><span>' + (mastered ? '⭐ Maîtrisé' : practicedQuestions + '/5') + '</span><strong>' + progress + '%</strong></div>' +
-            '<div class="course-battery" role="progressbar" aria-label="Progression de ' + escapeHtml(title) + '" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + progress + '"><span style="width:' + progress + '%"></span></div>' +
-            (priorityIds.has(item.id) ? '<p class="course-card__priority">✨ Conseillée</p>' : '') +
-            '<button type="button" class="course-card__button" data-world-id="' + escapeHtml(world.key) + '" data-objective-id="' + escapeHtml(item.id) + '" data-objective-category="' + escapeHtml(item.category || '') + '" data-course-title="' + escapeHtml(title) + '" onclick="openObjectiveCourseFromCard(this)">Jouer →</button>' +
+            '<p class="course-card__microcopy">'+(['Observe','Explore','Discover','Try it'][index % 4])+' avec Lumi</p>' +
+            '<div class="course-card__progress-label"><span>' + status + '</span><strong>' + practicedQuestions + ' question(s)</strong></div>' +
+            (priorityIds.has(item.id) ? '<p class="course-card__priority">✦ Lumi te conseille cette mission</p>' : '<p class="course-card__priority">&nbsp;</p>') +
+            '<button type="button" class="course-card__button" data-world-id="' + escapeHtml(world.key) + '" data-objective-id="' + escapeHtml(item.id) + '" data-objective-category="' + escapeHtml(item.category || '') + '" data-course-title="' + escapeHtml(title) + '" onclick="openObjectiveCourseFromCard(this)">Jouer cette mission →</button>' +
             '</article>';
     }).join('');
 }
@@ -1119,6 +1158,7 @@ async function loadLessonForWorld(world) {
 }
 
 function renderLesson(lesson) {
+    setLumiMessage('Ta mission commence ! On y va ensemble.', 'curious');
     const panel = document.getElementById('lesson-content');
     if (!panel) return;
     const vocab = Array.isArray(lesson.vocabulary) ? lesson.vocabulary.slice(0, 6) : [];
@@ -1441,12 +1481,93 @@ function renderSavedPlacementResult(result) {
         '</div>';
 }
 
+function lumiMascotSvg(mood = 'happy') {
+    const eyes = mood === 'thinking'
+        ? '<path d="M84 91q8-7 16 0M125 91q8-7 16 0" fill="none" stroke="#3f315f" stroke-width="5" stroke-linecap="round"/>'
+        : '<ellipse cx="99" cy="91" rx="7" ry="10" fill="#30254f"/><ellipse cx="137" cy="91" rx="7" ry="10" fill="#30254f"/><circle cx="102" cy="87" r="2.5" fill="#fff"/><circle cx="140" cy="87" r="2.5" fill="#fff"/>';
+    const mouth = mood === 'thinking'
+        ? '<path d="M111 112q8-7 16 0" fill="none" stroke="#8c4961" stroke-width="4" stroke-linecap="round"/>'
+        : mood === 'celebrate'
+            ? '<path d="M105 108q13 20 27 0" fill="none" stroke="#8c4961" stroke-width="5" stroke-linecap="round"/>'
+            : '<path d="M106 108q12 13 24 0" fill="none" stroke="#8c4961" stroke-width="4" stroke-linecap="round"/>';
+    const sparkle = mood === 'celebrate'
+        ? '<path d="m45 39 5 12 12 5-12 5-5 12-5-12-12-5 12-5zM184 62l4 9 9 4-9 4-4 9-4-9-9-4 9-4z" fill="#ffd86b"/>'
+        : '<path d="m176 45 4 9 9 4-9 4-4 9-4-9-9-4 9-4z" fill="#ffd86b"/>';
+    return '<svg class="lumi-mascot lumi-mascot--'+mood+'" viewBox="0 0 220 190" role="img" aria-label="Lumi le petit dragon">'+
+        '<ellipse cx="110" cy="174" rx="62" ry="10" fill="#7660a8" opacity=".16"/>'+
+        '<path d="M75 117Q35 91 39 62q30 2 52 37M148 116q38-28 33-55-28 5-48 40" fill="#8edbd1" stroke="#367d83" stroke-width="5" stroke-linejoin="round"/>'+
+        '<path d="M83 139q-28 19-34 5 0-18 26-25M143 139q28 19 34 5 0-18-26-25" fill="#9ee8dd" stroke="#367d83" stroke-width="5"/>'+
+        '<path d="M79 61 66 25q27 0 42 28M135 53q13-29 39-27l-17 39" fill="#f5bd77" stroke="#a86f59" stroke-width="5" stroke-linejoin="round"/>'+
+        '<path d="M56 116q-5 39 24 49 34 20 68 0 27-15 16-54-9-41-54-43-43 1-54 48z" fill="#a8e9df" stroke="#367d83" stroke-width="5"/>'+
+        '<path d="M79 130q30 22 62 0 1 29-31 30-29-1-31-30" fill="#f8d9b7"/>'+
+        '<path d="M83 75q26-20 53-2" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round"/>'+
+        eyes+mouth+
+        '<ellipse cx="76" cy="107" rx="10" ry="6" fill="#f59ab0" opacity=".75"/><ellipse cx="158" cy="107" rx="10" ry="6" fill="#f59ab0" opacity=".75"/>'+
+        '<path d="M104 143q8 7 17 0" fill="none" stroke="#c58a42" stroke-width="5" stroke-linecap="round"/>'+
+        '<circle cx="111" cy="155" r="8" fill="#f7cf69" stroke="#b78336" stroke-width="3"/>'+
+        sparkle+'</svg>';
+}
+
+const lumiMessages = {
+    'view-intro':['Salut ! Moi, c’est Lumi. Prêt(e) pour l’aventure ?', 'happy'],
+    'view-avatar':['Choisissons ton héros ! Je garde un œil sur toi.', 'curious'],
+    'view-placement':['Pas de stress. Fais de ton mieux, je suis là !', 'thinking'],
+    'view-quiz':['Observe bien les images. Tu vas y arriver !', 'curious'],
+    'view-map':['Qu’allons-nous explorer aujourd’hui ?', 'happy'],
+    'view-world-hub':['Regarde autour de toi… une mission t’attend !', 'curious'],
+    'view-lesson':['On apprend ensemble, une petite étape à la fois.', 'thinking'],
+    'view-story':['Ouvre grand tes oreilles : notre histoire commence !', 'happy'],
+    'view-oral':['À toi de parler ! Je t’écoute.', 'listen'],
+    'view-games':['Prêt(e) pour un défi ? À toi de jouer !', 'celebrate']
+};
+
+function updateLumiCompanion(viewId) {
+    if (viewId === 'view-parent-dashboard') {
+        document.getElementById('lumi-companion')?.classList.add('hidden');
+        return;
+    }
+    let companion = document.getElementById('lumi-companion');
+    if (!companion) {
+        companion = document.createElement('aside');
+        companion.id = 'lumi-companion';
+        companion.className = 'lumi-companion';
+        companion.setAttribute('aria-label', 'Lumi, ton compagnon');
+        document.body.appendChild(companion);
+    }
+    const [message, mood] = lumiMessages[viewId] || lumiMessages['view-map'];
+    companion.classList.remove('hidden');
+    companion.innerHTML = '<div class="lumi-companion__bubble" id="lumi-companion-bubble"><span>'+message+'</span></div>'+
+        '<button type="button" class="lumi-companion__button" aria-label="Écouter Lumi" aria-expanded="true" onclick="toggleLumiMessage()">'+
+        lumiMascotSvg(mood)+'<span class="lumi-companion__spark">✦</span></button>';
+}
+function toggleLumiMessage() {
+    const bubble = document.getElementById('lumi-companion-bubble');
+    if (!bubble) return;
+    bubble.classList.toggle('is-collapsed');
+    const button = document.querySelector('.lumi-companion__button');
+    if (button) button.setAttribute('aria-expanded', String(!bubble.classList.contains('is-collapsed')));
+}
+function setLumiMessage(message, mood = 'happy') {
+    const companion = document.getElementById('lumi-companion');
+    if (!companion) return;
+    const bubble = document.getElementById('lumi-companion-bubble');
+    if (bubble) bubble.innerHTML = '<span>'+escapeHtml(message)+'</span>';
+    const button = companion.querySelector('.lumi-companion__button');
+    if (button) {
+        button.innerHTML = lumiMascotSvg(mood)+'<span class="lumi-companion__spark">✦</span>';
+        button.classList.add('lumi-companion__button--react');
+        window.setTimeout(() => button.classList.remove('lumi-companion__button--react'), 550);
+    }
+}
+
 function switchView(id) {
     if (id === 'view-parent-dashboard' && (!authState.isAuthenticated || authState.role !== 'parent')) { showBanner('Espace réservé au parent.', '🔐'); return; }
     ['view-intro','view-avatar','view-placement','view-quiz','view-map','view-world-hub','view-story','view-oral','view-games','view-lesson','view-parent-dashboard'].forEach(view => {
         document.getElementById(view)?.classList.add('hidden');
     });
     document.getElementById(id)?.classList.remove('hidden');
+    updateLumiCompanion(id);
+    if (id === 'view-lesson') { const guide = document.querySelector('.lumi-lesson-guide__svg'); if (guide) guide.innerHTML = lumiMascotSvg('happy'); }
     if (id === 'view-avatar') { renderCharacterAvatars(); renderInteractiveAdventureMap(); }
     if (id === 'view-placement') {
         if (authState.hasTakenTest) {
@@ -1458,6 +1579,9 @@ function switchView(id) {
         }
     }
     if (id === 'view-map') refreshWorldsFromServer();
+    if (id === 'view-oral') setLumiMessage('Je t’écoute. Prononce les mots doucement !', 'listen');
+    if (id === 'view-games') setLumiMessage('Un défi surprise t’attend. Bonne chance !', 'celebrate');
+    if (id === 'view-story') setLumiMessage('Écoutons cette histoire ensemble.', 'happy');
     if (id === 'view-story') generateNewAIStory();
     if (id === 'view-games') generateAIMiniGame();
 }
