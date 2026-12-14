@@ -811,6 +811,13 @@ function worldIllustration(worldId) {
 }
 
 function activitySceneIllustration(kind, worldId) {
+    const worldPalettes = {
+        1:{sky:'#e6f8d9',ground:'#75c987',accent:'#28784c',spark:'#ffd66b'},
+        2:{sky:'#dff7ff',ground:'#75d5e8',accent:'#168bb5',spark:'#fff0a6'},
+        3:{sky:'#e9e4ff',ground:'#7e73c8',accent:'#57489c',spark:'#ffe9a1'},
+        4:{sky:'#fff0d2',ground:'#f2bd70',accent:'#b76a3e',spark:'#fff2a1'}
+    };
+    const scene = worldPalettes[worldId] || worldPalettes[1];
     const palettes = { learn:['#dbeafe','#6366f1'], practice:['#dcfce7','#16a34a'], story:['#ffedd5','#ea580c'], speaking:['#f3e8ff','#9333ea'], games:['#fef3c7','#d97706'] };
     const p = palettes[kind] || palettes.learn;
     const motifs = {
@@ -820,13 +827,14 @@ function activitySceneIllustration(kind, worldId) {
         speaking:'<circle cx="170" cy="92" r="53" fill="#fff" stroke="#a78bfa" stroke-width="6"/><rect x="154" y="48" width="32" height="70" rx="16" fill="#c4b5fd" stroke="#7c3aed" stroke-width="5"/><path d="M135 95q0 48 35 48t35-48M170 143v20M150 163h40" fill="none" stroke="#7c3aed" stroke-width="7" stroke-linecap="round"/>',
         games:'<rect x="105" y="58" width="130" height="100" rx="18" fill="#fff" stroke="#d97706" stroke-width="6"/><path d="M145 88h50M170 63v50" stroke="#f59e0b" stroke-width="10" stroke-linecap="round"/><circle cx="130" cy="135" r="9" fill="#fb7185"/><circle cx="210" cy="135" r="9" fill="#60a5fa"/>'
     };
-    return '<svg viewBox="0 0 340 190" aria-hidden="true"><rect width="340" height="190" rx="22" fill="'+p[0]+'"/><circle cx="275" cy="38" r="18" fill="#fff" opacity=".7"/><path d="M0 150q70-35 140 0t200 0v40H0Z" fill="'+p[1]+'" opacity=".18"/>'+motifs[kind]+'</svg>';
+    return '<svg viewBox="0 0 340 190" aria-hidden="true"><defs><linearGradient id="activitySky'+worldId+kind+'" x2="0" y2="1"><stop stop-color="'+scene.sky+'"/><stop offset="1" stop-color="'+p[0]+'"/></linearGradient></defs><rect width="340" height="190" rx="22" fill="url(#activitySky'+worldId+kind+')"/><circle cx="275" cy="38" r="18" fill="'+scene.spark+'" opacity=".9"/><path d="M0 150q70-35 140 0t200 0v40H0Z" fill="'+scene.ground+'" opacity=".7"/><path d="M0 155q80-24 155 0t185-3" fill="none" stroke="'+scene.accent+'" stroke-width="4" opacity=".25"/>'+motifs[kind]+'</svg>';
 }
 
 function courseSceneIllustration(category, worldId, index) {
     const key = String(category || '').toLowerCase();
     const kind = key.includes('speak') || key.includes('oral') ? 'speaking' : key.includes('read') || key.includes('story') ? 'story' : key.includes('gram') || key.includes('practice') ? 'practice' : key.includes('listen') ? 'speaking' : 'learn';
-    return '<div class="course-card__art course-card__art--world-'+worldId+'">'+activitySceneIllustration(kind, worldId)+'</div>';
+    const badges = ['✦','★','●','◆'];
+    return '<div class="course-card__art course-card__art--world-'+worldId+'">'+activitySceneIllustration(kind, worldId)+'<span class="course-card__scene-badge">'+badges[index % badges.length]+'</span></div>';
 }
 
 function renderWorldCards() {
@@ -869,7 +877,7 @@ async function openWorld(worldId) {
     const world = mapWorldsConfig.find(item => item.id === worldId);
     if (!world) return;
     const state = (appState.worlds || []).find(item => item.id === world.key);
-    if (!state || !['unlocked', 'completed'].includes(state.status)) {
+    if (!state || !['unlocked', 'in_progress', 'completed'].includes(state.status)) {
         return showBanner('Ce monde est verrouillé par ta progression.', '🔒');
     }
     appState.activeWorldId = worldId;
@@ -893,7 +901,8 @@ function renderWorldHub(world) {
     const activityGrid = document.getElementById('hub-activity-grid');
     if (activityGrid) activityGrid.innerHTML = renderActivitySceneCards();
     const lumi = document.getElementById('hub-lumi-card');
-    if (lumi) lumi.innerHTML = '<div class="hub-lumi-guide"><img src="./assets/Petit%20dragon%20pastel%20au%20pendentif%20%C3%A9toil%C3%A9.png" alt="Lumi" /><div><strong>Lumi</strong><p>On explore ' + escapeHtml(world.title) + ' ensemble !</p></div><span class="hub-lumi-spark">✦</span></div>';
+    if (lumi) lumi.innerHTML = '<div class="hub-lumi-guide">'+lumiMascotSvg('happy')+'<div><strong>Lumi</strong><p>On explore ce monde ensemble !</p></div><span class="hub-lumi-spark">✦</span></div>';
+    setLumiMessage('Je connais un secret dans ce monde… trouvons-le !', 'curious');
 }
 
 function renderActivitySceneCards() {
@@ -937,6 +946,7 @@ function renderObjectiveCourseCards(objectives, priorityIds, world) {
             '<div class="course-card__top"><span class="course-card__icon">' + objectiveCourseIcon(item) + '</span>' +
             '<span class="course-card__tag">' + (mastered ? '⭐ Maîtrisé' : item.isRequired ? 'Mission clé' : 'Bonus') + '</span></div>' +
             '<h3>' + escapeHtml(title) + '</h3>' +
+            '<p class="course-card__microcopy">'+(['Observe','Explore','Discover','Try it'][index % 4])+' avec Lumi</p>' +
             '<div class="course-card__progress-label"><span>' + status + '</span><strong>' + practicedQuestions + ' question(s)</strong></div>' +
             (priorityIds.has(item.id) ? '<p class="course-card__priority">✦ Lumi te conseille cette mission</p>' : '<p class="course-card__priority">&nbsp;</p>') +
             '<button type="button" class="course-card__button" data-world-id="' + escapeHtml(world.key) + '" data-objective-id="' + escapeHtml(item.id) + '" data-objective-category="' + escapeHtml(item.category || '') + '" data-course-title="' + escapeHtml(title) + '" onclick="openObjectiveCourseFromCard(this)">Jouer cette mission →</button>' +
@@ -1151,8 +1161,9 @@ function renderLesson(lesson, showIntroduction = true) {
         ? Math.round(Number(lesson.durationMinutes)) : 10;
 
     if (showIntroduction) {
+        setLumiMessage('Ta mission : '+title+'. On y va ensemble !', 'curious');
         panel.innerHTML = '<div class="course-intro-card text-center">' +
-            '<div class="lesson-adventure-art">' + worldIllustration(world?.id || appState.activeWorldId) + '<img src="./assets/Petit%20dragon%20pastel%20au%20pendentif%20%C3%A9toil%C3%A9.png" alt="Lumi" /></div>' +
+            '<div class="lesson-adventure-art">' + worldIllustration(world?.id || appState.activeWorldId) + '<div class="lesson-lumi-sticker">'+lumiMascotSvg('curious')+'</div></div>' +
             '<p class="course-intro-kicker">NOUVELLE MISSION</p>' +
             '<h2 class="font-game text-3xl sm:text-4xl text-slate-900">' + escapeHtml(title) + '</h2>' +
             '<p class="text-slate-600 mt-2">' + escapeHtml(world?.title || 'CurioFun') + '</p>' +
@@ -1170,6 +1181,7 @@ function renderLesson(lesson, showIntroduction = true) {
         return;
     }
 
+    setLumiMessage('Regarde, écoute et essaie de répéter. Tu progresses !', 'thinking');
     const vocab = Array.isArray(lesson.vocabulary) ? lesson.vocabulary : [];
     const examples = Array.isArray(lesson.examples) ? lesson.examples : [];
     panel.innerHTML = '<div class="text-left space-y-4">' +
@@ -1469,12 +1481,94 @@ function renderSavedPlacementResult(result) {
 }
 
 
+
+function lumiMascotSvg(mood = 'happy') {
+    const eyes = mood === 'thinking'
+        ? '<path d="M84 91q8-7 16 0M125 91q8-7 16 0" fill="none" stroke="#3f315f" stroke-width="5" stroke-linecap="round"/>'
+        : '<ellipse cx="99" cy="91" rx="7" ry="10" fill="#30254f"/><ellipse cx="137" cy="91" rx="7" ry="10" fill="#30254f"/><circle cx="102" cy="87" r="2.5" fill="#fff"/><circle cx="140" cy="87" r="2.5" fill="#fff"/>';
+    const mouth = mood === 'thinking'
+        ? '<path d="M111 112q8-7 16 0" fill="none" stroke="#8c4961" stroke-width="4" stroke-linecap="round"/>'
+        : mood === 'celebrate'
+            ? '<path d="M105 108q13 20 27 0" fill="none" stroke="#8c4961" stroke-width="5" stroke-linecap="round"/>'
+            : '<path d="M106 108q12 13 24 0" fill="none" stroke="#8c4961" stroke-width="4" stroke-linecap="round"/>';
+    const sparkle = mood === 'celebrate'
+        ? '<path d="m45 39 5 12 12 5-12 5-5 12-5-12-12-5 12-5zM184 62l4 9 9 4-9 4-4 9-4-9-9-4 9-4z" fill="#ffd86b"/>'
+        : '<path d="m176 45 4 9 9 4-9 4-4 9-4-9-9-4 9-4z" fill="#ffd86b"/>';
+    return '<svg class="lumi-mascot lumi-mascot--'+mood+'" viewBox="0 0 220 190" role="img" aria-label="Lumi le petit dragon">'+
+        '<ellipse cx="110" cy="174" rx="62" ry="10" fill="#7660a8" opacity=".16"/>'+
+        '<path d="M75 117Q35 91 39 62q30 2 52 37M148 116q38-28 33-55-28 5-48 40" fill="#8edbd1" stroke="#367d83" stroke-width="5" stroke-linejoin="round"/>'+
+        '<path d="M83 139q-28 19-34 5 0-18 26-25M143 139q28 19 34 5 0-18-26-25" fill="#9ee8dd" stroke="#367d83" stroke-width="5"/>'+
+        '<path d="M79 61 66 25q27 0 42 28M135 53q13-29 39-27l-17 39" fill="#f5bd77" stroke="#a86f59" stroke-width="5" stroke-linejoin="round"/>'+
+        '<path d="M56 116q-5 39 24 49 34 20 68 0 27-15 16-54-9-41-54-43-43 1-54 48z" fill="#a8e9df" stroke="#367d83" stroke-width="5"/>'+
+        '<path d="M79 130q30 22 62 0 1 29-31 30-29-1-31-30" fill="#f8d9b7"/>'+
+        '<path d="M83 75q26-20 53-2" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round"/>'+
+        eyes+mouth+
+        '<ellipse cx="76" cy="107" rx="10" ry="6" fill="#f59ab0" opacity=".75"/><ellipse cx="158" cy="107" rx="10" ry="6" fill="#f59ab0" opacity=".75"/>'+
+        '<path d="M104 143q8 7 17 0" fill="none" stroke="#c58a42" stroke-width="5" stroke-linecap="round"/>'+
+        '<circle cx="111" cy="155" r="8" fill="#f7cf69" stroke="#b78336" stroke-width="3"/>'+
+        sparkle+'</svg>';
+}
+
+const lumiMessages = {
+    'view-intro':['Salut ! Moi, c’est Lumi. Prêt(e) pour l’aventure ?', 'happy'],
+    'view-avatar':['Choisissons ton héros ! Je garde un œil sur toi.', 'curious'],
+    'view-placement':['Pas de stress. Fais de ton mieux, je suis là !', 'thinking'],
+    'view-quiz':['Observe bien les images. Tu vas y arriver !', 'curious'],
+    'view-map':['Qu’allons-nous explorer aujourd’hui ?', 'happy'],
+    'view-world-hub':['Regarde autour de toi… une mission t’attend !', 'curious'],
+    'view-lesson':['On apprend ensemble, une petite étape à la fois.', 'thinking'],
+    'view-story':['Ouvre grand tes oreilles : notre histoire commence !', 'happy'],
+    'view-oral':['À toi de parler ! Je t’écoute.', 'listen'],
+    'view-games':['Prêt(e) pour un défi ? À toi de jouer !', 'celebrate']
+};
+
+function updateLumiCompanion(viewId) {
+    if (viewId === 'view-parent-dashboard') {
+        document.getElementById('lumi-companion')?.classList.add('hidden');
+        return;
+    }
+    let companion = document.getElementById('lumi-companion');
+    if (!companion) {
+        companion = document.createElement('aside');
+        companion.id = 'lumi-companion';
+        companion.className = 'lumi-companion';
+        companion.setAttribute('aria-label', 'Lumi, ton compagnon');
+        document.body.appendChild(companion);
+    }
+    const [message, mood] = lumiMessages[viewId] || lumiMessages['view-map'];
+    companion.classList.remove('hidden');
+    companion.innerHTML = '<div class="lumi-companion__bubble" id="lumi-companion-bubble"><span>'+message+'</span></div>'+
+        '<button type="button" class="lumi-companion__button" aria-label="Écouter Lumi" aria-expanded="true" onclick="toggleLumiMessage()">'+
+        lumiMascotSvg(mood)+'<span class="lumi-companion__spark">✦</span></button>';
+}
+function toggleLumiMessage() {
+    const bubble = document.getElementById('lumi-companion-bubble');
+    if (!bubble) return;
+    bubble.classList.toggle('is-collapsed');
+    const button = document.querySelector('.lumi-companion__button');
+    if (button) button.setAttribute('aria-expanded', String(!bubble.classList.contains('is-collapsed')));
+}
+function setLumiMessage(message, mood = 'happy') {
+    const companion = document.getElementById('lumi-companion');
+    if (!companion) return;
+    const bubble = document.getElementById('lumi-companion-bubble');
+    if (bubble) bubble.innerHTML = '<span>'+escapeHtml(message)+'</span>';
+    const button = companion.querySelector('.lumi-companion__button');
+    if (button) {
+        button.innerHTML = lumiMascotSvg(mood)+'<span class="lumi-companion__spark">✦</span>';
+        button.classList.add('lumi-companion__button--react');
+        window.setTimeout(() => button.classList.remove('lumi-companion__button--react'), 550);
+    }
+}
+
 function switchView(id) {
     if (id === 'view-parent-dashboard' && (!authState.isAuthenticated || authState.role !== 'parent')) { showBanner('Espace réservé au parent.', '🔐'); return; }
     ['view-intro','view-avatar','view-placement','view-quiz','view-map','view-world-hub','view-story','view-oral','view-games','view-lesson','view-parent-dashboard'].forEach(view => {
         document.getElementById(view)?.classList.add('hidden');
     });
     document.getElementById(id)?.classList.remove('hidden');
+    updateLumiCompanion(id);
+    if (id === 'view-lesson') { const guide = document.querySelector('.lumi-lesson-guide__svg'); if (guide) guide.innerHTML = lumiMascotSvg('happy'); }
     if (id === 'view-avatar') { renderCharacterAvatars(); renderInteractiveAdventureMap(); }
     if (id === 'view-placement') {
         if (authState.hasTakenTest) {
@@ -1486,6 +1580,9 @@ function switchView(id) {
         }
     }
     if (id === 'view-map') refreshWorldsFromServer();
+    if (id === 'view-oral') setLumiMessage('Je t’écoute. Prononce les mots doucement !', 'listen');
+    if (id === 'view-games') setLumiMessage('Un défi surprise t’attend. Bonne chance !', 'celebrate');
+    if (id === 'view-story') setLumiMessage('Écoutons cette histoire ensemble.', 'happy');
     if (id === 'view-story') generateNewAIStory();
     if (id === 'view-games') generateAIMiniGame();
 }
@@ -1505,6 +1602,7 @@ function showBanner(text, icon = '✨') {
 }
 
 function answerPreviewQuiz() {
+    setLumiMessage('Chaque essai te fait avancer. Continue !', 'celebrate');
     showBanner('Termine une activité pour enregistrer ta progression avec Lumi.', '📚');
 }
 
