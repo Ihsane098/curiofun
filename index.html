@@ -259,17 +259,14 @@ body[data-world="chateau-nuages"] #view-story .story-scene{background:linear-gra
         <!-- Écran Avatar & Pet + Carte interactive -->
         <section id="view-avatar" class="hidden w-full max-w-4xl mx-auto">
             <div class="surface-card p-6 sm:p-8 text-center">
-                <h2 class="text-3xl sm:text-4xl font-game font-bold text-slate-900 mb-1">🎨 Choisis ton Avatar</h2>
-                <p class="text-slate-600 text-sm sm:text-base font-bold mb-5">
-                    Choisis le personnage qui te ressemble. Lumi sera toujours là pour t’accompagner !
-                </p>
+                <h2 class="text-3xl sm:text-4xl font-game font-bold text-slate-900 mb-5">🎨 Choisir ton avatar</h2>
 
                 <div id="avatar-characters-grid" class="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-6">
                     <!-- Les sept cartes sont générées par renderCharacterAvatars() dans appfr.js. -->
                 </div>
 
 
-                <div class="companion-fixed rounded-2xl p-3 mb-6 flex items-center justify-center gap-3"><img src="./assets/Petit%20dragon%20pastel%20au%20pendentif%20%C3%A9toil%C3%A9.png" alt="Lumi, ton assistant IA" class="lumi-companion-image"><div class="text-left"><strong class="font-game text-lg">Lumi, ton guide intelligent ✨</strong><p class="text-sm">Lumi t’accompagne pendant toute la leçon, répond à tes questions et t’encourage dans chaque activité !</p></div></div>
+                <div class="companion-fixed rounded-2xl p-3 mb-6 flex items-center justify-center gap-3"><img src="./assets/Petit%20dragon%20pastel%20au%20pendentif%20%C3%A9toil%C3%A9.png" alt="" class="lumi-companion-image"><strong class="font-game text-lg">Lumi t’accompagne ! ✨</strong></div>
 
                 <div class="bg-sky-50/90 border-2 border-sky-200 rounded-3xl p-4 sm:p-5 mb-6 text-left">
                     <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
@@ -293,6 +290,19 @@ body[data-world="chateau-nuages"] #view-story .story-scene{background:linear-gra
                 <h2 class="font-game text-2xl sm:text-3xl font-bold text-slate-900 mb-1">Ton niveau d’anglais ⭐</h2>
                 <p class="text-slate-500 text-sm mb-4">Une question à la fois.</p>
                 <div id="placement-test-box"></div>
+            </div>
+        </section>
+
+        <!-- Résultat du test : une vraie étape avant la carte des mondes -->
+        <section id="view-placement-result" class="hidden w-full max-w-3xl mx-auto">
+            <div class="surface-card p-6 sm:p-9 text-center">
+                <div class="text-6xl mb-3" aria-hidden="true">🎉</div>
+                <h2 class="font-game text-3xl sm:text-4xl font-bold text-slate-900 mb-2">Bravo !</h2>
+                <p class="text-slate-600 font-bold mb-5">Tu as terminé ton test d’anglais !</p>
+                <div id="placement-result-summary" aria-live="polite"></div>
+                <button type="button" onclick="enterAdventureAfterPlacement()" class="cta-primary font-game font-bold w-full mt-6 px-8 py-4 rounded-2xl text-xl sm:text-2xl">
+                    Découvrir mes mondes 🚀
+                </button>
             </div>
         </section>
 
