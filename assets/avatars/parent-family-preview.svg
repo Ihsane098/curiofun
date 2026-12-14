@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 150" role="img" aria-label="Deux parents souriants avec leur enfant">
+<defs><linearGradient id="blue" x2="0" y2="1"><stop stop-color="#57c5ee"/><stop offset="1" stop-color="#2b79ba"/></linearGradient><linearGradient id="rose" x2="0" y2="1"><stop stop-color="#f9a1b9"/><stop offset="1" stop-color="#dc6e9c"/></linearGradient><linearGradient id="green" x2="0" y2="1"><stop stop-color="#8de3c7"/><stop offset="1" stop-color="#29ab92"/></linearGradient><radialGradient id="skin"><stop stop-color="#ffe0b9"/><stop offset="1" stop-color="#eaa878"/></radialGradient></defs>
+<ellipse cx="110" cy="137" rx="99" ry="9" fill="#b68e5f" opacity=".14"/>
+<path d="M9 134q2-43 51-43t49 43z" fill="url(#blue)" stroke="#397ca5" stroke-width="2"/>
+<path d="M110 134q3-43 51-43t50 43z" fill="url(#rose)" stroke="#c16b88" stroke-width="2"/>
+<path d="M126 45q-5-30 34-32 34 2 39 34l5 53-16 7-14-15-42 9-10-21z" fill="#744637"/>
+<path d="M34 62q-14-19-4-34 5-15 26-17 25-7 43 17 2 21-10 34z" fill="#563a32"/>
+<ellipse cx="63" cy="62" rx="32" ry="36" fill="url(#skin)"/>
+<ellipse cx="159" cy="64" rx="31" ry="36" fill="url(#skin)"/>
+<path d="M32 51q-4-28 20-34 27-10 43 18-23 0-34-12-6 19-29 28z" fill="#654332"/>
+<path d="M128 54q-6-30 21-34 29-7 40 23-22 0-33-16-9 18-28 27z" fill="#744637"/>
+<g fill="#423039"><ellipse cx="51" cy="62" rx="4.8" ry="6"/><ellipse cx="76" cy="62" rx="4.8" ry="6"/><ellipse cx="147" cy="65" rx="4.8" ry="6"/><ellipse cx="172" cy="65" rx="4.8" ry="6"/></g>
+<g fill="#fff"><circle cx="52" cy="60" r="1.7"/><circle cx="77" cy="60" r="1.7"/><circle cx="148" cy="63" r="1.7"/><circle cx="173" cy="63" r="1.7"/></g>
+<g fill="#e98c82" opacity=".5"><ellipse cx="42" cy="75" rx="7" ry="4"/><ellipse cx="83" cy="75" rx="7" ry="4"/><ellipse cx="138" cy="78" rx="7" ry="4"/><ellipse cx="180" cy="78" rx="7" ry="4"/></g>
+<g fill="#913f45" stroke="#913f45" stroke-linejoin="round"><path d="M54 78q10 5 19 0-9 17-19 0z"/><path d="M150 81q10 5 19 0-9 17-19 0z"/></g>
+<path d="M62 138q2-35 48-35t48 35z" fill="url(#green)" stroke="#379d87" stroke-width="2"/>
+<path d="M80 85q-8-23 13-31 5-14 20-5 21-7 28 15l-2 25z" fill="#6a4333"/>
+<ellipse cx="110" cy="91" rx="27" ry="29" fill="url(#skin)"/>
+<path d="M83 80q-4-27 21-27 19-7 34 17-18 2-26-12-12 18-29 22z" fill="#6a4333"/>
+<g fill="#423039"><ellipse cx="100" cy="91" rx="4.2" ry="5.7"/><ellipse cx="120" cy="91" rx="4.2" ry="5.7"/></g><g fill="#fff"><circle cx="101" cy="89" r="1.5"/><circle cx="121" cy="89" r="1.5"/></g>
+<g fill="#e98c82" opacity=".6"><ellipse cx="90" cy="101" rx="6" ry="3.5"/><ellipse cx="130" cy="101" rx="6" ry="3.5"/></g>
+<path d="M102 103q8 4 16 0-8 13-16 0z" fill="#913f45"/>
+<path d="M110 125c-7-9-17 0 0 11 17-11 7-20 0-11z" fill="#fff3d5"/>
+</svg>

@@ -135,6 +135,7 @@ body[data-world="sommets-etoiles"] #view-story .story-scene{background:linear-gr
 body[data-world="chateau-nuages"] #view-story .story-scene{background:linear-gradient(145deg,#fff4c9,#ffeadc);border-color:#e9bd55}
 .story-word{border-bottom:2px dotted #0284c7;color:#075985;font-weight:800;cursor:pointer}
 </style>
+    <link rel="stylesheet" href="./redesign-preview.css">
 </head>
 <body data-world="prairie-soleil" class="sky-theme relative flex flex-col justify-between p-3 sm:p-5">
 
@@ -215,7 +216,7 @@ body[data-world="chateau-nuages"] #view-story .story-scene{background:linear-gra
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <button type="button" id="btn-role-parent" onclick="selectUserRole('parent')" class="tile-choice tile-peach">
                             <span class="tile-arrow">↗</span>
-                            <div class="home-role-art" aria-hidden="true"><img src="./assets/avatars/parent-family.svg" alt=""></div>
+                            <div class="home-role-art" aria-hidden="true"><img src="./assets/avatars/parent-family-preview.svg" alt=""></div>
                             <div class="font-game font-bold text-xl text-slate-900">Parent</div>
                             <div class="text-xs sm:text-sm font-bold text-slate-600 mt-0.5">Suivi & progression</div>
                         </button>
@@ -462,6 +463,5 @@ body[data-world="chateau-nuages"] #view-story .story-scene{background:linear-gra
     <script src="./voice-service.js"></script>
     <script src="./appfr.js"></script>
     <script src="./lumi-voice.js"></script>
-    <link rel="stylesheet" href="./redesign-preview.css">
 </body>
 </html>
