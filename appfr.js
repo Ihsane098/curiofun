@@ -1581,18 +1581,36 @@ function setLumiMessage(message, mood = 'happy') {
     }
 }
 
-function switchView(id, options = {}) {
-    if (id === 'view-parent-dashboard' && (!authState.isAuthenticated || authState.role !== 'parent')) { showBanner('Espace réservé au parent.', '🔐'); return; }
+const CURIOFUN_VIEW_IDS = [
+    'view-intro', 'view-avatar', 'view-placement', 'view-placement-result',
+    'view-quiz', 'view-map', 'view-world-hub', 'view-story', 'view-oral',
+    'view-games', 'view-lesson', 'view-parent-dashboard'
+];
 
-    // Chaque écran devient une étape de navigation : la flèche du navigateur
-    // revient à l'écran CurioFun précédent au lieu de quitter le site.
-    if (options.history !== false && window.history && window.history.state?.curiofunView !== id) {
-        const routeUrl = new URL(window.location.href);
-        routeUrl.hash = id.replace(/^view-/, '') || 'home';
-        window.history.pushState({ curiofunView: id }, '', routeUrl);
+function getCurioFunViewFromUrl() {
+    const route = window.location.hash.replace(/^#/, '').trim().replace(/^view-/, '');
+    const candidate = route ? 'view-' + route : 'view-intro';
+    return CURIOFUN_VIEW_IDS.includes(candidate) ? candidate : 'view-intro';
+}
+
+function switchView(id, options = {}) {
+    if (!CURIOFUN_VIEW_IDS.includes(id)) return;
+    if (id === 'view-parent-dashboard' && (!authState.isAuthenticated || authState.role !== 'parent')) {
+        showBanner('Espace réservé au parent.', '🔐');
+        return;
     }
 
-    ['view-intro','view-avatar','view-placement','view-placement-result','view-quiz','view-map','view-world-hub','view-story','view-oral','view-games','view-lesson','view-parent-dashboard'].forEach(view => {
+    // Chaque écran est une étape de navigation. L'URL et l'état history
+    // restent synchronisés pour que Retour restaure exactement l'écran précédent.
+    const routeHash = '#' + id.replace(/^view-/, '');
+    if (options.history !== false && window.history &&
+        (window.history.state?.curiofunView !== id || window.location.hash !== routeHash)) {
+        const routeUrl = new URL(window.location.href);
+        routeUrl.hash = routeHash.slice(1);
+        window.history.pushState({ ...(window.history.state || {}), curiofunView: id }, '', routeUrl);
+    }
+
+    CURIOFUN_VIEW_IDS.forEach(view => {
         document.getElementById(view)?.classList.add('hidden');
     });
     document.getElementById(id)?.classList.remove('hidden');
@@ -1824,12 +1842,25 @@ function initMiniMemoryGame() {
 }
 
 document.addEventListener('DOMContentLoaded', async function () {
-    // Garde une entrée CurioFun dans l'historique : Retour reste dans l'application.
+    // Reprend la route présente dans l'URL (ou l'accueil si aucune route n'est définie).
+    // Cela évite de perdre l'écran courant lors d'un rechargement ou d'un retour navigateur.
+    const initialViewFromState = window.history.state?.curiofunView;
+    const initialView = CURIOFUN_VIEW_IDS.includes(initialViewFromState)
+        ? initialViewFromState
+        : getCurioFunViewFromUrl();
     const initialRouteUrl = new URL(window.location.href);
-    initialRouteUrl.hash = 'home';
-    window.history.replaceState({ curiofunView: 'view-intro' }, '', initialRouteUrl);
+    initialRouteUrl.hash = initialView.replace(/^view-/, '');
+    window.history.replaceState(
+        { ...(window.history.state || {}), curiofunView: initialView },
+        '',
+        initialRouteUrl
+    );
+
     window.addEventListener('popstate', event => {
-        const previousView = event.state?.curiofunView || 'view-intro';
+        const stateView = event.state?.curiofunView;
+        const previousView = CURIOFUN_VIEW_IDS.includes(stateView)
+            ? stateView
+            : getCurioFunViewFromUrl();
         switchView(previousView, { history: false });
     });
 
