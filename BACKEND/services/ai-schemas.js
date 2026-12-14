@@ -57,7 +57,21 @@ const repairSchema = object({
     questions: array(questionSchema)
 });
 
+// Constrain the JSON schema whenever every requested question has the same
+// difficulty. Mixed plans still require objective-by-objective validation.
+function withDifficulty(schema, difficulties) {
+    const values = [...new Set(difficulties ?? [])];
+    if (values.length !== 1) return schema;
+    if (!["Easy", "Medium", "Hard"].includes(values[0])) {
+        throw new Error("Difficulte schema invalide");
+    }
+    const copy = structuredClone(schema);
+    copy.properties.questions.items.properties.difficulty.enum = values;
+    return copy;
+}
+
 module.exports = {
     exercisesSchema,
-    repairSchema
+    repairSchema,
+    withDifficulty
 };

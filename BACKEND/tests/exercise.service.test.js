@@ -328,3 +328,38 @@ test('DifficultyPlan : conservation pendant la correction ciblee', async t => {
   assert.equal(calls, 2);
   assert.ok(out.questions.every(q => q.difficulty === 'Medium'));
 });
+
+
+test('DifficultyPlan : corrige ensemble doublon et question hors plan', async t => {
+  const plan = Object.fromEntries(lesson.objectiveIds.map(id => [id, 'medium']));
+  let calls = 0;
+  t.mock.method(ai, 'generateAIResponse', async (system, user, schema) => {
+    calls++;
+    assert.deepEqual(schema.properties.questions.items.properties.difficulty.enum, ['Medium']);
+    const data = structuredClone(raw());
+    for (const q of data.questions) q.difficulty = 'Medium';
+    if (calls === 1) {
+      data.questions[0].options[1].label = data.questions[0].options[0].label;
+      data.questions[0].difficulty = 'Easy';
+      data.questions[2].difficulty = 'Hard';
+      return data;
+    }
+    const payload = JSON.parse(user);
+    assert.deepEqual(payload.targets.map(q => q.id), [data.questions[0].id, data.questions[2].id]);
+    assert.ok(payload.targets.every(q => q.difficulty === 'Medium'));
+    assert.equal(payload.reservedQuestions.length, 3);
+    return {questions:[data.questions[0], data.questions[2]]};
+  });
+  const result = await generateExercises(ctx, lesson, plan);
+  assert.equal(result.source, 'ai');
+  assert.equal(calls, 2);
+  assert.ok(result.questions.every(q => q.difficulty === 'Medium'));
+});
+
+test('Schema de difficulte isole : pas de mutation du schema partage', () => {
+  const {exercisesSchema, repairSchema, withDifficulty} = require('../services/ai-schemas');
+  assert.deepEqual(withDifficulty(exercisesSchema, ['Medium', 'Medium']).properties.questions.items.properties.difficulty.enum, ['Medium']);
+  assert.deepEqual(withDifficulty(repairSchema, ['Hard']).properties.questions.items.properties.difficulty.enum, ['Hard']);
+  assert.deepEqual(withDifficulty(exercisesSchema, ['Easy', 'Hard']).properties.questions.items.properties.difficulty.enum, ['Easy', 'Medium', 'Hard']);
+  assert.deepEqual(exercisesSchema.properties.questions.items.properties.difficulty.enum, ['Easy', 'Medium', 'Hard']);
+});

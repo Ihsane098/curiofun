@@ -1,11 +1,13 @@
 'use strict';
 const ai = require('./ai.service');
-const { exercisesSchema, repairSchema } = require('./ai-schemas');
+const { exercisesSchema, repairSchema, withDifficulty } = require('./ai-schemas');
 const { validateContext, validateLesson, validateExercises, unavailable, promptContext, COMMON_PROMPT, LEVEL_GUIDE } = require('./ai-content-validation.service');
 const { fallbackExercises } = require('../data/fallback-exercises');
 const {validateExerciseQuality,balanceOptions,COMPARATIVE_ID}=require('./exercise-quality.service');
 
-function duplicateRepairPlan(raw, ctx, lesson) {
+const difficultyLabel = value => value.charAt(0).toUpperCase() + value.slice(1);
+
+function duplicateRepairPlan(raw, ctx, lesson, difficultyPlan) {
   let data = raw;
 
   if (typeof raw === 'string') {
@@ -58,12 +60,17 @@ function duplicateRepairPlan(raw, ctx, lesson) {
         .trim()
     );
 
-    if (new Set(labels).size !== 3) {
+    const expectedDifficulty = difficultyPlan
+      ? difficultyLabel(difficultyPlan[q.objectiveId])
+      : q.difficulty;
+    // Structural validation may fail on duplicate options before the global
+    // difficulty check runs. Do not keep any off-plan questions in the set.
+    if (new Set(labels).size !== 3 || q.difficulty !== expectedDifficulty) {
       targets.push({
         id: q.id,
         objectiveId: q.objectiveId,
         category: q.category,
-        difficulty: q.difficulty
+        difficulty: expectedDifficulty
       });
     }
   }
@@ -249,8 +256,8 @@ async function generateExercises(context, lesson, difficultyPlan) {
           'Use different subjects and concrete situations.',
           'Generate replacements ONLY for the supplied targets.',
           'Return exactly the requested number of questions.',
-          'Preserve each target id, objectiveId, category and difficulty.',
-          'Respect difficultyPlan when provided.',
+          'Preserve each target id, objectiveId and category.',
+          'Generate a question at the exact difficulty requested by each target. The target difficulty is authoritative, not the previous question difficulty. Respect difficultyPlan when provided.',
           'Use a new question with one unambiguous correct answer.',
           'For grammar, prefer a sentence with one blank.',
           'Provide three different options with IDs A, B and C.',
@@ -268,7 +275,7 @@ async function generateExercises(context, lesson, difficultyPlan) {
             reservedQuestions: repairPlan.reservedQuestions,
             ...(target ? { difficultyPlan: target } : {})
           }),
-          repairSchema,
+          withDifficulty(repairSchema, repairPlan.targets.map(q => q.difficulty)),
           4000
         );
 
@@ -277,7 +284,7 @@ async function generateExercises(context, lesson, difficultyPlan) {
         raw = await ai.generateAIResponse(
           instructions + correction,
           user,
-          exercisesSchema,
+          withDifficulty(exercisesSchema, target ? Object.values(target).map(difficultyLabel) : []),
           4000
         );
       }
@@ -321,11 +328,12 @@ async function generateExercises(context, lesson, difficultyPlan) {
           error.message === 'options.label : doublon' ||
           error.message === 'questions.question : doublon'
         ) {
-          repairPlan = duplicateRepairPlan(raw, ctx, checked);
+          repairPlan = duplicateRepairPlan(raw, ctx, checked, target);
 
           correction +=
             ' Duplicate option labels were detected.' +
-            ' Every question must have three different options.';
+            ' Every question must have three different options.' +
+            ' Regenerate every off-plan question at the requested difficulty.';
         }
       }
     }
