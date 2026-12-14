@@ -189,7 +189,7 @@ body[data-world="chateau-nuages"] #view-story .story-scene{background:linear-gra
             <button type="button" onclick="switchView('view-story')" class="tile-peach border px-3 py-1.5 rounded-xl font-bold text-xs sm:text-sm">📖 Story</button>
             <button type="button" onclick="switchView('view-oral')" class="tile-berry border px-3 py-1.5 rounded-xl font-bold text-xs sm:text-sm">🎙️ Lumi</button>
             <button type="button" onclick="switchView('view-games')" class="tile-sun border px-3 py-1.5 rounded-xl font-bold text-xs sm:text-sm">🎮 Jeux</button>
-            <button type="button" onclick="openParentDashboard()" class="tile-peach border px-3 py-1.5 rounded-xl font-bold text-xs sm:text-sm">👨‍👩‍👧 Espace Parent</button>
+            <button type="button" onclick="openParentDashboard()" class="tile-peach border px-3 py-1.5 rounded-xl font-bold text-xs sm:text-sm">👪 Espace Parent</button>
         </div>
     </header>
 
@@ -198,11 +198,7 @@ body[data-world="chateau-nuages"] #view-story .story-scene{background:linear-gra
         <!-- Écran d'accueil style carte claire + boutons Enfant / Parent en cartes pastel -->
         <section id="view-intro" class="w-full max-w-3xl mx-auto">
             <div class="surface-card p-6 sm:p-9 text-center">
-                <div class="inline-flex items-center gap-2 bg-sky-100 text-sky-700 border border-sky-300 font-extrabold px-4 py-1 rounded-full text-xs sm:text-sm mb-3 tracking-wide uppercase">
-                    <span>10+ • English Quest</span>
-                    <span>•</span>
-                    <span>🇫🇷 ➡️ 🇬🇧</span>
-                </div>
+                <div class="inline-flex items-center gap-2 bg-sky-100 text-sky-700 border border-sky-300 font-extrabold px-4 py-1 rounded-full text-xs sm:text-sm mb-3 tracking-wide uppercase" aria-label="Français vers anglais"><span>🇫🇷</span><span aria-hidden="true">➜</span><span>🇬🇧</span></div>
 
                 <h1 class="text-4xl sm:text-5xl font-game font-bold text-slate-900 mb-1">
                     Curio<span class="text-sky-600">Fun</span> ✨
@@ -252,10 +248,7 @@ body[data-world="chateau-nuages"] #view-story .story-scene{background:linear-gra
         <!-- Écran Avatar & Pet + Carte interactive -->
         <section id="view-avatar" class="hidden w-full max-w-4xl mx-auto">
             <div class="surface-card p-6 sm:p-8 text-center">
-                <h2 class="text-3xl sm:text-4xl font-game font-bold text-slate-900 mb-1">🎨 Choisis ton Avatar</h2>
-                <p class="text-slate-600 text-sm sm:text-base font-bold mb-5">
-                    Choisis le personnage qui te ressemble. Lumi sera toujours là pour t’accompagner !
-                </p>
+                <h2 class="avatar-screen-title text-3xl sm:text-4xl font-game font-bold text-slate-900 mb-5">Choisir ton avatar</h2>
 
                 <div id="avatar-characters-grid" class="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-6">
                     <!-- Les sept cartes sont générées par renderCharacterAvatars() dans appfr.js. -->
