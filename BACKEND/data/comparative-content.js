@@ -13,7 +13,7 @@ const EXAMPLES=Object.freeze([
   ["An adult elephant is ___ than a cat. (heavy)","heavy","heavier","y"],
   ["A mouse is ___ than an elephant. (small)","small","smaller","er"],
   ["A rabbit is ___ than a giraffe. (short)","short","shorter","er"],
-  ["A giraffe has a ___ neck than a rabbit. (long)","long","longer","er"],
+  ["A giraffe's neck is ___ than a rabbit's neck. (long)","long","longer","er"],
   ["A snail is ___ than a cheetah. (slow)","slow","slower","er"],
   ["For a rabbit, a hunting fox is ___ than another rabbit. (dangerous)","dangerous","more dangerous","more"],
   ["For a mouse, a hunting owl is ___ than a grasshopper. (dangerous)","dangerous","more dangerous","more"]
