@@ -1,5 +1,5 @@
 /* =====================================================================
-   LOGIQUE PRINCIPALE CURIOFUN • ENGLISHQUEST
+   LOGIQUE PRINCIPALE CURIOFUN
 ===================================================================== */
 
 function getTodayDateKey() {
