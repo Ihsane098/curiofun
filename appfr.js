@@ -995,17 +995,11 @@ function renderObjectiveCourseCards(objectives, priorityIds, world) {
     }
     grid.innerHTML = objectives.map((item, index) => {
         const title = item.title || item.name || ('Mission ' + (index + 1));
-        const practicedQuestions = Math.max(0, Number(item.practicedQuestions || 0));
         const mastered = item.isMastered === true;
-        const status = mastered ? 'Maîtrisé' : (practicedQuestions > 0 ? 'En cours' : 'À découvrir');
-        const description = item.description || item.reason || item.category || 'Une mission pour développer ton anglais.';
         return '<article class="mission-sign">' +
             '<button type="button" class="mission-arrow mission-arrow--' + (index % 3) + '" data-world-id="' + escapeHtml(world.key) + '" data-objective-id="' + escapeHtml(item.id) + '" data-objective-category="' + escapeHtml(item.category || '') + '" data-course-title="' + escapeHtml(title) + '" onclick="openObjectiveCourseFromCard(this)">' +
             '<span class="mission-arrow__icon" aria-hidden="true">' + objectiveCourseIcon(item) + '</span>' +
-            '<span class="mission-arrow__main"><span class="mission-arrow__title">' + escapeHtml(title) + '</span>' +
-            '<span class="mission-arrow__hint">' + (['Observe','Explore','Discover','Try it'][index % 4]) + ' avec Lumi</span>' +
-            '<span class="mission-arrow__progress"><span>' + status + '</span><span class="mission-arrow__dot" aria-hidden="true">•</span><strong>' + practicedQuestions + ' question(s)</strong></span>' +
-            (priorityIds.has(item.id) ? '<span class="mission-arrow__priority">✦ Lumi te conseille cette mission</span>' : '') + '</span>' +
+            '<span class="mission-arrow__main"><span class="mission-arrow__title">' + escapeHtml(title) + '</span></span>' +
             '<span class="mission-arrow__side"><span class="mission-arrow__tag">' + (mastered ? '⭐ Maîtrisé' : item.isRequired ? 'Mission clé' : 'Bonus') + '</span>' +
             '<span class="mission-arrow__play">Jouer cette mission <span aria-hidden="true">→</span></span></span>' +
             '</button></article>';
